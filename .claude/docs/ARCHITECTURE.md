@@ -83,7 +83,8 @@ are on their tile, by the *Skip* button, by a browser without WebGL, or by a lim
 from its place: the same function prints the tiles of the board, those of the panels, of the rules and
 of the home page. What happens to a room is never printed again: a flood, a
 cave-in or the gas is a token laid on the tile, see `Tokens` in `Rooms.tsx`, and a rope or a breach is a
-small tile laid across the border of the two rooms it links, see `slips.ts`.
+small tile laid across the border of the two rooms it links, see `slips.ts`. The wall of a ledge and the
+slope of a slide are drawn by that border, and the tile of a rope goes on with the same drawing.
 
 **A piece is carried.** `useCarried` takes a pawn or a prowler in an arc from where it stands to where
 the view says it is. All pawns have one shape, `shared/profile.ts`, turned in 3D by the board and drawn
