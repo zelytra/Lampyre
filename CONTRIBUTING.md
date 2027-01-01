@@ -6,7 +6,7 @@ not belong in an issue: follow [SECURITY.md](SECURITY.md).
 
 ## Reporting a bug or asking for a feature
 
-Open an [issue](https://github.com/zelytra/not-subterra/issues/new/choose) and pick the template
+Open an [issue](https://github.com/zelytra/Lampyre/issues/new/choose) and pick the template
 that fits. One issue per problem.
 
 ## Contributing code
