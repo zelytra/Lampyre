@@ -1,11 +1,12 @@
 import { type BufferGeometry, Mesh, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Feature } from '../protocol/Feature';
-import { angleOf, APOTHEM, footing, prowlerSpot, standingSpot } from './layout';
+import { angleOf, APOTHEM, footing, groundAt, prowlerSpot, standingSpot, steepAt } from './layout';
 import rooms from './models/rooms.glb?inline';
 import { buildRoom, type Kit, kitOf } from './rock';
 
 const EAST_ONLY = 0b0001;
+const ALL_OPEN = 0b1111;
 const FEATURES: Feature[] = [
   'lift',
   'gallery',
@@ -26,18 +27,29 @@ beforeAll(async () => {
   kit = kitOf((await new GLTFLoader().parseAsync(bytes.buffer, '')).scene);
 });
 
-const build = (feature: Feature, seed: number, slope: number | null = null) =>
-  buildRoom(kit, { openings: EAST_ONLY, feature, slope }, seed);
+const build = (feature: Feature, seed: number, slope: number | null = null, openings = EAST_ONLY) =>
+  buildRoom(kit, { openings, feature, slope }, seed);
 
-/** The highest point of `room` in the way out through `dir`, explorers' width included. */
-function heightAcross(room: BufferGeometry, dir: number, width = 0.3) {
+/**
+ * What stands highest above the ground of `room` in the way out through `dir`, explorers' width
+ * included.
+ */
+function heightAcross(
+  room: BufferGeometry,
+  dir: number,
+  {
+    width = 0.3,
+    ground = () => 0,
+  }: { width?: number; ground?: (x: number, z: number) => number } = {},
+) {
   const at = room.getAttribute('position');
   const [x, z] = [Math.cos(angleOf(dir)), Math.sin(angleOf(dir))];
   let highest = -Infinity;
   for (let i = 0; i < at.count; i += 1) {
     const out = at.getX(i) * x + at.getZ(i) * z;
     const along = at.getZ(i) * x - at.getX(i) * z;
-    if (out > APOTHEM * 0.7 && Math.abs(along) < width) highest = Math.max(highest, at.getY(i));
+    if (out > APOTHEM * 0.7 && Math.abs(along) < width)
+      highest = Math.max(highest, at.getY(i) - ground(at.getX(i), at.getZ(i)));
   }
   return highest;
 }
@@ -45,8 +57,8 @@ function heightAcross(room: BufferGeometry, dir: number, width = 0.3) {
 const DOWN = new Vector3(0, -1, 0);
 
 /** What one would stand on there, or hit one's head on. */
-function groundAt(room: BufferGeometry, [x, z]: readonly number[]) {
-  const [hit] = new Raycaster(new Vector3(x, 1.1, z), DOWN).intersectObject(new Mesh(room));
+function rockAt(room: BufferGeometry, [x, z]: readonly number[]) {
+  const [hit] = new Raycaster(new Vector3(x, 1.4, z), DOWN).intersectObject(new Mesh(room));
   return hit?.point.y ?? -Infinity;
 }
 
@@ -61,8 +73,10 @@ test('an open side leaves the way free, a closed one is walled', () => {
 test.each(FEATURES)('one can walk out of a room of the kind %s', (feature) => {
   // Two stones almost touch at the ends of a squeeze: that is what it is.
   const width = feature === 'squeeze' ? 0.08 : 0.3;
+  // A ledge and a slide go up and down: the way is clear when nothing stands on their ground.
+  const ground = (x: number, z: number) => groundAt({ feature, slope: 0 }, [x, z]);
   for (let seed = 0; seed < 4; seed += 1)
-    expect(heightAcross(build(feature, seed), 0, width)).toBeLessThan(0.1);
+    expect(heightAcross(build(feature, seed, 0), 0, { width, ground })).toBeLessThan(0.1);
 });
 
 test('rooms are square, and two neighbours touch without overlapping', () => {
@@ -82,8 +96,8 @@ test('rooms are square, and two neighbours touch without overlapping', () => {
 });
 
 test('the floor of a basin is dug out, the others are level with the explorers', () => {
-  expect(groundAt(build('basin', 3), [0.05, 0.05])).toBeLessThan(-0.1);
-  const level = groundAt(build('gallery', 3), [0.05, 0.05]);
+  expect(rockAt(build('basin', 3), [0.05, 0.05])).toBeLessThan(-0.1);
+  const level = rockAt(build('gallery', 3), [0.05, 0.05]);
   expect(level).toBeLessThanOrEqual(0);
   expect(level).toBeGreaterThan(-0.05);
 });
@@ -93,16 +107,34 @@ test('a room looks the same each time it is drawn', () => {
   expect(positions()).toEqual(positions());
 });
 
-test('a room that goes down is turned the way it goes', () => {
-  const overTheEdge = { east: [0.55, 0], south: [0, 0.55] };
-  expect(groundAt(build('ledge', 1, 0), overTheEdge.east)).toBeLessThan(-0.3);
-  expect(groundAt(build('ledge', 1, 0), overTheEdge.south)).toBeGreaterThan(-0.1);
-  expect(groundAt(build('ledge', 1, 1), overTheEdge.south)).toBeLessThan(-0.3);
+describe.each(['ledge', 'slide'] as const)('a %s', (feature) => {
+  it.each([0, 1, 2, 3])('has its rock where the figures walk, turned to %i', (slope) => {
+    const rock = build(feature, 1, slope, ALL_OPEN);
+    const room = { feature, slope };
+    const [cos, sin] = [Math.cos(angleOf(slope)), Math.sin(angleOf(slope))];
+    for (let ahead = -0.9; ahead <= 0.95; ahead += 0.05)
+      for (const aside of [-0.2, 0, 0.2]) {
+        const spot = [ahead * cos - aside * sin, ahead * sin + aside * cos] as const;
+        // The wall is too sheer to be measured from above.
+        const sheer = [-0.08, 0, 0.08].some(
+          (by) => steepAt(room, [spot[0] + by * cos, spot[1] + by * sin]) > 2,
+        );
+        if (!sheer) expect(Math.abs(rockAt(rock, spot) - groundAt(room, spot))).toBeLessThan(0.11);
+      }
+  });
 });
 
-describe.each(['den', 'ledge'] as const)('in a %s', (feature) => {
-  it.each([0, 1, 2, 3])('nobody stands over the hole, when it goes down to %i', (slope) => {
-    const room = build(feature, 1, slope);
+it('a wall is as tall as an explorer, and a slide too slippery to walk up', () => {
+  const [foot, top] = [-0.1, 0.25].map((x) => rockAt(build('ledge', 1, 0), [x, 0.15]));
+  expect(top - foot).toBeGreaterThan(0.8);
+  const [low, high] = [0.3, -0.5].map((x) => rockAt(build('slide', 1, 0), [x, 0]));
+  expect(high - low).toBeGreaterThan(0.5);
+});
+
+describe.each(['den', 'ledge', 'slide'] as const)('in a %s', (feature) => {
+  it.each([0, 1, 2, 3])('everybody has the ground under their feet, turned to %i', (slope) => {
+    const rock = build(feature, 1, slope, ALL_OPEN);
+    const room = { feature, slope };
     const spots = [1, 2, 6].flatMap((total) =>
       Array.from({ length: total }, (_, index) => [
         standingSpot(index, total),
@@ -111,6 +143,12 @@ describe.each(['den', 'ledge'] as const)('in a %s', (feature) => {
     );
     spots.push(prowlerSpot(0, 1, false), prowlerSpot(0, 1, true));
     for (const spot of spots)
-      expect(groundAt(room, footing(spot, { feature, slope }))).toBeGreaterThan(-0.15);
+      for (const side of [null, slope]) {
+        const at = footing(spot, room, side);
+        const over = rockAt(rock, at) - groundAt(room, at);
+        expect(over).toBeGreaterThan(-0.15);
+        // A stone at the edge of a den may be stood on.
+        expect(over).toBeLessThan(feature === 'den' ? 0.3 : 0.1);
+      }
   });
 });

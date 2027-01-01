@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { turn, walk } from './motion';
+import { tile } from '../test/views';
+import { travel, turn, walk } from './motion';
 
 it('walks at a steady pace and stops where it is going', () => {
   const point = new Vector3(0, 0, 0);
@@ -20,4 +21,34 @@ it('turns by the short way round', () => {
   const next = turn(almostBack, justPast, 5, 0.05);
   expect(next).toBeGreaterThan(almostBack);
   expect(next).toBeLessThan(almostBack + 0.3);
+});
+
+describe('across a wall', () => {
+  const tiles = [
+    tile({ feature: 'ledge', slope: 0, openings: 0b0101 }),
+    tile({ pos: { x: 1, y: 0 }, openings: 0b0100 }),
+  ];
+  const beyond = [2.2, 0, 0];
+
+  it('climbs the rope, in more time than it takes to walk', () => {
+    const point = new Vector3(-0.4, -0.12, 0.3);
+    const steps: number[] = [];
+    let seconds = 0;
+    while (travel(point, beyond, tiles, 2.5, 0.02).left > 0 && seconds < 9) {
+      seconds += 0.02;
+      const { grade } = travel(point.clone(), beyond, tiles, 2.5, 0);
+      if (grade > 0) steps.push(point.z);
+    }
+    expect(point.x).toBeCloseTo(2.2);
+    expect(seconds).toBeGreaterThan(1.5);
+    expect(seconds).toBeLessThan(4);
+    expect(steps.length).toBeGreaterThan(20);
+    for (const aside of steps) expect(aside).toBeCloseTo(0);
+  });
+
+  it('knows a way down from a way up', () => {
+    const middle = new Vector3(0.11, 0, 0);
+    expect(travel(middle.clone(), beyond, tiles, 2.5, 0).grade).toBeGreaterThan(0);
+    expect(travel(middle.clone(), [-2.2, 0, 0], tiles, 2.5, 0).grade).toBeLessThan(0);
+  });
 });

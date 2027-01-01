@@ -1,7 +1,8 @@
 import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
 import transcript from '../test/transcript.json';
-import { applyEvent } from './playback';
+import { explorer, tile, view } from '../test/views';
+import { applyEvent, durationOf } from './playback';
 
 /** A game recorded by `cargo run --example transcript`, with one view every few steps. */
 const steps = transcript as unknown as { events: Event[]; view: GameView | null }[];
@@ -70,4 +71,23 @@ test('playing the events leads to the board of the server', () => {
     shown = events.reduce(applyEvent, shown);
     if (view) expect(board(shown), `step ${index}`).toEqual(board(view));
   }
+});
+
+it.each(['ledge', 'slide'] as const)('leaves time to climb or slip in a %s', (feature) => {
+  const [here, east] = [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+  ];
+  const moved: Event = { type: 'moved', seat: 0, to: east };
+  const between = (from: typeof feature | 'gallery', to: typeof feature | 'gallery') =>
+    durationOf(
+      moved,
+      view({
+        explorers: [explorer({ pos: here })],
+        tiles: [tile({ feature: from }), tile({ pos: east, feature: to })],
+      }),
+    );
+  const flat = between('gallery', 'gallery');
+  expect(between(feature, 'gallery')).toBeGreaterThan(flat);
+  expect(between('gallery', feature)).toBeGreaterThan(flat);
 });

@@ -192,3 +192,46 @@ export function makeWater(reach: { value: number }) {
   material.customProgramCacheKey = () => 'water';
   return material;
 }
+
+/** Streaks that run down with the time, drawn out from the clouds of the grain. */
+const STREAM_COLOR = /* glsl */ `
+#include <color_fragment>
+float slow = texture2D(uGrain, vec2(vPlace.x * 0.3 - uTime * 0.22, vPlace.z * 1.5)).b;
+float fast = texture2D(uGrain, vec2(vPlace.x * 0.45 - uTime * 0.4, vPlace.z * 2.9 + 0.4)).b;
+float light = smoothstep(0.5, 0.85, slow * 0.5 + fast * 0.6);
+float bank = smoothstep(0.4, 0.26, abs(vPlace.z));
+diffuseColor.a *= bank * (0.35 + light);
+`;
+
+const STREAM_GLOW = /* glsl */ `
+#include <emissivemap_fragment>
+totalEmissiveRadiance += emissive * light * bank;
+`;
+
+/** The film of water on a slide, which goes down to the east. */
+export const STREAM = (() => {
+  const material = new MeshStandardMaterial({
+    color: '#5fc2e4',
+    emissive: GLOW.water,
+    emissiveIntensity: 0.14,
+    roughness: 0.12,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uTime: breath, uGrain: grain });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = position;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform float uTime;\nuniform sampler2D uGrain;\nvarying vec3 vPlace;',
+      )
+      .replace('#include <color_fragment>', STREAM_COLOR)
+      .replace('#include <emissivemap_fragment>', STREAM_GLOW);
+  };
+  material.customProgramCacheKey = () => 'stream';
+  return material;
+})();

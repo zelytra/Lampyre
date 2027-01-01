@@ -75,13 +75,13 @@ impl Room {
         }
     }
 
-    /// The side a ledge or a slide goes down to, before it is turned.
+    /// The way a ledge or a slide goes, before it is turned: up the wall of one, down the other.
     fn slope(&self) -> Option<Dir> {
         matches!(self.feature, Feature::Ledge | Feature::Slide).then_some(0)
     }
 
     /// The quarter turns that open it on `side`, where the explorer who places it stands. A ledge
-    /// and a slide always go down away from them.
+    /// always goes up away from them, and a slide down.
     pub(crate) fn turns_towards(&self, side: Dir) -> Vec<u8> {
         (0..SIDES)
             .filter(|&turns| {
@@ -104,7 +104,7 @@ pub struct Tile {
     pub openings: Openings,
     /// The sides opened by a charge.
     pub blasted: Openings,
-    /// The side a ledge or a slide goes down to.
+    /// The side a slide goes down to, or the one over the wall of a ledge.
     pub slope: Option<Dir>,
     pub breaks: Option<[u8; 2]>,
     pub flooded: bool,
@@ -138,11 +138,12 @@ impl Tile {
 
     /// Whether an explorer who came in by `from` can leave by `to` without a rope.
     pub(crate) fn lets_through(&self, from: Option<Dir>, to: Dir) -> bool {
-        if self.roped || from == Some(to) || self.blasted.has(to) {
+        if self.roped || self.blasted.has(to) {
             return true;
         }
         match self.feature {
-            Feature::Ledge => from.is_none(),
+            Feature::Ledge => from.is_none_or(|side| side == to),
+            // Whoever steps in slides to the bottom at once, and cannot even go back.
             Feature::Slide => self.slope == Some(to),
             _ => true,
         }

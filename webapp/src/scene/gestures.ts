@@ -11,6 +11,8 @@ import type { Role } from '../protocol/Role';
 export const MOVES = [
   'Idle',
   'Run',
+  'Climb',
+  'Slip',
   'Hidden',
   'Swim',
   'Down',

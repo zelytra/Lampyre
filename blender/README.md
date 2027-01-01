@@ -28,7 +28,7 @@ bash blender/build.sh explorers --keep
 | `lampyre/prowler.py` | The prowler and its moves. |
 | `lampyre/stone.py` | Broken rock, its colours, the light it catches, and the picture of its grain. |
 | `lampyre/flora.py` | What glows: mushrooms, brackets, crystals. |
-| `lampyre/rooms.py` | The pieces a room is put together from, and the rope lines. |
+| `lampyre/rooms.py` | The pieces a room is put together from, the ropes, and the water of the slide. |
 | `lampyre/descent.py` | For the opening: the lift before it fell, its cable, and a stretch of shaft that repeats. |
 | `lampyre/falls.py` | The rockfall and the blasted wall, simulated then recorded as animations. |
 | `lampyre/pictures.py` | The pictures of the menus, photographed from the models. |
@@ -42,6 +42,9 @@ bash blender/build.sh explorers --keep
   zero. An explorer is one unit tall without the helmet; the scene scales them.
 - **The cave.** Pieces are made for the east, corners for the south-east, and the game turns them. A way
   out stays free of rock and growth: `rock.test.ts` checks it for every kind of room.
+- **The ground.** It is level, but in a ledge and a slide: their heights are written at the top of
+  `rooms.py` and in `webapp/src/scene/layout.ts`, for the figures to walk on. `rock.test.ts` checks that
+  the two agree.
 - **Restraint.** The cave is dark and blue, the rims are bare rock, and a light is rare: explorers and
   ways out are seen first. Only the spore grotto is lush.
 - **Colours** are in the vertices, or in a picture beside the model: each explorer has

@@ -16,6 +16,6 @@ openings: Openings,
  */
 blasted: Openings, 
 /**
- * The side a ledge or a slide goes down to.
+ * The side a slide goes down to, or the one over the wall of a ledge.
  */
 slope: number | null, breaks: [number, number] | null, flooded: boolean, rubble: boolean, roped: boolean, };

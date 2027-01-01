@@ -30,10 +30,13 @@ ROPE = "#e9e4d4"
 CLIFF = "#10263b"
 CREST = "#28506f"
 
-# Where the den opens and where the chasm of a ledge runs: `layout.ts` keeps the figures off them.
+# Where the den opens: `layout.ts` keeps the figures off it.
 PIT = (-0.46, 0.46)
 PIT_RADIUS = 0.42
-CHASM = (0.34, 0.76)
+# How high the ground is across a ledge and a slide, from the side one comes in by. Figures walk on
+# the same numbers in `layout.ts`.
+LEDGE = ((-1.1, 0), (-1.0, 0), (-0.82, -0.12), (0.08, -0.12), (0.14, 0.78), (0.46, 0.78), (1.04, 0), (1.1, 0))
+SLIDE = ((-1.1, 0), (-1.04, 0), (-0.7, 0.5), (-0.56, 0.5), (0.36, -0.14), (0.82, -0.14), (1.0, 0), (1.1, 0))
 
 
 # --- what stands around a room
@@ -130,21 +133,36 @@ def _noise(x, y, scale, seed, octaves=2):
     return clouds(p, scale, seed, octaves).reshape(shape)
 
 
-def _field(piece, height, color, mould, most, steps=72, sharp=38):
-    """The ground: a sheet of rock at `height(x, y)`, and the cliff under it, which the void shows."""
-    line = (np.arange(steps + 1) / steps * 2 - 1) * EDGE
-    x, y = np.meshgrid(line, line)
-    points = np.stack([x.ravel(), y.ravel(), height(x, y).ravel()], axis=1)
-    corner = (np.arange(steps)[:, None] * (steps + 1) + np.arange(steps)).ravel()
-    faces = np.stack([corner, corner + 1, corner + steps + 2, corner + steps + 1], axis=1)
-    piece.lay(points, faces, color, mould, sharp=sharp, most=most, rock=True)
+def _along(line, x):
+    """The height of a broken line at `x`."""
+    return np.interp(x, [at for at, _ in line], [high for _, high in line]).astype(np.float32)
 
-    rim = [(s, -EDGE) for s in line[:-1:6]] + [(EDGE, s) for s in line[:-1:6]] + [(-s, EDGE) for s in line[:-1:6]] + [(-EDGE, -s) for s in line[:-1:6]]
+
+def _quads(rows, columns):
+    """The faces of a grid of points, seen from above when columns go east and rows north."""
+    corner = (np.arange(rows - 1)[:, None] * columns + np.arange(columns - 1)).ravel()
+    return np.stack([corner, corner + 1, corner + columns + 1, corner + columns], axis=1)
+
+
+def _field(piece, height, color, mould, most, steps=72, sharp=38, often=6, columns=None, warp=None):
+    """The ground: a sheet of rock at `height(x, y)`, and the cliff under it, which the void shows.
+
+    Where it stands upright it takes more `columns`, and `warp` breaks its face. The cliff takes one
+    point of the edge in `often`: ground that rises and falls needs more.
+    """
+    line = (np.arange(steps + 1) / steps * 2 - 1) * EDGE
+    columns = line if columns is None else columns
+    x, y = np.meshgrid(columns, line)
+    points = np.stack([x.ravel(), y.ravel(), height(x, y).ravel()], axis=1)
+    piece.lay(warp(points) if warp else points, _quads(len(line), len(columns)), color, mould, sharp=sharp, most=most, rock=True)
+
+    back, down = columns[::-1], line[::-1]
+    rim = [(s, -EDGE) for s in columns[:-1:often]] + [(EDGE, s) for s in line[:-1:often]] + [(s, EDGE) for s in back[:-1:often]] + [(-EDGE, s) for s in down[:-1:often]]
     rim = np.array(rim)
     loops = []
     for level, (drop, pull) in enumerate(((0.0, 1.0), (-0.1, 1.005), (-0.24, 0.985), (-0.4, 0.93), (-0.62, 0.8), (-0.95, 0.5))):
         shake = 1 + (0.05 * _noise(rim[:, 0] * 3, rim[:, 1] * 3 + level * 1.7, 2.2, 31, 2) if level > 1 else 0)
-        base = np.minimum(height(rim[:, 0], rim[:, 1]), 0) if level == 0 else 0
+        base = height(rim[:, 0], rim[:, 1]) if level == 0 else 0
         loops.append(np.stack([rim[:, 0] * pull * shake, rim[:, 1] * pull * shake, np.zeros(len(rim)) + base + drop], axis=1))
     skirt = loft([[Vector(p) for p in loop] for loop in reversed(loops)], False, False)
     below, creep = rocky(77, base=DARK_ROCK, top=ROCK, lush=0.7)
@@ -398,53 +416,97 @@ def _squeeze(piece, rough):
 
 
 def _ledge(piece, rough):
-    """A chasm cuts the room. The light of what grows down there only shows how deep it is."""
-    middle, half = sum(CHASM) / 2, (CHASM[1] - CHASM[0]) / 2
+    """A wall across the room, sheer and as tall as a caver: the way goes on up there."""
+    (_, foot), (edge, top) = LEDGE[3], LEDGE[4]
+
+    def up(z):
+        return (z - foot) / (top - foot)
 
     def height(x, y):
-        edge = half + 0.05 * np.where(x < middle, _noise(0 * x, y, 4.5, 9), _noise(0 * x, y, 4.5, 10)) + 0.02 * _noise(x, y, 11, 12)
-        return _worn(x, y, 9) - 0.85 * step(edge, edge - 0.06, np.abs(x - middle))
+        side = np.abs(y)
+        # Blocks to go down by, at the back.
+        behind = step(0.48, 0.6, x) * step(1.03, 0.9, x)
+        stair = 0.05 * np.sin(x * 30 + 2.5 * _noise(x, y, 2.2, 21)) * behind + 0.05 * _noise(x, y, 6, 10) * behind
+        sides = 0.2 * step(0.62, 1.0, side) * step(edge - 0.01, edge, x) * step(1.05, 0.75, x)
+        chipped = 0.06 * step(0.0, 0.6, _noise(0 * x, y, 6.5, 16)) * step(edge + 0.07, edge, x) * step(edge - 0.01, edge, x)
+        return _along(LEDGE, x) + 1.6 * _worn(x, y, 9) + stair + sides - chipped
 
-    def strata(p, _, tone):
-        bands = 0.5 + 0.5 * np.sin(p[:, 2] * 46 + 3 * clouds(p, 3, 13, 2))
-        tone = blend(tone, rgb("#7fa0ad"), step(-0.03, -0.1, p[:, 2]) * bands * 0.5)
-        return blend(tone, rgb("#04141c"), step(-0.12, -0.6, p[:, 2]))
+    def warp(points):
+        x, y, z = points.T
+        face = step(0.0, 0.12, up(z)) * step(edge + 0.1, edge, x) * step(edge - 0.07, edge - 0.06, x)
+        out = broken(np.stack([0 * x, y, z], axis=1), 27, 0.3, 0.085)
+        # The line of the rope is clear of what stands out, and so are the neighbours.
+        out = np.where(np.abs(y) < 0.12, np.minimum(out, 0.01), out) * step(EDGE, 0.95, np.abs(y))
+        points[:, 0] = x - out * face
+        return points
 
-    _field(piece, height, *_floor(9, "#234a68", "#5f98b8", 0.2, more=strata), 1400, steps=88)
-    spots = []
-    for index in range(10):
-        y = -0.95 + index * 0.21
-        for x in (CHASM[0] - 0.05, CHASM[1] + 0.05):
-            if rough.random() < 0.7:
-                spots.append((x + rough.uniform(-0.03, 0.03), y + rough.uniform(-0.04, 0.04), rough.uniform(0.03, 0.07)))
-    _stones(piece, rough, spots, CLIFF, 0.6)
-    for y in (-0.45, 0.4):
-        side = rough.choice((-1, 1))
-        flora.brackets(piece, rough, (middle + side * half * 0.92, y, -0.42), (-side, 0), CYAN, 2, 0.06)
+    floor, creep = _floor(9, "#234a68", "#5f98b8", 0.2)
+    cliff, _ = rocky(29, CLIFF, CREST, lush=0.3)
+
+    def color(p, facing):
+        bands = 0.5 + 0.5 * np.sin(p[:, 2] * 40 + 2.5 * clouds(p, 2.2, 13, 2))
+        wall = blend(cliff(p, facing), rgb("#6f9db4"), bands * 0.28)
+        upright = step(0.8, 0.5, facing[:, 2]) * step(edge + 0.1, edge, p[:, 0]) * step(foot - 0.02, foot + 0.05, p[:, 2])
+        return blend(floor(p, facing), wall, upright)
+
+    line = (np.arange(81) / 80 * 2 - 1) * EDGE
+    low = LEDGE[3][0]
+    columns = np.concatenate([line[line < low - 0.01], np.linspace(low, edge, 15), line[line > edge + 0.01]])
+    _field(piece, height, color, creep, 2600, steps=80, often=3, columns=columns, warp=warp)
+    for x, y, size in ((-0.02, 0.62, 0.17), (0.0, -0.7, 0.2), (-0.02, -0.5, 0.08), (0.0, 0.42, 0.07)):
+        piece.crag(rough, (x, y, foot + size * 0.3), (size, size, size * 0.9), rocky(30, CLIFF, CREST, lush=0.2))
+    _stones(piece, rough, [(rough.uniform(-0.08, 0.02), rough.choice((-1, 1)) * rough.uniform(0.2, 0.6), rough.uniform(0.025, 0.05)) for _ in range(6)], CLIFF)
+    flora.brackets(piece, rough, (0.05, 0.55, 0.28), (-1, 0), CYAN, 3, 0.06)
+
+
+CHUTE = 0.4
+
+
+def _gutter(x, y):
+    """The ground of a slide, rounded where it goes down."""
+    across = np.abs(y) + 0.05 * _noise(x, 0 * y, 2.4, 11)
+    ground = _along(SLIDE, x)
+    slope = step(-0.78, -0.62, x) * step(0.5, 0.3, x)
+    rock = step(CHUTE, CHUTE + 0.14, across)
+    stair = 0.05 * np.sin(x * 36 + 0.5 + 2 * _noise(x, y, 2.2, 22)) * step(-1.02, -0.94, x) * step(-0.68, -0.76, x)
+    bank = (0.17 + 0.07 * _noise(x, y, 4.5, 12)) * rock * step(0.62, 0.2, x) * step(-1.05, -0.85, x)
+    gutter = -0.05 * slope * step(CHUTE, 0.1, across)
+    return ground + stair + bank + gutter + _worn(x, y, 11) * 1.5 * np.maximum(rock, 1 - slope)
 
 
 def _slide(piece, rough):
-    """A chute polished by the water. It goes down to the east, and so does whoever steps on it."""
+    """A slope that the water has polished like glass. Whoever steps on it is at the bottom already."""
+    _field(piece, _gutter, *_floor(11, "#1c4560", "#5a97b6", 0.2, BLUE), 1500, steps=88, often=3)
 
-    def height(x, y):
-        across = np.abs(y) + 0.03 * _noise(x, 0 * y, 3.0, 11)
-        ripple = 0.006 * np.sin(x * 26 + 2 * _noise(x, y, 3, 12)) * step(0.34, 0.2, across)
-        return _worn(x, y, 11) * step(0.3, 0.42, across) - 0.085 * step(0.42, 0.22, across) + 0.03 * np.exp(-(((across - 0.47) / 0.05) ** 2)) + ripple
+    # The gutter itself has no grain: it is a skin of wet calcite over the rock.
+    def wet(p, _):
+        flow = clouds(p * np.array([0.8, 9, 0.8]), 3.2, 12, 3)
+        tone = blend(np.tile(rgb("#12465f"), (len(p), 1)), rgb("#2a7f9e"), step(-0.4, 0.6, flow))
+        # Calcite builds up along its edges.
+        return blend(tone, rgb("#8fc4d6"), step(CHUTE - 0.14, CHUTE, np.abs(p[:, 1]) + 0.03 * flow) * 0.5)
 
-    def stream(p, _, tone):
-        flow = clouds(p * np.array([0.5, 5, 1]), 4.0, 12, 3)
-        water = blend(np.tile(rgb("#2f7f9c"), (len(p), 1)), rgb("#c9f2ff"), step(0.05, 0.6, flow) * 0.6)
-        return blend(tone, water, step(0.38, 0.27, np.abs(p[:, 1])) * 0.85)
+    _skin(piece, 0.014, wet, glow=0.05)
+    for sign in (-1, 1):
+        _stones(piece, rough, [(rough.uniform(-0.6, 0.3), sign * rough.uniform(0.5, 0.64), rough.uniform(0.05, 0.1)) for _ in range(5)], CLIFF)
+    _stones(piece, rough, [(x, y, rough.uniform(0.03, 0.06)) for x, y in ((0.55, 0.72), (0.9, -0.66), (0.7, -0.74), (-0.95, 0.6))], CLIFF)
 
-    _field(piece, height, *_floor(11, "#20506f", "#62a5c8", 0.2, BLUE, stream), 1150, steps=80)
-    for index, x in enumerate((-0.66, -0.2, 0.26, 0.72)):
-        # Arrows that the mould has settled in: the way it goes down.
-        arrow = [(x - 0.1, 0.17), (x + 0.08, 0), (x - 0.1, -0.17), (x - 0.035, -0.17), (x + 0.15, 0), (x - 0.035, 0.17)]
-        points = [(px, py, -0.12) for px, py in arrow] + [(px, py, -0.07) for px, py in arrow]
-        sides = [(i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6)]
-        piece.add(Part(points, sides + [(6, 7, 10, 11), (7, 8, 9, 10)]), CYAN, glow=0.3 + index * 0.14, sharp=10)
-    for side in (-1, 1):
-        _stones(piece, rough, [(rough.uniform(-0.9, 0.9), side * rough.uniform(0.52, 0.64), rough.uniform(0.04, 0.085)) for _ in range(4)], CLIFF)
+
+def _skin(piece, above, color, **known):
+    """What lies on the gutter of a slide, from its edge to where it ends in the ground."""
+    down, across = np.linspace(-0.74, 0.46, 30), np.linspace(-1, 1, 15)
+    x, side = np.meshgrid(down, across)
+    y = side * (CHUTE + 0.04 * _noise(x, side, 2.0, 15))
+    sunk = 0.05 * step(0.8, 1.0, np.abs(side)) + 0.05 * step(0.36, 0.46, x)
+    wave = 0.006 * np.sin(x * 30 + 2.2 * _noise(x, y, 3, 12))
+    points = np.stack([x, y, _gutter(x, y) + above - sunk + wave], axis=-1).reshape(-1, 3)
+    piece.lay(points, _quads(len(across), len(down)), color, sharp=80, **known)
+
+
+def _stream():
+    """The water that runs down a slide: the web app makes it flow."""
+    piece = Piece("stream")
+    _skin(piece, 0.024, CYAN)
+    return piece
 
 
 def _rough(piece, rough):
@@ -516,32 +578,42 @@ GROUNDS = {
 }
 
 
-def _line(name, start, end, y):
-    """A traverse as cavers rig it: two bolted stakes, a line to hang from, one for the feet."""
-    piece, rough = Piece(name), random.Random(5)
-    for x, out in ((start, -1), (end, 1)):
-        rock = chunk(rough, (0.11, 0.12, 0.13), 14).moved((x + 0.035 * out, y, 0.03))
-        piece.add(rock, lambda p: mix(linear(ROCK), linear(PALE_ROCK), smoothstep(0, 0.16, p.z)), sharp=24, rock=True)
-        piece.add(tube([(x, y, 0.02), (x + 0.03 * out, y, 0.58)], [0.019, 0.017], 7), STEEL, sharp=60)
-        for z in (0.17, 0.5):
-            piece.add(lathe([(0.03, -0.014), (0.03, 0.014)], 8).moved((x + 0.03 * out * z / 0.58, y, z)), "#e0a326", sharp=30)
-            loop = [(x + 0.03 * out * z / 0.58 + math.cos(i / 9 * TAU) * 0.032, y + math.sin(i / 9 * TAU) * 0.032, z + 0.02 + i * 0.002) for i in range(11)]
-            _cord(piece, loop, 0.008, sides=4)
-        back = (x + 0.19 * out, y + 0.02, 0.0)
-        _cord(piece, [(x + 0.028 * out, y, 0.5), tuple((a + b) / 2 for a, b in zip((x + 0.028 * out, y, 0.5), back)), back], 0.008, sides=4)
-        _bolt(piece, back, (0.2 * out, 0, 1))
-    swing = lambda p: 0.5 * math.sin(math.pi * min(1, max(0, (p.x - start) / (end - start))))  # noqa: E731
-    for z, sag, thick, fleck in ((0.17, 0.055, 0.013, "#2c74c9"), (0.5, 0.08, 0.011, "#ff7a2e")):
-        path = [(start + (end - start) * t / 12, y, z + 0.02 - sag * 4 * t / 12 * (1 - t / 12)) for t in range(13)]
-        _cord(piece, path, thick, fleck=fleck, sway=swing, glow=0.03)
-    for index in range(1, 4):
-        # Slings between them, each on its carabiner.
-        t = index / 4
-        x = start + (end - start) * t
-        top, low = 0.52 - 0.32 * t * (1 - t), 0.19 - 0.22 * t * (1 - t)
-        piece.add(tube([(x, y, top), (x, y, low)], 0.0055, 4), "#d83b6a", sway=0.5 * math.sin(math.pi * t), sharp=90)
-        link = [(x + math.cos(i / 8 * TAU) * 0.012, y, top + math.sin(i / 8 * TAU) * 0.02) for i in range(9)]
-        piece.add(tube(link, 0.004, 4, False), "#c9d2d6", sway=0.5 * math.sin(math.pi * t), sharp=90)
+def _anchor(piece, knot, bolts):
+    """Two bolts that share the weight, as cavers rig a rope, and the knot they hold."""
+    for at in bolts:
+        _bolt(piece, at, (0, 0, 1))
+        _cord(piece, [Vector(at) + Vector((0, 0, 0.025)), (Vector(at) + Vector(knot)) / 2 + Vector((0, 0, 0.012)), knot], 0.009, "#d83b6a", "#f2c14e", sides=4)
+    piece.add(ball((0.03, 0.024, 0.022), 7, 5).moved(knot), ROPE, sharp=90)
+
+
+def _rope_of_ledge():
+    """A rope down the wall, knotted for the hands, with what is left of it on the ground."""
+    piece = Piece("ropeOfLedge")
+    foot, top = LEDGE[3][1], LEDGE[4][1]
+    knot = (0.25, 0, top + 0.035)
+    _anchor(piece, knot, [(0.4, 0.13, top - 0.02), (0.41, -0.12, top - 0.02)])
+    hang = [(0.02 + 0.006 * math.sin(i * 1.7), 0.006 * math.cos(i * 1.3), top - 0.06 - (top - foot - 0.1) * i / 16) for i in range(17)]
+    loose = lambda p: 0.45 * smoothstep(top - 0.1, foot, p.z) if p.x < 0.1 else 0.0  # noqa: E731
+    _cord(piece, [knot, (0.15, 0, top + 0.03), (0.07, 0, top + 0.015), (0.03, 0, top - 0.02), *hang], 0.015, sway=loose, glow=0.06, sides=6)
+    for index in range(2, 16, 3):
+        piece.add(ball((0.025, 0.025, 0.024), 7, 5).moved(hang[index]), ROPE, sway=loose, glow=0.06, sharp=90)
+    # A sleeve where it rubs on the edge.
+    piece.add(tube([(0.13, 0, top + 0.03), (0.07, 0, top + 0.018), (0.032, 0, top - 0.02), (0.022, 0, top - 0.08)], 0.027, 7), "#e07a2c", sharp=60)
+    coil = [(-0.14 + math.cos(i / 9 * TAU) * (0.1 - i * 0.0012), 0.03 + math.sin(i / 9 * TAU) * (0.085 - i * 0.001), foot + 0.01 + i * 0.0014) for i in range(28)]
+    _cord(piece, [hang[-1], (-0.03, 0.02, foot + 0.012), *coil], 0.015, glow=0.03, sides=5)
+    return piece
+
+
+def _rope_of_slide():
+    """A rope lying down the slope: something to haul oneself up by."""
+    piece = Piece("ropeOfSlide")
+    top = SLIDE[3][1]
+    knot = (-0.6, 0, top + 0.03)
+    _anchor(piece, knot, [(-0.74, 0.17, top - 0.02), (-0.75, -0.16, top - 0.02)])
+    path = [(x, 0.018 * math.sin(x * 9), float(_along(SLIDE, x)) - 0.05 * smoothstep(-0.62, -0.4, x) * smoothstep(0.5, 0.3, x) + 0.032) for x in np.linspace(-0.55, 0.5, 20)]
+    _cord(piece, [knot, *path, (0.58, 0.06, SLIDE[4][1] + 0.015), (0.62, 0.16, SLIDE[4][1] + 0.015)], 0.015, glow=0.06, sides=6)
+    for index in range(2, 18, 3):
+        piece.add(ball((0.025, 0.025, 0.024), 7, 5).moved(path[index]), ROPE, glow=0.06, sharp=90)
     return piece
 
 
@@ -551,7 +623,7 @@ def build(only=None, pictures=None):
         grain(os.path.join(pictures, "rooms-rock.webp"))
     around = [_corner("corner0", 41), _corner("corner1", 42)]
     sides = [_wall("wall0", 21, _fungi), _wall("wall1", 22, _shelves), _wall("wall2", 23, _quartz), *(_wall(f"wall{i}", 21 + i, None) for i in (3, 4, 5)), _gate("gate0", 31), _gate("gate1", 32)]
-    lines = [_line("ropeOfLedge", CHASM[0] - 0.14, CHASM[1] + 0.14, 0), _line("ropeOfSlide", -0.78, 0.84, -0.5)]
+    lines = [_rope_of_ledge(), _rope_of_slide(), _stream()]
     grounds = []
     for name, make in GROUNDS.items():
         if only and name not in only:

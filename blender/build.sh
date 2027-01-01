@@ -3,7 +3,7 @@
 #
 #   bash blender/build.sh                  every model
 #   bash blender/build.sh explorers        only these
-#   bash blender/build.sh pictures         the pictures of the menus, some two minutes
+#   bash blender/build.sh pictures         the pictures of the menus, several minutes
 #   bash blender/build.sh explorers --keep also writes blender/out/explorers.blend, to look inside
 set -euo pipefail
 

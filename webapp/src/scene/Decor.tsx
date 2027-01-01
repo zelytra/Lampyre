@@ -1,7 +1,12 @@
 import { Sparkles } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { type ReactNode, useEffect, useMemo, useRef } from 'react';
-import { MathUtils, type Mesh, type WebGLProgramParametersWithUniforms } from 'three';
+import {
+  type Material,
+  MathUtils,
+  type Mesh,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
 import { isOpen, SIDES } from '../game/grid';
 import { prefersReducedMotion } from '../game/store';
 import type { Tile } from '../protocol/Tile';
@@ -12,7 +17,7 @@ import breach from './models/breach.glb?url';
 import rubble from './models/rubble.glb?url';
 import { GLOW } from './palette';
 import { buildPiece, type Kit } from './rock';
-import { BROKEN, makeWater, STONE } from './stone';
+import { BROKEN, makeWater, STONE, STREAM } from './stone';
 
 preloadModel(rubble);
 preloadModel(breach);
@@ -41,7 +46,7 @@ function Water({ flooded }: { flooded: boolean }) {
   );
 }
 
-/** Turns what it holds, drawn as if it went down to the east, towards `dir`. */
+/** Turns what it holds, drawn for the east, towards `dir`. */
 function Towards({ dir, children }: { dir: number; children: ReactNode }) {
   return <group rotation={[0, -angleOf(dir), 0]}>{children}</group>;
 }
@@ -70,11 +75,11 @@ function DiceOfFault({ faces }: { faces: [number, number] }) {
   ));
 }
 
-/** The lines that the team has rigged over a drop, or along a slope. */
-function Rope({ kit, piece }: { kit: Kit; piece: string }) {
-  const rope = useMemo(() => buildPiece(kit, piece), [kit, piece]);
-  useEffect(() => () => rope.dispose(), [rope]);
-  return <mesh geometry={rope} material={STONE} castShadow />;
+/** A piece of the cave that comes on top of a room: a rope that the team has rigged, or water. */
+function Extra({ kit, piece, material = STONE }: { kit: Kit; piece: string; material?: Material }) {
+  const extra = useMemo(() => buildPiece(kit, piece), [kit, piece]);
+  useEffect(() => () => extra.dispose(), [extra]);
+  return <mesh geometry={extra} material={material} castShadow={material === STONE} />;
 }
 
 /** The air of a mushroom grotto while its spores fly. */
@@ -160,13 +165,13 @@ export function FeatureDecor({ room, kit }: { room: DrawnRoom; kit: Kit }) {
     case 'fault':
       return breaks && !blocked && <DiceOfFault faces={breaks} />;
     case 'ledge':
+      return <Towards dir={slope ?? 0}>{roped && <Extra kit={kit} piece="ropeOfLedge" />}</Towards>;
     case 'slide':
       return (
-        roped && (
-          <Towards dir={slope ?? 0}>
-            <Rope kit={kit} piece={feature === 'ledge' ? 'ropeOfLedge' : 'ropeOfSlide'} />
-          </Towards>
-        )
+        <Towards dir={slope ?? 0}>
+          <Extra kit={kit} piece="stream" material={STREAM} />
+          {roped && <Extra kit={kit} piece="ropeOfSlide" />}
+        </Towards>
       );
     case 'skylight':
       return <Shaft />;
