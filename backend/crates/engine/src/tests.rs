@@ -920,13 +920,15 @@ fn the_climber_sets_a_rope_for_one_action_without_a_check() {
 
 #[test]
 fn a_slide_goes_down_freely_and_up_only_with_a_rope() {
-    let mut game = inside(Feature::Slide, LIFT);
-    act(&mut game, Action::Move { to: FAR_EAST });
-    let mut game = inside(Feature::Slide, FAR_EAST);
-    let up = Action::Move { to: LIFT };
-    assert_eq!(blocked(&game, up), Some(Block::NoRope));
-    game.tile_mut(EAST).roped = true;
-    act(&mut game, up);
+    let (up, down) = (Action::Move { to: LIFT }, Action::Move { to: FAR_EAST });
+    // Whoever steps in from the top is at the bottom already: they cannot go back either.
+    for from in [LIFT, FAR_EAST] {
+        let mut game = inside(Feature::Slide, from);
+        assert_eq!(blocked(&game, down), None);
+        assert_eq!(blocked(&game, up), Some(Block::NoRope));
+        game.tile_mut(EAST).roped = true;
+        act(&mut game, up);
+    }
 }
 
 #[test]
@@ -959,7 +961,7 @@ fn a_rope_is_only_for_ledges_and_slides() {
 }
 
 #[test]
-fn ledges_and_slides_go_down_away_from_whoever_places_them() {
+fn ledges_and_slides_go_away_from_whoever_places_them() {
     for feature in [Feature::Ledge, Feature::Slide] {
         let mut game = game(&[Role::Diver]);
         game.stack[0] = Room::new(feature, &[0, 2]);

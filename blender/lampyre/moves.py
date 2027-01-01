@@ -79,6 +79,55 @@ def _run(t):
     }
 
 
+def _climb(t):
+    """Up a rope, hand over hand, the soles flat against the rock. Played backwards, down it."""
+
+    def hand(phase, x):
+        u = phase % 1
+        if u < 0.62:
+            # It holds, and the body goes up past it.
+            return (x, -0.08, 1.08 - 0.34 * u / 0.62)
+        k = (u - 0.62) / 0.38
+        return (x, -0.08 - 0.02 * math.sin(k * math.pi), 0.74 + 0.34 * smoothstep(0, 1, k))
+
+    def foot(phase, x, out):
+        u = phase % 1
+        if u < 0.62:
+            return ((x, -0.085, 0.36 - 0.28 * u / 0.62), -62, out)
+        k = (u - 0.62) / 0.38
+        return ((x, -0.085 + 0.07 * math.sin(k * math.pi), 0.08 + 0.28 * smoothstep(0, 1, k)), -62 + 40 * math.sin(k * math.pi), out)
+
+    sway = _wave(t)
+    return {
+        "hips": {"at": (sway * 0.012, 0.15, -0.05 + 0.014 * _wave(t, 2)), "turn": (4, sway * 4, sway * 5)},
+        "spine": (4, -sway * 3, 0),
+        "chest": (2, 0, -sway * 5),
+        "neck": (-12, 0, 0),
+        "head": (-20, 0, sway * 4),
+        "plant": {".L": foot(t + 0.5, 0.085, 16), ".R": foot(t, -0.085, -16)},
+        "grasp": {".L": hand(t, 0.02), ".R": hand(t + 0.5, -0.02)},
+        "tool": AWAY,
+    }
+
+
+def _slip(t):
+    """On the back, feet first, both arms looking for something to hold."""
+    shake, beat = _wave(t, 2), _wave(t)
+    return {
+        "hips": {"at": (beat * 0.012, 0.1, -0.435), "turn": (-46, beat * 5, beat * 4)},
+        "spine": (8, 0, 0),
+        "chest": (10, -beat * 5, 0),
+        "neck": (14, 0, 0),
+        "head": (16, beat * 5, 0),
+        "arm.L": (-104 + shake * 16, 34, 0),
+        "arm.R": (-104 - shake * 16, -34, 0),
+        "fore.L": (-34 - shake * 12, 0, 0),
+        "fore.R": (-34 + shake * 12, 0, 0),
+        "tool": AWAY,
+        "plant": {".L": ((0.1, -0.33, 0.07 + 0.03 * shake), -34, 14), ".R": ((-0.1, -0.37, 0.055 - 0.03 * shake), -30, -14)},
+    }
+
+
 LOW = {
     "hips": {"at": (0, 0.075, -0.262), "turn": (22, 0, 0)},
     "spine": (18, 0, 0),
@@ -506,6 +555,8 @@ def animate_all(rig):
     loops = {
         "Idle": cycle(180, 24, _idle),
         "Run": cycle(16, 16, _run),
+        "Climb": cycle(24, 16, _climb),
+        "Slip": cycle(20, 10, _slip),
         "Hidden": cycle(120, 12, _hidden),
         "Swim": cycle(40, 8, _swim),
         "Down": cycle(90, 6, _down),

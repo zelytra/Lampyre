@@ -82,17 +82,20 @@ def _weather(scale, strength):
     shader.inputs["Roughness"].default_value = 0.55
 
 
-def _save(path, quality, grain=0.0):
+def _save(path, quality, grain=0.0, width=None, name=None):
+    """Turns a photograph into a picture for the web, `width` across when it must be smaller."""
     from PIL import Image
 
     picture = Image.open(path)
+    if width:
+        picture = picture.resize((width, round(picture.height * width / picture.width)), Image.LANCZOS)
     if grain:
         # A little film grain: without it the dark falls into bands and squares.
         noise = np.random.default_rng(1).normal(0, grain, (picture.height, picture.width, 1))
         picture = Image.fromarray(np.clip(np.asarray(picture.convert("RGB")) + noise, 0, 255).astype(np.uint8))
-    picture.save(os.path.splitext(path)[0] + ".webp", quality=quality, method=6)
+    name = name or os.path.splitext(os.path.basename(path))[0]
+    picture.save(os.path.join(os.path.dirname(path), name + ".webp"), quality=quality, method=6)
     picture.close()
-    os.remove(path)
 
 
 # --- the cave
@@ -216,15 +219,20 @@ def cave(folder, rig, models, draft=False):
     _lamp("AREA", (6, -1, 5.5), "#3f9ad0", 520, 1.5, (-2.5, 5, 2.5))
     _world("#0d2f47", 0.45)
     _haze(26, 0.026)
-    size = 0.4 if draft else 1
+    size = 0.3 if draft else 1
     samples = 40 if draft else 220
-    for name, at, look, wide, high, lens in (
-        ("cave-wide", (-1.3, -10.6, 3.4), (-1.25, 0, 0.95), 1920, 1200, 34),
-        ("cave-tall", (0.1, -11.4, 3.9), (0.1, 0, 0.1), 900, 1200, 38),
+    # The widest screens are as large as they are wide: a picture that is stretched there is blurred.
+    for name, at, look, wide, high, lens, smaller in (
+        ("cave-wide", (-1.3, -10.6, 3.4), (-1.25, 0, 0.95), 3840, 2400, 34, 1920),
+        ("cave-ultrawide", (-1.5, -10.4, 3.1), (-1.75, 0, 1.15), 3440, 1440, 30, None),
+        ("cave-tall", (0.1, -11.4, 3.9), (0.1, 0, 0.1), 900, 1200, 38, None),
     ):
         path = os.path.join(folder, name + ".png")
         stage.shoot(path, at, look, round(wide * size), round(high * size), lens, samples)
-        _save(path, 80, 2.2)
+        if smaller:
+            _save(path, 80, 2.2, smaller, name)
+            name += "-large"
+        _save(path, 80, 2.2, name=name)
 
 
 # --- the classes

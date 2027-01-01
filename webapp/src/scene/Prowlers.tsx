@@ -1,16 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { type Group, MathUtils } from 'three';
 import { sameCell, tileAt } from '../game/grid';
 import type { Cue } from '../game/store';
 import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import { prowlerMoveOf } from './gestures';
-import { footing, prowlerSpot, toWorld } from './layout';
+import { footing, groundAt, prowlerSpot, type Spot, toWorld } from './layout';
 import { preloadModel, useDressedActor } from './model';
 import skin from './models/prowler-skin.webp';
 import stilts from './models/prowler.glb?url';
-import { flatDistance, turn, walk } from './motion';
+import { travel, turn } from './motion';
 
 preloadModel(stilts);
 
@@ -22,7 +22,7 @@ interface ProwlerFigureProps {
   prowler: Prowler;
   view: GameView;
   cue: Cue | null;
-  spot: [number, number];
+  spot: Spot;
   /** An explorer is in the room: it faces them, and the player with them. */
   hunting: boolean;
 }
@@ -33,8 +33,9 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   const heading = useRef(0);
   const { pos } = prowler;
   const [x, , z] = toWorld(pos);
-  const [dx, dz] = footing(spot, tileAt(view.tiles, pos));
-  const target = [x + dx, 0, z + dz] as const;
+  const room = tileAt(view.tiles, pos);
+  const [dx, dz] = footing(spot, room);
+  const target = [x + dx, groundAt(room, [dx, dz]), z + dz] as const;
   const start = useRef([...target] as [number, number, number]);
 
   const move = cue && prowlerMoveOf(cue.event, prowler, view.explorers);
@@ -53,9 +54,12 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   useFrame((_, delta) => {
     if (!figure.current) return;
     const { position, rotation } = figure.current;
-    if (flatDistance(position, target) > 0.05)
-      heading.current = Math.atan2(target[0] - position.x, target[2] - position.z);
-    const moving = walk(position, target, PACE, delta) > 0.02;
+    const way = travel(position, target, view.tiles, PACE, delta);
+    if (way.left > 0.05) heading.current = way.heading;
+    const moving = way.left > 0.02;
+    position.y = MathUtils.damp(position.y, way.ground, way.grade ? 30 : 10, delta);
+    // Walls do not stop it: it walks on them.
+    rotation.x = MathUtils.damp(rotation.x, -Math.atan(moving ? way.grade : 0), 12, delta);
     if (!moving && hunting) heading.current = 0;
     rotation.y = turn(rotation.y, heading.current, 7, delta);
     performer.rest(moving ? 'Walk' : 'Idle', {
@@ -66,7 +70,7 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   });
 
   return (
-    <group ref={figure} position={start.current} scale={FIGURE}>
+    <group ref={figure} position={start.current} rotation-order="YXZ" scale={FIGURE}>
       <primitive object={model} />
     </group>
   );

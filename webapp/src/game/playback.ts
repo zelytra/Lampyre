@@ -4,7 +4,7 @@ import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import type { Tile } from '../protocol/Tile';
-import { neighbour, opposite, sameCell, sideTowards } from './grid';
+import { neighbour, opposite, sameCell, sideTowards, tileAt } from './grid';
 import { activeExplorer } from './selectors';
 
 const patchTile = (view: GameView, at: Cell, patch: (tile: Tile) => Partial<Tile>): GameView => ({
@@ -124,8 +124,8 @@ export function applyEvent(view: GameView, event: Event): GameView {
   }
 }
 
-/** How long, in milliseconds, an event holds the stage before the next one. */
-export function durationOf(event: Event): number {
+/** How long, in milliseconds, an event holds the stage of `view` before the next one. */
+export function durationOf(event: Event, view: GameView | null): number {
   switch (event.type) {
     case 'echoDrawn':
       return 2600;
@@ -150,9 +150,15 @@ export function durationOf(event: Event): number {
       return 500;
     case 'breathLost':
       return 650;
-    // As long as it takes to go from one room to the next.
-    case 'moved':
-      return 760;
+    // As long as it takes to go from one room to the next, by a rope or down a slope at times.
+    case 'moved': {
+      const from = view && explorerAt(view, event.seat)?.pos;
+      const steep = [from, event.to].some((at) => {
+        const feature = at && view && tileAt(view.tiles, at)?.feature;
+        return feature === 'ledge' || feature === 'slide';
+      });
+      return steep ? 1500 : 760;
+    }
     case 'prowlerMoved':
       return 850;
     case 'prowlerSpawned':

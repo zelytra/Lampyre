@@ -30,14 +30,15 @@ sortie**, mélangée aux 5 dernières : elle est donc toujours parmi les **6 der
 | Faille | 12 | s'effondre sur 2 des 6 faces du dé, gravées dans la salle |
 | Tanière | 8 | un rôdeur peut en sortir |
 | Rétrécissement | 3 | on y entre en se faufilant, jamais en marchant |
-| Corniche | 3 | on ne passe pas de l'autre côté sans corde |
-| Chute | 3 | on le descend librement, on ne le remonte pas sans corde |
+| Corniche | 3 | une paroi à pic : on ne passe pas de l'autre côté sans corde |
+| Chute | 3 | une pente glissante : on la descend dès qu'on y entre, on ne la remonte pas sans corde |
 | Terrain accidenté | 3 | un jet de dé en entrant, ou 1 point de vie perdu |
 | Puits de lumière | 1 | la sortie : plus rien ne peut y atteindre personne |
 
 On passe d'une salle à l'autre quand leurs deux côtés sont ouverts, jamais en diagonale. Le
-monte-charge, au départ, est ouvert des quatre côtés. Une corniche et une chute se posent toujours
-en descente, vus de la salle où l'on se tient. On peut toujours ressortir par où l'on est entré.
+monte-charge, au départ, est ouvert des quatre côtés. Une corniche se pose toujours
+au pied de sa paroi et une chute en haut de sa pente, vues de la salle où l'on se tient. On peut
+toujours ressortir par où l'on est entré, sauf d'une chute prise par le haut.
 
 ## Le jet de dé
 

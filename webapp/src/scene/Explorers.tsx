@@ -10,10 +10,10 @@ import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { gestureOf, headingTo, restOf } from './gestures';
-import { footing, standingSpot, toWorld } from './layout';
+import { footing, groundAt, type Spot, standingSpot, toWorld } from './layout';
 import { preloadModel, useDressedActor } from './model';
 import explorers from './models/explorers.glb?url';
-import { flatDistance, turn, walk, wrapped } from './motion';
+import { glide, travel, turn, wrapped } from './motion';
 import { NameTag } from './NameTag';
 import { SKINS } from './skins';
 
@@ -26,6 +26,8 @@ const PACE = 2.5;
 const CADENCE = 1.6;
 /** How far down one stands in a basin, dry or under water. */
 const WADE = -0.12;
+/** How far from the rock the body of somebody who climbs is. */
+const HANG = 0.15;
 /** At rest they half turn to the camera: a face tells more than a back. */
 const AWAY = 0.35;
 /** The fall throws them around the lift. They come round one after the other, in milliseconds. */
@@ -38,7 +40,7 @@ interface ExplorerFigureProps {
   view: GameView;
   cue: Cue | null;
   name: string;
-  spot: [number, number];
+  spot: Spot;
   active: boolean;
   /** In a crowd the plates would cover each other: only whoever plays keeps theirs. */
   tagged: boolean;
@@ -59,8 +61,9 @@ function ExplorerFigure(props: ExplorerFigureProps) {
   const room = tileAt(view.tiles, pos);
   const wading = room?.feature === 'basin';
   const [x, , z] = toWorld(pos);
-  const [dx, dz] = footing(spot, room);
-  const target = [x + dx, taken ? -3 : wading ? WADE : 0, z + dz] as const;
+  const [dx, dz] = footing(spot, room, explorer.side);
+  const level = wading ? WADE : groundAt(room, [dx, dz]);
+  const target = [x + dx, taken ? -3 : level, z + dz] as const;
   const start = useRef<[number, number, number]>(
     opening ? [x + dx * THROWN, target[1], z + dz * THROWN] : [...target],
   );
@@ -118,15 +121,21 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     const upright = status === 'standing';
     // Nobody walks before they are on their feet.
     const rising = performer.playing === 'Rise' && performer.acting;
-    if (!rising && flatDistance(position, target) > 0.05)
-      heading.current = Math.atan2(target[0] - position.x, target[2] - position.z);
-    const moving = !rising && walk(position, target, PACE, delta) > 0.02 && upright;
-    position.y = MathUtils.damp(position.y, target[1], taken ? 1.6 : 8, delta);
+    const way = travel(position, target, view.tiles, rising ? 0 : PACE, rising ? 0 : delta);
+    const moving = !rising && way.left > 0.02 && upright;
+    const grade = moving ? way.grade : 0;
+    if (!rising && way.left > 0.05) heading.current = way.heading;
+    const ground = way.room?.feature === 'basin' ? WADE : way.ground;
+    if (taken) position.y = MathUtils.damp(position.y, target[1], 1.6, delta);
+    else position.y = MathUtils.damp(position.y, ground, grade ? 30 : 8, delta);
     figure.current.visible = position.y > -2;
 
-    const rest = restOf(explorer, view, moving);
+    // Down a slope one slips, rope or not. A wall is climbed both ways, facing it.
+    const climbing = grade > 0 || (grade < 0 && way.room?.feature === 'ledge');
+    const steep = Math.atan(Math.abs(grade));
+    const rest = climbing ? 'Climb' : grade < 0 ? 'Slip' : restOf(explorer, view, moving);
     performer.rest(rest, {
-      speed: rest === 'Run' ? CADENCE : 1,
+      speed: rest === 'Run' ? CADENCE : climbing ? Math.sign(grade) : 1,
       urgent: moving || taken,
       fade: upright ? undefined : 0.3,
     });
@@ -134,8 +143,16 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     // Under water there is only a ring on the surface, and a name.
     body.current.visible = status !== 'diving' || performer.acting;
     const acting = moving || performer.playing !== rest;
-    const facing = acting ? heading.current : wrapped(heading.current) * AWAY;
-    body.current.rotation.y = turn(body.current.rotation.y, facing, 10, delta);
+    let facing = acting ? heading.current : wrapped(heading.current) * AWAY;
+    if (climbing && grade < 0) facing += Math.PI;
+    const { rotation, position: held } = body.current;
+    rotation.y = turn(rotation.y, facing, 10, delta);
+    // Upright against a wall, flat along a slope, and clear of the rock.
+    rotation.x = MathUtils.damp(rotation.x, climbing ? Math.PI / 2 - steep : steep, 12, delta);
+    const away = climbing ? -Math.sin(steep) * HANG : 0;
+    const above = climbing ? Math.cos(steep) * HANG : 0;
+    glide(held, [Math.sin(facing) * away, above, Math.cos(facing) * away], 12, delta);
+    if (halo.current) halo.current.visible = !grade;
     halo.current?.scale.setScalar(active ? 1.15 + Math.sin(clock.elapsedTime * 4) * 0.12 : 1);
   });
 
@@ -145,7 +162,7 @@ function ExplorerFigure(props: ExplorerFigureProps) {
         <ringGeometry args={[0.21, active ? 0.28 : 0.24, 28]} />
         <meshBasicMaterial color={color} transparent opacity={active ? 0.95 : 0.5} />
       </mesh>
-      <group ref={body} scale={FIGURE}>
+      <group ref={body} scale={FIGURE} rotation-order="YXZ">
         <primitive object={model} />
       </group>
       {tagged && !taken && !opening && (

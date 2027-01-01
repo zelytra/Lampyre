@@ -130,7 +130,7 @@ export function PendingRoom({ pending, offer, at, turns, onTurn }: PendingRoomPr
         onTurn?.();
       }}
     >
-      {/* Before it is turned, a room that goes down goes down to the east. */}
+      {/* Before it is turned, a room that goes up or down does so to the east. */}
       <Stone {...{ kit, ...room }} slope={0} seed={seed} held />
       <FeatureDecor room={{ ...room, slope: 0 }} kit={kit} />
     </group>

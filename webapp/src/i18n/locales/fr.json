@@ -148,11 +148,11 @@
     },
     "ledge": {
       "name": "Corniche",
-      "about": "On ne passe pas de l'autre côté sans y avoir fixé une corde."
+      "about": "Une paroi à pic barre la salle. Seule une corde permet de la franchir."
     },
     "slide": {
       "name": "Chute",
-      "about": "On le descend librement. Pour le remonter, il faut y fixer une corde."
+      "about": "Une pente glissante : dès qu'on y entre, on finit en bas. Seule une corde permet de la remonter."
     },
     "rough": {
       "name": "Terrain accidenté",

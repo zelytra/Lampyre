@@ -86,13 +86,14 @@ export const useGame = create<GameState>()((set, get) => {
     for (let update = waiting.shift(); update; update = waiting.shift()) {
       for (const event of update.events) {
         const cue = { id: (nextId += 1), event };
+        const lasts = durationOf(event, get().shown);
         set(({ shown, journal }) => ({
           shown: shown && applyEvent(shown, event),
           cue,
           journal: [...journal, cue].slice(-JOURNAL_LENGTH),
         }));
         const pace = waiting.length >= HURRY_FROM || prefersReducedMotion() ? 0.25 : 1;
-        await pause(durationOf(event) * pace);
+        await pause(lasts * pace);
         if (mine !== stage) return;
       }
       // The server's word is final, whatever the playback made of the events.

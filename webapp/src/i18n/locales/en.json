@@ -148,11 +148,11 @@
     },
     "ledge": {
       "name": "Ledge",
-      "about": "Nobody gets across without a rope set here."
+      "about": "A sheer wall bars the room. Only a rope gets you over it."
     },
     "slide": {
       "name": "Drop",
-      "about": "You go down freely. To climb back up, a rope has to be set here."
+      "about": "A slippery slope: step in and you end up at the bottom. Only a rope gets you back up."
     },
     "rough": {
       "name": "Rough ground",
