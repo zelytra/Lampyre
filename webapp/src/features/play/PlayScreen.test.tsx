@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useGame } from '../../game/store';
 import { lobby, view } from '../../test/views';
@@ -45,4 +45,33 @@ test('the end says who was left behind', () => {
   show();
   const ending = screen.getByRole('alertdialog');
   expect(ending).toHaveTextContent("Bob n'est pas remonté");
+});
+
+test('the others are told where the room in hand is held, but not by those who watch', () => {
+  const send = vi.fn();
+  useGame.setState({ send });
+  const pending = {
+    enter: false,
+    offers: [
+      {
+        room: { feature: 'gallery' as const, openings: 0b1111 },
+        spots: [
+          { at: { x: 1, y: 0 }, rotations: [0, 1] },
+          { at: { x: 0, y: 1 }, rotations: [0, 1] },
+        ],
+      },
+    ],
+  };
+  useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game: view({ pending }) });
+  const { unmount } = show();
+  const hold = { offer: 0, at: { x: 1, y: 0 }, rotation: 0 };
+  expect(send).toHaveBeenLastCalledWith({ type: 'hold', hold });
+  fireEvent.click(screen.getByRole('button', { name: 'Tourner à droite' }));
+  expect(send).toHaveBeenLastCalledWith({ type: 'hold', hold: { ...hold, rotation: 1 } });
+  unmount();
+
+  send.mockClear();
+  useGame.getState().receive({ type: 'welcome', seat: 1, lobby: lobby(), game: view({ pending }) });
+  show();
+  expect(send).not.toHaveBeenCalled();
 });

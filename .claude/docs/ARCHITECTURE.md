@@ -45,6 +45,8 @@ makes the guidance trustworthy: the interface shows the engine's own reasons.
   message of each connection, never in the URL, which proxies write to their logs.
 - **A connection that drops** comes back by itself. The server answers with a full `welcome`, so
   there is nothing to catch up on. The others can skip the turn of somebody who is absent.
+- **A room in hand is shown to everybody** where its player holds it (`hold`, then `held`). It is
+  checked like an action and changes nothing in the game: nobody has to have seen it.
 - **Sessions live in memory**, with a copy on disk. A second replica would not know the sessions of
   the first: this is why the chart runs exactly one pod. `save.rs` writes them to the file named by
   `LAMPYRE_SAVE` every minute and on the way out, and the next process takes them back. Without that

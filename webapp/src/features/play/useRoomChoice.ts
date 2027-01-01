@@ -3,9 +3,10 @@ import { sameCell } from '../../game/grid';
 import type { Action } from '../../protocol/Action';
 import type { Advice } from '../../protocol/Advice';
 import type { Cell } from '../../protocol/Cell';
+import type { Hold } from '../../protocol/Hold';
 import type { Pending } from '../../protocol/Pending';
 
-const wrap = (turns: number) => ((turns % 4) + 4) % 4;
+export const wrap = (turns: number) => ((turns % 4) + 4) % 4;
 
 export interface RoomChoice {
   offer: number;
@@ -42,15 +43,27 @@ function firstHold(pending: Pending | null, advice: Advice | null, pressed: Cell
   return asAdvised ? { ...start, turns: advised.rotation } : start;
 }
 
+/** `held` moved to where a teammate holds the room, if that is a place of this draw. */
+function follow(held: Held, { offer, at, rotation }: Hold): Held {
+  const spot = held.pending?.offers[offer]?.spots.find((known) => sameCell(known.at, at));
+  if (!spot?.rotations.includes(rotation)) return held;
+  const same = held.offer === offer && held.at && sameCell(held.at, at);
+  const change = wrap(rotation - held.turns + 1) - 1;
+  return same && change === 0 ? held : { ...held, offer, at, turns: held.turns + change };
+}
+
 /** The room in hand, its place and its orientation: only ever what the server accepts. */
 export function useRoomChoice(
   pending: Pending | null,
   advice: Advice | null,
   pressed: Cell | null,
+  /** Where a teammate holds it, when the draw is theirs. */
+  theirs: Hold | null = null,
 ): RoomChoice {
   const [held, setHeld] = useState(() => firstHold(pending, advice, pressed));
   // Another room in hand: start again from what is best for it.
-  const current = held.pending === pending ? held : firstHold(pending, advice, pressed);
+  const own = held.pending === pending ? held : firstHold(pending, advice, pressed);
+  const current = theirs ? follow(own, theirs) : own;
   if (current !== held) setHeld(current);
 
   const { offer, at, turns } = current;

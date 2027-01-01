@@ -15,7 +15,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 
 pub use protocol::{
-    ClientMessage, JoinError, JoinRequest, Lobby, Phase, Player, Refusal, ServerMessage, Ticket,
+    ClientMessage, Hold, JoinError, JoinRequest, Lobby, Phase, Player, Refusal, ServerMessage,
+    Ticket,
 };
 pub use store::Store;
 

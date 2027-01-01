@@ -9,7 +9,7 @@ use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::protocol::{
-    ClientMessage, JoinError, Lobby, Phase, Player, Refusal, ServerMessage, Ticket,
+    ClientMessage, Hold, JoinError, Lobby, Phase, Player, Refusal, ServerMessage, Ticket,
 };
 
 pub const MAX_PLAYERS: usize = Role::ALL.len();
@@ -216,6 +216,22 @@ impl Session {
             }
             ClientMessage::Act { action } => {
                 return self.play(&mut state, |game| game.apply(seat, action));
+            }
+            ClientMessage::Hold { hold } => {
+                let Hold {
+                    offer,
+                    at,
+                    rotation,
+                } = hold;
+                let place = Action::Place {
+                    offer,
+                    at,
+                    rotation,
+                };
+                let game = state.game.as_ref().ok_or(Refusal::WrongPhase)?;
+                game.check(seat, place).map_err(refuse)?;
+                self.publish(&ServerMessage::Held { hold });
+                return Ok(());
             }
             ClientMessage::SkipAbsent => {
                 let active = state

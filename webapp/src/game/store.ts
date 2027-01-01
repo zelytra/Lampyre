@@ -5,6 +5,7 @@ import type { Action } from '../protocol/Action';
 import type { ClientMessage } from '../protocol/ClientMessage';
 import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
+import type { Hold } from '../protocol/Hold';
 import type { Lobby } from '../protocol/Lobby';
 import type { Refusal } from '../protocol/Refusal';
 import type { ServerMessage } from '../protocol/ServerMessage';
@@ -20,6 +21,8 @@ export interface Cue {
 interface Update {
   events: Event[];
   view: GameView;
+  /** Where the room it draws was held since. */
+  held?: Hold;
 }
 
 const JOURNAL_LENGTH = 40;
@@ -36,6 +39,8 @@ export interface GameState {
   shown: GameView | null;
   cue: Cue | null;
   journal: Cue[];
+  /** Where the room in hand is held, by whoever drew it. */
+  held: Hold | null;
   /** True while events are played: nothing can be clicked until the board has caught up. */
   busy: boolean;
   refusal: { id: number; reason: Refusal } | null;
@@ -78,7 +83,12 @@ export const useGame = create<GameState>()((set, get) => {
         if (mine !== stage) return;
       }
       // The server's word is final, whatever the playback made of the events.
-      set({ shown: update.view, cue: null });
+      const { view, held } = update;
+      set((state) => ({
+        shown: view,
+        cue: null,
+        held: view.pending && (held ?? state.held),
+      }));
     }
     set({ busy: false });
   };
@@ -91,6 +101,7 @@ export const useGame = create<GameState>()((set, get) => {
     shown: null,
     cue: null,
     journal: [],
+    held: null,
     busy: false,
     refusal: null,
 
@@ -104,6 +115,7 @@ export const useGame = create<GameState>()((set, get) => {
         shown: null,
         cue: null,
         journal: [],
+        held: null,
         busy: false,
         refusal: null,
       });
@@ -132,6 +144,7 @@ export const useGame = create<GameState>()((set, get) => {
             lobby: message.lobby,
             shown: message.game,
             cue: null,
+            held: null,
             busy: false,
           });
           return;
@@ -139,7 +152,7 @@ export const useGame = create<GameState>()((set, get) => {
           set({ lobby: message.lobby });
           if (message.lobby.phase === 'gathering') {
             clearStage();
-            set({ shown: null, cue: null, journal: [], busy: false });
+            set({ shown: null, cue: null, journal: [], held: null, busy: false });
           }
           return;
         case 'update':
@@ -147,6 +160,13 @@ export const useGame = create<GameState>()((set, get) => {
           waiting.push({ events: message.events, view: message.view });
           if (!get().busy) void play();
           return;
+        case 'held': {
+          // It is about the last draw received, which may still be waiting to be played.
+          const last = waiting.at(-1);
+          if (last) last.held = message.hold;
+          else set({ held: message.hold });
+          return;
+        }
         case 'refused':
           set({ refusal: { id: (nextId += 1), reason: message.reason } });
           return;
