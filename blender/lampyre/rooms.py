@@ -185,7 +185,7 @@ def _flank(piece, rim, tall):
     part = np.repeat(np.linspace(0, 1, 5), len(rim))
     rows[:, :2] *= (1 - np.clip(0.03 + broken(rows, 71, 0.24, 0.08), 0, 0.08) * np.sin(part * math.pi))[:, None]
     faces = [face for face in _quads(5, len(rim)) if tall[face % len(rim)].max() > 0.02]
-    color, mould = rocky(72, CLIFF, CREST, lush=0.2)
+    color, mould = rocky(72, ROCK, PALE_ROCK, lush=0.2)
     piece.lay(rows, faces, color, mould, sharp=32, rock=True)
 
 
