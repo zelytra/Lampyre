@@ -4,8 +4,8 @@ Staging is <https://not.subterra.zelytra.fr>. Every merge into `master` that tou
 chart deploys it: [`cd.yml`](../.github/workflows/cd.yml) builds the two images, pushes them to GHCR
 tagged with the commit, and upgrades the Helm release `lampyre` in the namespace `lampyre`.
 
-> **A deployment ends the games in progress.** They live in the memory of the game server, which is
-> replaced. Merge when nobody is playing.
+A deployment cuts the games for the few seconds the game server takes to be replaced, then the
+players reconnect by themselves and go on. A game ends only when the new version cannot read it.
 
 ## First deployment
 
@@ -67,6 +67,7 @@ the `letsencrypt-prod` issuer, which the chart asks for by name.
 | Object | Why it is so |
 |---|---|
 | `lampyre-backend`, one pod, replaced rather than rolled | The games are in its memory. |
+| `lampyre-games`, a volume of 64 MiB | The copy of the games, taken back by the next pod. It uses the default storage class of the cluster. |
 | `lampyre-webapp`, one pod | Static files. It also sends the security headers and, on staging, the `noindex` ones. |
 | One ingress | `/api` goes to the game server, the rest to the web app. `/health` stays inside. |
 | One network policy | The pods are reached through the ingress controller only, and call nothing. |

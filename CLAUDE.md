@@ -70,8 +70,9 @@ add the same key to `en.json`, no text hard-coded in a screen.
 1. One branch per change, cut from an up-to-date `master`, never a commit on `master`.
 2. The pull request's title is a conventional commit of 72 characters at most, since it is squashed
    into one. It updates the documents it makes stale.
-3. A merge into `master` deploys to staging, https://not.subterra.zelytra.fr, **and ends the games
-   in progress there**.
+3. A merge into `master` deploys to staging, https://not.subterra.zelytra.fr. The games in progress
+   there go on, unless the fields of `Game` have changed: see
+   [ARCHITECTURE](.claude/docs/ARCHITECTURE.md#server-backendcratesserver).
 4. The report says what was done, what was measured, what was not verified, what is left.
 
 No tooling signature or trailer in commits, pull requests or issues.

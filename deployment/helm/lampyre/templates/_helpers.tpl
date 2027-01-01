@@ -16,6 +16,8 @@ release: {{ .ctx.Release.Name }}
 automountServiceAccountToken: false
 securityContext:
   runAsNonRoot: true
+  # The group of the game server's image, for its volume. The web app has none.
+  fsGroup: 65532
   seccompProfile: { type: RuntimeDefault }
 {{- end -}}
 

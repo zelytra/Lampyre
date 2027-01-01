@@ -4,6 +4,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use lampyre_engine::{Action, Difficulty, Event, Game, GameView, Role, RuleError, Seat};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::protocol::{
@@ -26,20 +28,25 @@ pub enum Signal {
     Removed(u8),
 }
 
+#[derive(Serialize, Deserialize)]
 struct Member {
     seat: u8,
     name: String,
     role: Role,
     token: String,
     /// More than one when the same player has several tabs open.
+    #[serde(skip)]
     connections: usize,
 }
 
+/// What outlives a restart, but for the connections and the clock.
+#[derive(Serialize, Deserialize)]
 struct State {
     members: Vec<Member>,
     host: u8,
     difficulty: Difficulty,
     game: Option<Game>,
+    #[serde(skip, default = "Instant::now")]
     touched: Instant,
 }
 
@@ -58,17 +65,31 @@ pub struct Attached {
 
 impl Session {
     pub fn new(code: String) -> Self {
+        let state = State {
+            members: Vec::new(),
+            host: 0,
+            difficulty: Difficulty::default(),
+            game: None,
+            touched: Instant::now(),
+        };
+        Self::with(code, state)
+    }
+
+    fn with(code: String, state: State) -> Self {
         Self {
             code,
-            state: Mutex::new(State {
-                members: Vec::new(),
-                host: 0,
-                difficulty: Difficulty::default(),
-                game: None,
-                touched: Instant::now(),
-            }),
+            state: Mutex::new(state),
             signals: broadcast::channel(BACKLOG).0,
         }
+    }
+
+    /// Everything [`Session::restore`] needs, seat tokens included.
+    pub fn save(&self) -> serde_json::Result<Value> {
+        serde_json::to_value(&*self.lock())
+    }
+
+    pub fn restore(code: String, saved: Value) -> serde_json::Result<Self> {
+        Ok(Self::with(code, serde_json::from_value(saved)?))
     }
 
     // A panic while the lock is held poisons it. The state is only ever replaced by whole, valid

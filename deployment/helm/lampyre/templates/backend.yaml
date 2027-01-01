@@ -25,6 +25,10 @@ spec:
             {{- include "lampyre.containerHardening" . | nindent 12 }}
           ports:
             - containerPort: 8080
+          env:
+            - { name: LAMPYRE_SAVE, value: /data/games.json }
+          volumeMounts:
+            - { name: games, mountPath: /data }
           readinessProbe:
             httpGet: { port: 8080, path: /health }
             periodSeconds: 3
@@ -33,6 +37,22 @@ spec:
             periodSeconds: 15
           resources:
             {{- toYaml .Values.resources.backend | nindent 12 }}
+      volumes:
+        - name: games
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-games
+---
+# The games being played, for the next pod to take back. Losing it only ends those games.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-games
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "backend") | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 64Mi }
 ---
 apiVersion: v1
 kind: Service
