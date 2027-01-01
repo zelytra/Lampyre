@@ -110,6 +110,38 @@ def _climb(t):
     }
 
 
+def _sidle(t):
+    """Sideways between two walls, the back and both hands against one of them: to their left."""
+
+    def reach(phase, far, close):
+        """Something that holds while the body goes past it, then is carried ahead: how far, and how high."""
+        u = phase % 1
+        if u < 0.6:
+            return far + (close - far) * u / 0.6, 0.0
+        k = (u - 0.6) / 0.4
+        return close + (far - close) * smoothstep(0, 1, k), math.sin(k * math.pi)
+
+    def foot(phase, far, close, out):
+        x, lift = reach(phase, far, close)
+        return ((x, 0.01 - 0.02 * lift, 0.052 + 0.05 * lift), 14 * lift, out)
+
+    def hand(phase, far, close, high):
+        x, lift = reach(phase, far, close)
+        return (x, 0.05 - 0.05 * lift, high)
+
+    beat = _wave(t, 1, 0.1)
+    return {
+        "hips": {"at": (0.012 * beat, 0.02, -0.03 - 0.01 * _wave(t, 2)), "turn": (-4, beat * 2, 0)},
+        "spine": (-3, -beat * 2, 0),
+        "chest": (-4, -beat * 2, 0),
+        "neck": (4, 0, 6),
+        "head": (10, beat * 3, 10 + beat * 8),
+        "plant": {".L": foot(t, 0.26, 0.03, 22), ".R": foot(t + 0.5, -0.03, -0.26, -18)},
+        "grasp": {".L": hand(t + 0.25, 0.47, 0.29, 0.78), ".R": hand(t + 0.75, -0.26, -0.44, 0.7)},
+        "tool": AWAY,
+    }
+
+
 def _slip(t):
     """On the back, feet first, both arms looking for something to hold."""
     shake, beat = _wave(t, 2), _wave(t)
@@ -557,6 +589,7 @@ def animate_all(rig):
         "Run": cycle(16, 16, _run),
         "Climb": cycle(24, 16, _climb),
         "Slip": cycle(20, 10, _slip),
+        "Sidle": cycle(16, 16, _sidle),
         "Hidden": cycle(120, 12, _hidden),
         "Swim": cycle(40, 8, _swim),
         "Down": cycle(90, 6, _down),

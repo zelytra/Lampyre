@@ -42,9 +42,9 @@ bash blender/build.sh explorers --keep
   zero. An explorer is one unit tall without the helmet; the scene scales them.
 - **The cave.** Pieces are made for the east, corners for the south-east, and the game turns them. A way
   out stays free of rock and growth: `rock.test.ts` checks it for every kind of room.
-- **The ground.** It is level, but in a ledge and a slide: their heights are written at the top of
-  `rooms.py` and in `webapp/src/scene/layout.ts`, for the figures to walk on. `rock.test.ts` checks that
-  the two agree.
+- **The ground.** It is level, but in a ledge, a slide and a squeeze, which is a crevice: their heights,
+  and the bends of the crevice, are written at the top of `rooms.py` and in
+  `webapp/src/scene/layout.ts`, for the figures to walk on. `rock.test.ts` checks that the two agree.
 - **Restraint.** The cave is dark and blue, the rims are bare rock, and a light is rare: explorers and
   ways out are seen first. Only the spore grotto is lush.
 - **Colours** are in the vertices, or in a picture beside the model: each explorer has

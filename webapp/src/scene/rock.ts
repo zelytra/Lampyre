@@ -9,7 +9,7 @@ import {
 import { isOpen, SIDES } from '../game/grid';
 import type { Feature } from '../protocol/Feature';
 import type { Tile } from '../protocol/Tile';
-import { angleOf, randomFrom } from './layout';
+import { angleOf, randomFrom, wayOf } from './layout';
 
 /** A piece of cave as Blender made it, in plain numbers: see `stone.ts` for what they mean. */
 interface Piece {
@@ -109,12 +109,13 @@ type Shape = Pick<Tile, 'openings' | 'feature' | 'slope'>;
 
 /** Those with a front and a back: the gantry of the lift, the pit that `footing` goes around. */
 const STRAIGHT = new Set<Feature>(['lift', 'den', 'skylight']);
+/** Those that one goes through from one end to the other. */
+const ONE_WAY = new Set<Feature>(['ledge', 'slide', 'squeeze']);
 
 /** How many quarters the ground is turned by. */
-function turnsOf({ openings, feature, slope }: Shape, random: () => number) {
-  if (feature === 'ledge' || feature === 'slide') return slope ?? 0;
-  if (feature === 'squeeze') return SIDES.find((dir) => isOpen(openings, dir)) ?? 0;
-  return STRAIGHT.has(feature) ? 0 : Math.floor(random() * 4);
+function turnsOf(shape: Shape, random: () => number) {
+  if (ONE_WAY.has(shape.feature)) return wayOf(shape);
+  return STRAIGHT.has(shape.feature) ? 0 : Math.floor(random() * 4);
 }
 
 const WALLS = 6;

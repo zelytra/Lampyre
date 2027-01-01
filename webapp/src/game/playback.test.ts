@@ -73,7 +73,7 @@ test('playing the events leads to the board of the server', () => {
   }
 });
 
-it.each(['ledge', 'slide'] as const)('leaves time to climb or slip in a %s', (feature) => {
+it.each(['ledge', 'slide', 'squeeze'] as const)('leaves time to cross a %s', (feature) => {
   const [here, east] = [
     { x: 0, y: 0 },
     { x: 1, y: 0 },
