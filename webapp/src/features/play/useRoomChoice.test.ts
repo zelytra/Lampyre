@@ -68,3 +68,17 @@ test('the exit the player pressed comes first, then the advised one', () => {
   const nowhere = renderHook(() => useRoomChoice(pending, null, { x: 9, y: 9 }));
   expect(nowhere.result.current.action).toMatchObject({ offer: 0, at: EAST });
 });
+
+test('a teammate sees the room where it is held, turning the short way', () => {
+  const { result, rerender } = renderHook(({ hold }) => useRoomChoice(pending, null, null, hold), {
+    initialProps: { hold: { offer: 1, at: EAST, rotation: 1 } },
+  });
+  expect(result.current).toMatchObject({ offer: 1, at: EAST, turns: 1 });
+  rerender({ hold: { offer: 0, at: SOUTH, rotation: 3 } });
+  expect(result.current).toMatchObject({ offer: 0, at: SOUTH, turns: 3 });
+  rerender({ hold: { offer: 0, at: EAST, rotation: 0 } });
+  expect(result.current).toMatchObject({ offer: 0, at: EAST, turns: 4 });
+  // Not one of the places of this draw: it is about another one.
+  rerender({ hold: { offer: 0, at: NORTH, rotation: 0 } });
+  expect(result.current).toMatchObject({ offer: 0, at: EAST });
+});

@@ -19,33 +19,40 @@ import { RoomStack } from './RoomStack';
 import { StatusBar } from './StatusBar';
 import { TurnPanel } from './TurnPanel';
 import { UnknownChoice } from './UnknownChoice';
-import { useRoomChoice } from './useRoomChoice';
+import { useRoomChoice, wrap } from './useRoomChoice';
 import { VigilReveal } from './VigilReveal';
 
 const HELP_SEEN = 'lampyre:help-seen';
 
 export default function PlayScreen() {
   const { t } = useTranslation();
-  const { shown: view, seat, lobby, cue, journal, busy, act, send } = useGame();
+  const { shown: view, seat, lobby, cue, journal, held, busy, act, send } = useGame();
   const [help, setHelp] = useState(() => localStorage.getItem(HELP_SEEN) === null);
   const [recenter, setRecenter] = useState(0);
   /** The unknown room the player has pressed, until they say what to do with it. */
   const [asked, setAsked] = useState<Cell | null>(null);
   /** The one the room in hand was drawn for. */
   const [pressed, setPressed] = useState<Cell | null>(null);
-  const choice = useRoomChoice(view?.pending ?? null, view?.advice ?? null, pressed);
   const panel = useRef<HTMLDivElement>(null);
   const active = view && activeExplorer(view);
   const mine = active?.seat === seat;
+  const pending = view?.pending ?? null;
+  const choice = useRoomChoice(pending, view?.advice ?? null, pressed, mine ? null : held);
+  const { offer, at, turns } = choice;
 
   // A new turn is read from the top of the panel, wherever the last one was scrolled to.
   useEffect(() => {
     panel.current?.scrollTo?.({ top: 0 });
   }, [active?.seat]);
 
+  const playable = mine && !busy && !view?.outcome;
+  useEffect(() => {
+    if (!playable || !pending || !at) return;
+    send({ type: 'hold', hold: { offer, at, rotation: wrap(turns) } });
+  }, [playable, pending, offer, at, turns, send]);
+
   if (!view || !lobby || !active) return null;
 
-  const playable = mine && !busy && !view.outcome;
   const play = (action: Action, at: Cell | null = null) => {
     setAsked(null);
     setPressed(at);

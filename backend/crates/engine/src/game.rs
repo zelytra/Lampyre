@@ -322,11 +322,11 @@ impl Game {
         })
     }
 
-    /// Plays `action` for the explorer whose turn it is.
+    /// Whether `seat` may play `action` now, and what it costs.
     ///
     /// The list of options is the only authority on what is allowed: what the interface offers
     /// and what the rules accept cannot drift apart.
-    pub fn apply(&mut self, seat: u8, action: Action) -> Result<Vec<Event>, RuleError> {
+    pub fn check(&self, seat: u8, action: Action) -> Result<u8, RuleError> {
         if self.outcome.is_some() {
             return Err(RuleError::Blocked(Block::GameOver));
         }
@@ -338,11 +338,15 @@ impl Game {
             .into_iter()
             .find(|option| option.action == action)
             .ok_or(RuleError::Impossible)?;
-        if let Some(block) = option.blocked {
-            return Err(RuleError::Blocked(block));
+        match option.blocked {
+            Some(block) => Err(RuleError::Blocked(block)),
+            None => Ok(option.cost),
         }
+    }
 
-        self.turn.actions -= option.cost;
+    /// Plays `action` for the explorer whose turn it is.
+    pub fn apply(&mut self, seat: u8, action: Action) -> Result<Vec<Event>, RuleError> {
+        self.turn.actions -= self.check(seat, action)?;
         let mut events = Vec::new();
         self.perform(action, &mut events);
         if self.outcome.is_none() && !self.current_is_standing() {

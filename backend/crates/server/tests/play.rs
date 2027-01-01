@@ -6,7 +6,7 @@ use std::time::Duration;
 use futures_util::{SinkExt, StreamExt};
 use lampyre_engine::{Action, Block, Difficulty, GameView, Role};
 use lampyre_server::{
-    ClientMessage, JoinError, Lobby, Phase, Refusal, ServerMessage, Store, Ticket, router,
+    ClientMessage, Hold, JoinError, Lobby, Phase, Refusal, ServerMessage, Store, Ticket, router,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -284,6 +284,44 @@ async fn the_turn_of_an_absent_player_can_be_skipped_and_only_theirs() {
     let view = b.update().await;
     assert_eq!(view.turn.seat, bob.seat);
     assert_eq!(view.tiles.len(), 2);
+}
+
+#[tokio::test]
+async fn everybody_sees_where_the_room_in_hand_is_held() {
+    let server = Server::start().await;
+    let (_, mut a, _, mut b) = pair(&server).await;
+    a.send(ClientMessage::Start).await;
+    a.act(Action::Explore).await;
+    let view = a
+        .until(|message| match message {
+            ServerMessage::Update { view, .. } if view.pending.is_some() => Some(view),
+            _ => None,
+        })
+        .await;
+    let spot = &view.pending.unwrap().offers[0].spots[1];
+    let hold = Hold {
+        offer: 0,
+        at: spot.at,
+        rotation: spot.rotations[0],
+    };
+    a.send(ClientMessage::Hold { hold }).await;
+    let seen = b
+        .until(|message| match message {
+            ServerMessage::Held { hold } => Some(hold),
+            _ => None,
+        })
+        .await;
+    assert_eq!(seen, hold);
+
+    b.send(ClientMessage::Hold { hold }).await;
+    let block = Block::NotYourTurn;
+    assert_eq!(b.refusal().await, Refusal::Rule { block });
+    let hold = Hold {
+        rotation: 9,
+        ..hold
+    };
+    a.send(ClientMessage::Hold { hold }).await;
+    assert_eq!(a.refusal().await, Refusal::Impossible);
 }
 
 #[tokio::test]
