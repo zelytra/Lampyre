@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { skylightFound } from '../../game/selectors';
 import type { GameView } from '../../protocol/GameView';
-import type { Role } from '../../protocol/Role';
 import { Icon } from '../../shared/Icon';
 import type { IconName } from '../../shared/icons';
 import styles from './StatusBar.module.css';
@@ -31,13 +30,6 @@ export function StatusBar({ view, children }: { view: GameView; children: ReactN
       urgent: view.cardsLeft <= LATE,
     },
   ];
-  const has = (role: Role) => view.explorers.some((explorer) => explorer.role === role);
-  if (has('engineer')) {
-    figures.push({ icon: 'charge', label: t('board.charges'), value: view.charges });
-  }
-  if (has('scout')) {
-    figures.push({ icon: 'redraw', label: t('board.redraws'), value: view.redraws });
-  }
   return (
     <header className={styles.bar}>
       <dl className={styles.figures}>

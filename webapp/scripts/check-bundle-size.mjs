@@ -7,21 +7,21 @@ import { gzipSync } from 'node:zlib';
 const ASSETS = new URL('../dist/assets/', import.meta.url);
 
 const BUDGETS = [
-  // Measured at 116 kB: React, the router, the translations and the store.
+  // Measured at 125 kB: React, the router, the translations and the store.
   { name: 'first screen', match: /^index-.*\.(js|css)$/, limit: 135 },
-  // Measured at 311 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
+  // Measured at 341 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
   { name: '3D board', match: /^PlayScreen-.*\.(js|css)$/, limit: 360 },
-  // Measured at 2,155 kB: seven characters, their skeletons and 28 animations for two thirds of it,
-  // the rock of the cave for the rest. Fetched with the board, which is drawn without waiting.
-  { name: '3D models', match: /\.glb$/, limit: 2480 },
-  // Measured at 625 kB for the six of them. A game fetches those of its explorers.
-  { name: 'explorers’ pictures', match: /^explorers-.*\.webp$/, limit: 720 },
-  // Measured at 181 kB: the cave behind the menus, in two shapes of which a screen fetches one, the
-  // six portraits of the lobby and the rim of rock around the board.
+  // Measured at 2,776 kB: nine characters, their skeletons and animations for two thirds of it, the
+  // rock of the cave for the rest. Fetched with the board, which is drawn without waiting.
+  { name: '3D models', match: /\.glb$/, limit: 3190 },
+  // Measured at 835 kB for the eight of them. A game fetches those of its explorers, six at most.
+  { name: 'explorers’ pictures', match: /^explorers-.*\.webp$/, limit: 960 },
+  // Measured at 218 kB: the cave behind the menus, in two shapes of which a screen fetches one, the
+  // eight portraits of the lobby and the rim of rock around the board.
   {
     name: 'pictures of the menus',
-    match: /^(cave|rim|guide|geologist|diver|engineer|rescuer|biologist)-.*\.webp$/,
-    limit: 210,
+    match: /^(cave|rim|diver|scout|geologist|engineer|climber|medic|bodyguard|leader)-.*\.webp$/,
+    limit: 250,
   },
   // Measured at 146 kB: the grain of the rock and the hide of the prowler.
   { name: 'cave pictures', match: /^(rooms|prowler)-.*\.webp$/, limit: 160 },

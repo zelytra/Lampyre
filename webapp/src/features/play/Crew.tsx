@@ -4,6 +4,7 @@ import { activeSeat } from '../../game/selectors';
 import type { Explorer } from '../../protocol/Explorer';
 import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
+import { Icon } from '../../shared/Icon';
 import { Lives } from '../../shared/Lives';
 import { RoleBadge } from '../../shared/RoleBadge';
 import styles from './Side.module.css';
@@ -49,6 +50,16 @@ export function Crew({ view, lobby, you }: CrewProps) {
               <span>
                 <strong>{nameOf(seat)}</strong>
                 <span className={styles.about}>{notes.filter(Boolean).join(', ')}</span>
+                {role === 'engineer' && (
+                  <span className={styles.about}>
+                    <Icon name="charge" /> {t('board.charges', { count: view.charges })}
+                  </span>
+                )}
+                {role === 'scout' && (
+                  <span className={styles.about}>
+                    <Icon name="redraw" /> {t('board.redraws', { count: view.redraws })}
+                  </span>
+                )}
               </span>
               <Lives breath={breath} max={maxBreath} />
             </li>
