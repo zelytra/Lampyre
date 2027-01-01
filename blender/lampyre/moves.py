@@ -1,74 +1,26 @@
-"""What the explorers do. Angles are in degrees: see `rig`. They look towards -y.
+"""What the cavers do. Angles are in degrees: see `rig`. They look towards -y.
 
-A limb that hangs goes forward with a negative x; a trunk leans forward with a positive one.
+A limb that hangs goes forward with a negative x; a trunk leans forward with a positive one. Feet
+are planted where they stand, so that no one slides while the body moves over them.
 """
 
 import math
 
-from .kit import TAU
+from .kit import TAU, smoothstep
 from .rig import animate, cycle, over
 
-# Arms along the body rather than away from it, as the models are built.
+FEET = {".L": ((0.078, -0.012, 0.052), 0, 10), ".R": ((-0.074, 0.044, 0.052), 0, -14)}
+# One works with both hands: what the right one held goes back to the belt.
+AWAY = {"size": 0.02}
+
 STAND = {
-    "arm.L": (0, 12, 0),
-    "arm.R": (0, -12, 0),
-    "fore.L": (-14, 0, 0),
-    "fore.R": (-14, 0, 0),
-    "leg.L": (0, -2, 0),
-    "leg.R": (0, 2, 0),
-}
-
-CROUCH = {
-    "root": {"at": (0, 0.02, 0)},
-    "hips": {"at": (0, 0.05, -0.155), "turn": (18, 0, 0)},
-    "spine": (16, 0, 0),
-    "chest": (16, 0, 0),
-    "head": (-4, 0, 0),
-    "leg.L": (-112, -10, 0),
-    "leg.R": (-112, 10, 0),
-    "shin.L": (128, 0, 0),
-    "shin.R": (128, 0, 0),
-    "foot.L": (-34, 0, 0),
-    "foot.R": (-34, 0, 0),
-    "arm.L": (-62, -16, 0),
-    "arm.R": (-62, 16, 0),
-    "fore.L": (-78, 0, -38),
-    "fore.R": (-78, 0, 38),
-    "tail": (34, 0, 0),
-}
-
-KNEEL = {
-    "hips": {"at": (0, 0.03, -0.14), "turn": (10, 0, 0)},
-    "spine": (12, 0, 0),
-    "chest": (10, 0, 0),
-    "head": (8, 0, 0),
-    "leg.L": (-86, -6, 0),
-    "leg.R": (-8, 4, 0),
-    "shin.L": (84, 0, 0),
-    "shin.R": (96, 0, 0),
-    "foot.L": (-4, 0, 0),
-    "foot.R": (20, 0, 0),
-    "arm.L": (-48, 4, 0),
-    "arm.R": (-48, -4, 0),
-    "fore.L": (-32, 0, -10),
-    "fore.R": (-32, 0, 10),
-    "tail": (16, 0, 0),
-}
-
-# On the back: the camera looks from above, and a face tells more than a coat.
-LYING = {
-    "root": {"at": (0, -0.36, 0.085), "turn": (-90, 0, 0)},
-    "head": (10, 0, 24),
-    "arm.L": (-8, -34, 0),
-    "arm.R": (6, 46, 0),
-    "fore.L": (-20, 0, 0),
-    "fore.R": (-38, 0, 0),
-    "leg.L": (-16, -6, 0),
-    "leg.R": (2, 10, 0),
-    "shin.L": (26, 0, 0),
-    "shin.R": (6, 0, 0),
-    "eyes": {"size": (1, 0.12, 1)},
-    "lamp": (60, 0, 0),
+    "hips": {"at": (0, 0.012, -0.006)},
+    "arm.L": (4, 1, 0),
+    "arm.R": (4, -1, 0),
+    "fore.L": (-20, 0, -6),
+    "fore.R": (-22, 0, 6),
+    "tool": (32, 0, 0),
+    "plant": FEET,
 }
 
 
@@ -77,306 +29,447 @@ def _wave(t, turns=1, shift=0.0):
 
 
 def _idle(t):
-    breath = _wave(t, 2)
-    look = _wave(t) * 10
-    blink = 0.1 if 0.44 < t < 0.5 else 1
+    """Breathes, shifts from a leg to the other, lights one side then the other."""
+    breath, sway = _wave(t, 3), _wave(t)
+    look = smoothstep(0.08, 0.2, t) * 26 - smoothstep(0.42, 0.58, t) * 50 + smoothstep(0.84, 0.97, t) * 24
     return over(
         STAND,
-        hips={"at": (_wave(t) * 0.004, 0, breath * 0.0035), "turn": (0, _wave(t) * 1.2, 0)},
-        chest=(breath * 1.6, 0, look * 0.15),
-        head=(-breath * 1.2, _wave(t, 1, 0.2) * 2, look),
-        eyes={"size": (1, blink, 1)},
-        arm__L=(breath * 2, 12 - breath * 1.6, 0),
-        arm__R=(breath * 2, -12 + breath * 1.6, 0),
-        scarf=(breath * 4, _wave(t) * 5, 0),
-        tail=(breath * 2, 0, 0),
-        lamp=(0, _wave(t, 2, 0.15) * 6, 0),
-        hat=(breath * 3, _wave(t) * 2, 0),
+        hips={"at": (sway * 0.014, 0.012, -0.007 - abs(sway) * 0.003), "turn": (1, sway * 2.5, look * 0.08)},
+        spine=(breath * 0.6, -sway * 2, look * 0.06),
+        chest=(2 - breath * 1.3, -sway * 1.2, look * 0.14),
+        neck=(4, 0, look * 0.3),
+        head=(-2 + _wave(t, 2, 0.1) * 2, sway * 1.5, look * 0.55),
+        arm__L=(4 + breath * 1.4, 1 - breath * 0.8 + sway * 1.5, 0),
+        arm__R=(4 + breath * 1.4, -1 + breath * 0.8 + sway * 1.5, 0),
+        gear__L=(0, sway * 3, 0),
+        gear__R=(0, sway * 3, 0),
     )
 
 
-def _stride(swing, knee, lean, bounce, arms):
-    def pose(t):
-        left, right = math.cos(t * TAU), -math.cos(t * TAU)
-        # The knee folds while the foot comes forward, in the air.
-        fold_left = max(0.0, _wave(t, 1, 0.5)) * knee
-        fold_right = max(0.0, _wave(t)) * knee
-        beat = math.cos(t * 2 * TAU)
-        return over(
-            STAND,
-            hips={"at": (_wave(t) * 0.008, 0, -beat * bounce), "turn": (lean, _wave(t) * 3, right * 6)},
-            spine=(lean * 0.4, 0, left * 4),
-            chest=(lean * 0.3, 0, left * 7),
-            head=(-lean * 1.1, 0, right * 5),
-            leg__L=(-left * swing, -2, 0),
-            leg__R=(-right * swing, 2, 0),
-            shin__L=(fold_left + 6, 0, 0),
-            shin__R=(fold_right + 6, 0, 0),
-            foot__L=(left * 12 - fold_left * 0.15, 0, 0),
-            foot__R=(right * 12 - fold_right * 0.15, 0, 0),
-            arm__L=(left * arms, 10, 0),
-            arm__R=(right * arms, -10, 0),
-            fore__L=(-18 - arms * 0.5 - max(0, -left) * 14, 0, 0),
-            fore__R=(-18 - arms * 0.5 - max(0, -right) * 14, 0, 0),
-            tail=(10 + lean + beat * 6, 0, 0),
-            scarf=(-16 - lean - beat * 9, _wave(t) * 8, 0),
-            lamp=(-beat * 10, _wave(t) * 14, 0),
-            hat=(-5 - beat * 7, 0, 0),
-        )
+def _run(t):
+    """Jogs over rough ground: loaded, leaning, the feet lifted over the stones."""
 
-    return pose
+    def foot(phase, x, out):
+        u = phase % 1
+        if u < 0.38:
+            # On the ground, going back under the body.
+            k = u / 0.38
+            return ((x, -0.15 + 0.33 * k, 0.052 + 0.045 * smoothstep(0.6, 1, k)), -10 * (1 - smoothstep(0, 0.25, k)) + 38 * smoothstep(0.6, 1, k), out)
+        k = (u - 0.38) / 0.62
+        lift = math.sin(k * math.pi) ** 0.8
+        return ((x, 0.18 - 0.33 * smoothstep(0, 1, k), 0.06 + 0.15 * lift * (1 - 0.35 * k)), 52 * (1 - smoothstep(0.05, 0.75, k)) - 10 * smoothstep(0.7, 1, k), out)
+
+    swing = math.cos((t - 0.02) * TAU)
+    beat = math.cos((t * 2 - 0.38) * TAU)
+    return {
+        "hips": {"at": (_wave(t, 1, 0.08) * 0.01, 0.0, -0.032 - beat * 0.016), "turn": (11, _wave(t) * 3, swing * 7)},
+        "spine": (4, 0, -swing * 5),
+        "chest": (5, 0, -swing * 9),
+        "neck": (-6, 0, swing * 4),
+        "head": (-9 + beat * 2, 0, swing * 4),
+        "arm.L": (swing * 34 + 4, -3, 0),
+        "arm.R": (-swing * 34 + 4, 3, 0),
+        "fore.L": (-62 + swing * 16, 0, -16),
+        "fore.R": (-62 - swing * 16, 0, 16),
+        "pack": (beat * 3, 0, swing * 2),
+        "gear.L": (-swing * 10 + beat * 6, -4, 0),
+        "gear.R": (swing * 10 + beat * 6, 4, 0),
+        "tool": (28, 0, 0),
+        "plant": {".L": foot(t, 0.05, 4), ".R": foot(t + 0.5, -0.05, -4)},
+    }
+
+
+LOW = {
+    "hips": {"at": (0, 0.075, -0.262), "turn": (22, 0, 0)},
+    "spine": (18, 0, 0),
+    "chest": (16, 0, 0),
+    "neck": (-14, 0, 0),
+    "head": (-20, 0, 0),
+    "arm.L": (-40, -6, 0),
+    "arm.R": (-34, 8, 0),
+    "fore.L": (-50, 0, -30),
+    "fore.R": (-46, 0, 24),
+    "tool": (30, 0, 0),
+    "plant": {".L": ((0.085, -0.06, 0.052), 0, 16), ".R": ((-0.08, 0.075, 0.075), 30, -14)},
+}
 
 
 def _hidden(t):
-    breath = _wave(t, 2)
-    peek = _wave(t)
+    """Crouched, lamp out, a hand on the ground, an eye over the rock."""
+    breath, peek = _wave(t, 3), _wave(t)
     return over(
-        CROUCH,
-        chest=(16 + breath * 1.5, 0, 0),
-        head=(-6 - max(0, peek) * 10, 0, peek * 22),
-        hat=(4, 0, 0),
-        eyes={"size": (1, 1.12, 1)},
-        scarf=(22, 0, 0),
-        lamp=(-46, 0, 0),
+        LOW,
+        chest=(16 + breath * 1.2, 0, peek * 3),
+        neck=(-14 - max(0, peek) * 4, 0, peek * 10),
+        head=(-18 - max(0, peek) * 7, 0, peek * 20),
+        grasp={".L": (0.13, -0.215, 0.075)},
     )
 
 
 def _swim(t):
-    """Waist deep, pushing the water away with the arms."""
+    """Chest deep, arms opening the water."""
     push = (1 - math.cos(t * TAU)) / 2
-    return over(
-        STAND,
-        root={"at": (0, 0, -0.13 + _wave(t) * 0.012)},
-        hips=(16, 0, _wave(t) * 5),
-        chest=(10, 0, -_wave(t) * 5),
-        head=(-24, 0, 0),
-        arm__L=(-78 + push * 20, 10 - push * 62, 0),
-        arm__R=(-78 + push * 20, -10 + push * 62, 0),
-        fore__L=(-26, 0, -26 + push * 40),
-        fore__R=(-26, 0, 26 - push * 40),
-        leg__L=(_wave(t) * 24, 0, 0),
-        leg__R=(-_wave(t) * 24, 0, 0),
-        shin__L=(20 + _wave(t, 1, 0.25) * 16, 0, 0),
-        shin__R=(20 - _wave(t, 1, 0.25) * 16, 0, 0),
-        tail=(24, 0, 0),
-        scarf=(-34, _wave(t) * 10, 0),
-    )
+    roll = _wave(t)
+    return {
+        "root": {"at": (0, 0, -0.2 + roll * 0.01)},
+        "hips": (14, 0, roll * 4),
+        "spine": (6, 0, 0),
+        "chest": (8, 0, -roll * 4),
+        "neck": (-12, 0, 0),
+        "head": (-12, 0, 0),
+        "arm.L": (-76 + push * 22, 6 - push * 58, 0),
+        "arm.R": (-76 + push * 22, -6 + push * 58, 0),
+        "fore.L": (-24, 0, -30 + push * 36),
+        "fore.R": (-24, 0, 30 - push * 36),
+        "leg.L": (-8 + roll * 26, 0, 0),
+        "leg.R": (-8 - roll * 26, 0, 0),
+        "shin.L": (24 + _wave(t, 1, 0.25) * 18, 0, 0),
+        "shin.R": (24 - _wave(t, 1, 0.25) * 18, 0, 0),
+        "foot.L": (24, 0, 0),
+        "foot.R": (24, 0, 0),
+        "tool": (80, 0, 0),
+        "gear.L": (-20, 0, 0),
+        "gear.R": (-20, 0, 0),
+    }
+
+
+# On the side of the pack, half turned to the sky: the helmet lights the ground.
+LYING = {
+    "hips": {"at": (0, 0.1, -0.372), "turn": (-76, 14, 0)},
+    "spine": (4, 0, 6),
+    "chest": (6, 0, 8),
+    "neck": (10, 0, 14),
+    "head": (8, 6, 24),
+    "arm.R": (22, 50, 0),
+    "fore.R": (-16, 0, 0),
+    "grasp": {".L": (-0.005, 0.15, 0.315)},
+    "leg.L": (-34, -8, 0),
+    "leg.R": (-4, 10, 0),
+    "shin.L": (58, 0, 0),
+    "shin.R": (14, 0, 0),
+    "foot.L": (16, 0, 0),
+    "foot.R": (24, 0, 0),
+    "tool": (20, 30, 0),
+    "pack": {"size": (1, 0.72, 1)},
+}
 
 
 def _down(t):
+    """Out of breath, still breathing."""
     breath = _wave(t)
-    return over(LYING, chest=(breath * 2, 0, 0), head=(10 + breath, 0, 24), arm__L=(-8, -34 - breath, 0))
+    return over(LYING, spine=(4 - breath * 1.4, 0, 6), chest=(6 - breath * 2.2, 0, 8), head=(8 + breath * 1.5, 6, 24 + breath * 2), grasp={".L": (-0.005, 0.15, 0.315 + breath * 0.004)})
 
 
 def _taken(t):
-    """Dragged down into the dark, arms up."""
+    """Dragged away into the dark, clawing at the air."""
     beat = _wave(t, 2)
-    return over(
-        STAND,
-        hips={"at": (beat * 0.012, 0, 0), "turn": (-12, beat * 8, beat * 10)},
-        chest=(-14, beat * -6, 0),
-        head=(-34, beat * 10, 0),
-        eyes={"size": (1, 1.3, 1)},
-        arm__L=(-160 + beat * 14, 24, 0),
-        arm__R=(-160 - beat * 14, -24, 0),
-        fore__L=(-10 - beat * 18, 0, 0),
-        fore__R=(-10 + beat * 18, 0, 0),
-        leg__L=(10 + beat * 16, -6, 0),
-        leg__R=(10 - beat * 16, 6, 0),
-        shin__L=(26, 0, 0),
-        shin__R=(26, 0, 0),
-        scarf=(-90, 0, 0),
-        tail=(-10, 0, 0),
-    )
+    return {
+        "hips": {"at": (beat * 0.014, 0, 0), "turn": (-14, beat * 9, beat * 12)},
+        "spine": (-8, 0, 0),
+        "chest": (-12, beat * -7, 0),
+        "neck": (-10, 0, 0),
+        "head": (-16, beat * 10, 0),
+        "arm.L": (-150 + beat * 16, 20, 0),
+        "arm.R": (-150 - beat * 16, -20, 0),
+        "fore.L": (-18 - beat * 20, 0, 0),
+        "fore.R": (-18 + beat * 20, 0, 0),
+        "leg.L": (-8 + beat * 24, -8, 0),
+        "leg.R": (-8 - beat * 24, 8, 0),
+        "shin.L": (40 - beat * 14, 0, 0),
+        "shin.R": (40 + beat * 14, 0, 0),
+        "foot.L": (26, 0, 0),
+        "foot.R": (26, 0, 0),
+        "tool": AWAY,
+    }
 
 
 def _cheer(t):
-    """Jumps with both arms up, on the way out."""
-    up = max(0.0, _wave(t, 1, -0.1))
-    down = max(0.0, _wave(t, 1, 0.4))
+    """Out in the open: both fists to the sky."""
+    up = smoothstep(0, 1, (_wave(t, 2) + 1) / 2)
+    sway = _wave(t)
     return over(
         STAND,
-        hips={"at": (0, 0, up * 0.16 - down * 0.055), "turn": (down * 10, 0, 0)},
-        chest=(-up * 12 + down * 8, 0, 0),
-        head=(-up * 16, 0, 0),
-        arm__L=(-70 - up * 92, -18 + up * 44, 0),
-        arm__R=(-70 - up * 92, 18 - up * 44, 0),
-        fore__L=(-60 + up * 44, 0, 0),
-        fore__R=(-60 + up * 44, 0, 0),
-        leg__L=(-down * 46 + up * 12, -4, 0),
-        leg__R=(-down * 46 - up * 16, 4, 0),
-        shin__L=(down * 74 + up * 40, 0, 0),
-        shin__R=(down * 74 + up * 14, 0, 0),
-        foot__L=(-down * 28 + up * 30, 0, 0),
-        foot__R=(-down * 28 + up * 30, 0, 0),
-        scarf=(-up * 70 + down * 20, 0, 0),
-        tail=(-up * 20 + down * 24, 0, 0),
-        hat=(-up * 16 + down * 12, 0, 0),
-        lamp=(down * 20 - up * 30, 0, 0),
+        hips={"at": (sway * 0.015, 0.01, -0.03 + up * 0.026), "turn": (-3, 0, sway * 5)},
+        spine=(-5, 0, 0),
+        chest=(-8, 0, sway * 5),
+        neck=(-8, 0, 0),
+        head=(-12, sway * 4, 0),
+        arm__L=(-148 - up * 16, 8 + sway * 5, 0),
+        arm__R=(-148 - up * 16, -8 + sway * 5, 0),
+        fore__L=(-44 + up * 34, 0, -8),
+        fore__R=(-44 + up * 34, 0, 8),
+        tool=(0, 0, 0),
     )
 
 
-WORK_UP = over(
-    STAND,
-    hips={"at": (0, 0.01, -0.015), "turn": (-6, 0, 0)},
-    spine=(-8, 0, 12),
-    chest=(-10, 0, 14),
-    head=(6, 0, -14),
-    arm__L=(-136, 14, 0),
-    arm__R=(-152, -18, 0),
-    fore__L=(-46, 0, -12),
-    fore__R=(-50, 0, 12),
-    leg__L=(-20, -4, 0),
-    leg__R=(16, 6, 0),
-    shin__L=(16, 0, 0),
-    shin__R=(10, 0, 0),
-    tool=(-30, 0, 0),
+# --- once over
+
+LUNGE = {".L": ((0.085, -0.13, 0.052), 0, 8), ".R": ((-0.08, 0.13, 0.066), 24, -16)}
+WIDE = {".L": ((0.1, -0.05, 0.052), 0, 16), ".R": ((-0.1, 0.06, 0.052), 0, -20)}
+
+# The geologist's hammer, both hands on the last stroke.
+STRIKE_UP = {
+    "hips": {"at": (0, 0.03, -0.03), "turn": (-5, 0, -14)},
+    "spine": (-6, 0, -8),
+    "chest": (-8, 0, -14),
+    "neck": (4, 0, 12),
+    "head": (6, 0, 14),
+    "arm.L": (-40, -8, 0),
+    "fore.L": (-50, 0, -16),
+    "plant": LUNGE,
+    "grasp": {".R": (-0.17, 0.0, 1.0)},
+    "held": {"tool": (None, (-70, 0, 0))},
+}
+STRIKE_DOWN = {
+    "hips": {"at": (0, -0.035, -0.07), "turn": (16, 0, 10)},
+    "spine": (14, 0, 8),
+    "chest": (12, 0, 12),
+    "neck": (-10, 0, -10),
+    "head": (-10, 0, -10),
+    "arm.L": (14, -16, 0),
+    "fore.L": (-46, 0, -10),
+    "plant": LUNGE,
+    "grasp": {".R": (-0.06, -0.31, 0.63)},
+    "held": {"tool": (None, (12, 0, 0))},
+}
+TAP_BACK = over(STRIKE_DOWN, hips={"at": (0, 0.0, -0.05), "turn": (8, 0, 4)}, grasp={".R": (-0.1, -0.22, 0.78)}, held={"tool": (None, (-46, 0, 0))})
+
+# The engineer leans on the drill.
+BRACED = {
+    "hips": {"at": (0, -0.03, -0.085), "turn": (14, 0, 0)},
+    "spine": (10, 0, 0),
+    "chest": (10, 0, 0),
+    "neck": (-10, 0, 0),
+    "head": (-14, 0, 0),
+    "plant": LUNGE,
+    "grasp": {".R": (-0.05, -0.17, 0.62), ".L": (0.035, -0.24, 0.66)},
+    "held": {"tool": ((-0.03, -0.2, 0.6), (0, 0, 0))},
+}
+
+
+def _drill(shake, deep):
+    return over(
+        BRACED,
+        chest=(10 + shake, shake, 0),
+        head=(-14 - shake, 0, 0),
+        grasp={".R": (-0.05 + shake * 0.002, -0.17 - deep, 0.62), ".L": (0.035 + shake * 0.002, -0.24 - deep, 0.66)},
+        held={"tool": ((-0.03 + shake * 0.002, -0.2 - deep, 0.6 + shake * 0.0015), (shake * 0.7, 0, 0))},
+    )
+
+
+# Bare hands: lift a stone, throw it behind.
+DIG_LOW = {
+    "hips": {"at": (0, 0.04, -0.17), "turn": (34, 0, 0)},
+    "spine": (20, 0, 0),
+    "chest": (18, 0, 0),
+    "neck": (-10, 0, 0),
+    "head": (-14, 0, 0),
+    "plant": WIDE,
+    "grasp": {".R": (-0.07, -0.27, 0.16), ".L": (0.07, -0.27, 0.16)},
+    "tool": AWAY,
+}
+DIG_LIFT = {
+    "hips": {"at": (0, 0.035, -0.05), "turn": (4, 0, 0)},
+    "spine": (2, 0, 12),
+    "chest": (0, 0, 14),
+    "neck": (6, 0, 6),
+    "head": (4, 0, 0),
+    "plant": WIDE,
+    "grasp": {".R": (-0.03, -0.2, 0.6), ".L": (0.11, -0.19, 0.6)},
+    "tool": AWAY,
+}
+DIG_THROW = {
+    "hips": {"at": (0.02, 0.02, -0.035), "turn": (2, 0, 24)},
+    "spine": (0, 0, 20),
+    "chest": (-2, 0, 24),
+    "neck": (0, 0, 14),
+    "head": (0, 0, 12),
+    "plant": WIDE,
+    "grasp": {".R": (0.17, -0.1, 0.66), ".L": (0.27, 0.04, 0.68)},
+    "tool": AWAY,
+}
+
+# An anchor above, a knot, the whole weight on it to try.
+RIG_UP = {
+    "hips": {"at": (0, 0.0, 0.0), "turn": (-4, 0, 0)},
+    "spine": (-5, 0, 0),
+    "chest": (-8, 0, 0),
+    "neck": (-10, 0, 0),
+    "head": (-16, 0, 0),
+    "plant": {".L": ((0.07, -0.03, 0.07), 24, 6), ".R": ((-0.07, 0.03, 0.07), 24, -8)},
+    "grasp": {".R": (-0.045, -0.13, 1.1), ".L": (0.045, -0.14, 1.06)},
+    "tool": AWAY,
+}
+RIG_KNOT = over(RIG_UP, grasp={".R": (-0.07, -0.16, 1.03), ".L": (0.06, -0.12, 1.11)}, head=(-16, 4, 4))
+RIG_PULL = {
+    "hips": {"at": (0, 0.07, -0.12), "turn": (-8, 0, 0)},
+    "spine": (-2, 0, 0),
+    "chest": (2, 0, 0),
+    "neck": (-10, 0, 0),
+    "head": (-14, 0, 0),
+    "plant": LUNGE,
+    "grasp": {".R": (-0.03, -0.17, 0.78), ".L": (0.03, -0.18, 0.86)},
+    "tool": AWAY,
+}
+
+KNEEL = {
+    "hips": {"at": (0, 0.03, -0.225), "turn": (12, 0, 0)},
+    "spine": (14, 0, 0),
+    "chest": (14, 0, 0),
+    "neck": (4, 0, 0),
+    "head": (8, 0, 0),
+    "plant": {".L": ((0.08, -0.14, 0.052), 0, 10), ".R": ((-0.07, 0.235, 0.075), 74, -6)},
+    "grasp": {".R": (-0.05, -0.24, 0.3), ".L": (0.06, -0.25, 0.3)},
+    "tool": AWAY,
+}
+WRAP = over(KNEEL, grasp={".R": (0.02, -0.27, 0.36), ".L": (-0.01, -0.22, 0.25)}, head=(8, 0, 8), chest=(14, 0, 6))
+
+AHEAD = {
+    "hips": {"at": (0, -0.01, -0.02), "turn": (5, 0, 8)},
+    "spine": (3, 0, 4),
+    "chest": (3, 0, 8),
+    "neck": (-2, 0, 0),
+    "head": (-4, 0, -4),
+    "arm.L": (8, -6, 0),
+    "fore.L": (-28, 0, -8),
+    "plant": LUNGE,
+}
+
+
+def _light(way):
+    """A lamp held out, towards the left or the right."""
+    return over(
+        AHEAD,
+        spine=(3, 0, 4 + way * 0.2),
+        chest=(3, 0, 8 + way * 0.35),
+        neck=(-2, 0, way * 0.25),
+        head=(-4, 0, -4 + way * 0.35),
+        grasp={".R": (-0.1 + math.sin(math.radians(way)) * 0.16, -0.27, 0.77)},
+        held={"tool": (None, (0, 0, way))},
+    )
+
+
+AIM = {
+    "hips": {"at": (0, 0.01, -0.045), "turn": (6, 0, 0)},
+    "spine": (4, 0, 0),
+    "chest": (4, 0, 0),
+    "neck": (-3, 0, 0),
+    "head": (-6, 0, 0),
+    "plant": LUNGE,
+    "grasp": {".R": (-0.045, -0.215, 0.745), ".L": (0.03, -0.235, 0.735)},
+    "held": {"tool": ((-0.02, -0.24, 0.74), (0, 0, 0))},
+}
+PULSE = over(
+    AIM,
+    hips={"at": (0, 0.025, -0.05), "turn": (3, 0, 0)},
+    chest=(0, 0, 0),
+    grasp={".R": (-0.045, -0.19, 0.755), ".L": (0.03, -0.21, 0.745)},
+    held={"tool": ((-0.02, -0.215, 0.75), (-7, 0, 0))},
 )
-WORK_DOWN = over(
-    STAND,
-    hips={"at": (0, 0.03, -0.075), "turn": (34, 0, 0)},
-    spine=(22, 0, -6),
-    chest=(18, 0, -8),
-    head=(-22, 0, 6),
-    arm__L=(-64, 6, 0),
-    arm__R=(-60, -4, 0),
-    fore__L=(-12, 0, -14),
-    fore__R=(-8, 0, 12),
-    leg__L=(-56, -6, 0),
-    leg__R=(-14, 8, 0),
-    shin__L=(52, 0, 0),
-    shin__R=(40, 0, 0),
-    foot__L=(-26, 0, 0),
-    foot__R=(-30, 0, 0),
-    tool=(58, 0, 0),
-    tail=(-12, 0, 0),
-    scarf=(-30, 0, 0),
-)
-
-SIGNAL = over(
-    STAND,
-    hips=(-4, 0, 0),
-    chest=(-8, 0, 10),
-    head=(-16, 0, -6),
-    arm__L=(8, 26, 0),
-    arm__R=(-156, -18, 0),
-    fore__R=(-14, 0, 0),
-    tool=(14, 0, 0),
-    scarf=(-12, 0, 0),
-)
-
-MOUTH = (0, -0.155, 0.7)
-WHISTLE_IN = over(
-    STAND,
-    chest=(-8, 0, 0),
-    head=(-8, 0, 0),
-    grasp={".R": (-0.035, -0.185, 0.69), ".L": (0.05, -0.2, 0.67)},
-    held={"tool": (MOUTH, (-10, 0, 0))},
-)
-WHISTLE_OUT = over(
-    WHISTLE_IN,
-    hips=(5, 0, 0),
-    chest=(6, 0, 0),
-    head=(-2, 0, 0),
-    eyes={"size": (1, 0.2, 1)},
-    scarf=(-18, 0, 0),
-    grasp={".R": (-0.035, -0.225, 0.675), ".L": (0.05, -0.24, 0.655)},
-    held={"tool": ((0, -0.192, 0.688), (-4, 0, 0))},
-)
-
-# A hand over the eyes, to one side then to the other.
-LOOK = over(STAND, hips=(6, 0, 0), chest=(6, 0, 16), head=(2, 0, 22), grasp={".L": (0.1, -0.155, 0.825)})
-LOOK_AWAY = over(STAND, hips=(6, 0, 0), chest=(6, 0, -12), head=(2, 0, -24), grasp={".L": (0.05, -0.16, 0.825)})
-
-SPY = over(
-    STAND,
-    hips=(4, 0, 0),
-    chest=(4, 0, -6),
-    head=(0, 0, 4),
-    eyes={"size": (1, 0.45, 1)},
-    grasp={".R": (-0.07, -0.19, 0.745), ".L": (0.01, -0.29, 0.735)},
-    held={"tool": ((-0.05, -0.165, 0.762), (0, 0, 0))},
-)
-
-DOWSE = over(
-    STAND,
-    hips={"at": (0, 0, -0.015), "turn": (8, 0, 0)},
-    chest=(8, 0, 0),
-    head=(14, 0, 0),
-    grasp={".R": (-0.06, -0.205, 0.5), ".L": (0.06, -0.205, 0.5)},
-    held={"tool": ((0, -0.24, 0.5), (0, 0, 0))},
-)
 
 
-def _dowse(lean, side):
-    """The rod finds the water by itself: it dips, and the hands follow."""
-    return over(DOWSE, head=(14, 0, side * 2), held={"tool": ((0, -0.24, 0.5), (lean, 0, side))})
+def _reel(t):
+    """One hand holds the reel, the other winds the line in."""
+    a = t * TAU
+    return {
+        "hips": {"at": (0, 0.015, -0.03), "turn": (8, 0, 0)},
+        "spine": (6, 0, 0),
+        "chest": (6, 0, 0),
+        "neck": (8, 0, 0),
+        "head": (12 - 20 * smoothstep(1.6, 2, t), 0, 6),
+        "plant": FEET,
+        "grasp": {".R": (-0.07, -0.16, 0.6), ".L": (0.05, -0.26 + math.cos(a) * 0.03, 0.615 + math.sin(a) * 0.03)},
+        "held": {"tool": ((-0.05, -0.175, 0.61), (0, 0, 0))},
+    }
 
 
-REACH = over(STAND, hips={"at": (0, 0, -0.02), "turn": (10, 0, 0)}, chest=(12, 0, 0), head=(-8, 0, 0), arm__L=(-92, 8, 0), arm__R=(-92, -8, 0), fore__L=(-8, 0, 0), fore__R=(-8, 0, 0), leg__L=(-22, 0, 0), shin__L=(18, 0, 0), leg__R=(14, 0, 0))
+# A hand to the headlamp, to turn it up, while looking around.
+LAMP = over(STAND, hips={"at": (0, -0.005, -0.02), "turn": (7, 0, 0)}, spine=(5, 0, 6), chest=(5, 0, 10), neck=(2, 0, 10), head=(-6, 0, 16), grasp={".L": (0.085, -0.145, 0.965)})
+LAMP_AWAY = over(LAMP, spine=(5, 0, -6), chest=(5, 0, -12), neck=(2, 0, -12), head=(-6, 0, -20), grasp={".L": (0.03, -0.155, 0.965)})
+
+POINT = over(AHEAD, hips={"at": (0, -0.02, -0.025), "turn": (6, 0, -10)}, chest=(4, 0, -12), head=(-4, 0, 8), grasp={".L": (0.1, -0.36, 0.84)}, arm__R=(8, 4, 0), fore__R=(-24, 0, 8), tool=(30, 0, 0))
+
+PRESS = over(LOW, grasp={".L": (-0.02, -0.17, 0.52)}, head=(6, 0, 12), neck=(6, 0, 8))
+COVER = over(LOW, hips={"at": (0, 0.09, -0.275), "turn": (30, 0, 18)}, spine=(24, 0, 8), chest=(22, 0, 8), neck=(14, 0, 0), head=(18, 0, 0), tool=AWAY, grasp={".L": (0.075, -0.24, 0.56), ".R": (-0.07, -0.25, 0.55)})
 
 HURT = over(
     STAND,
-    hips={"at": (0, 0.05, -0.03), "turn": (-16, 0, 0)},
-    spine=(-12, 0, 0),
-    chest=(-14, 0, 16),
-    head=(18, 0, -14),
-    eyes={"size": (1, 0.15, 1)},
-    arm__L=(-42, -34, 0),
-    arm__R=(-30, 36, 0),
-    fore__L=(-60, 0, 0),
+    hips={"at": (0.02, 0.06, -0.045), "turn": (-12, 4, 14)},
+    spine=(14, 4, 8),
+    chest=(16, 4, 10),
+    neck=(10, 0, -6),
+    head=(12, 0, -10),
+    arm__R=(-26, 30, 0),
     fore__R=(-50, 0, 0),
-    leg__L=(-26, -4, 0),
-    leg__R=(12, 6, 0),
-    shin__L=(24, 0, 0),
-    shin__R=(18, 0, 0),
-    scarf=(40, 0, 0),
-    lamp=(50, 0, 0),
-    hat=(22, 0, 0),
+    plant={".L": ((0.085, -0.02, 0.052), 0, 10), ".R": ((-0.085, 0.14, 0.056), 10, -24)},
+    grasp={".L": (-0.02, -0.11, 0.66)},
 )
 
 STAGGER = over(
     STAND,
-    hips={"at": (0, 0.03, -0.09), "turn": (-10, 8, 0)},
-    spine=(14, 6, 0),
-    chest=(18, 8, 10),
-    head=(24, 10, 0),
-    eyes={"size": (1, 0.4, 1)},
-    arm__L=(-20, -10, 0),
-    arm__R=(-34, 20, 0),
-    leg__L=(-44, -6, 0),
-    leg__R=(-34, 8, 0),
-    shin__L=(66, 0, 0),
-    shin__R=(62, 0, 0),
-    foot__L=(-20, 0, 0),
-    foot__R=(-26, 0, 0),
+    hips={"at": (0.01, 0.05, -0.13), "turn": (-8, 8, 6)},
+    spine=(18, 6, 0),
+    chest=(20, 6, 8),
+    neck=(12, 4, 0),
+    head=(16, 6, 0),
+    arm__L=(-24, -12, 0),
+    arm__R=(-30, 18, 0),
+    plant={".L": ((0.08, -0.06, 0.052), 0, 12), ".R": ((-0.08, 0.12, 0.07), 28, -16)},
 )
+SITTING = {
+    "hips": {"at": (0, 0.12, -0.415), "turn": (-22, 0, 4)},
+    "spine": (10, 0, 4),
+    "chest": (14, 0, 6),
+    "neck": (16, 0, 0),
+    "head": (20, 0, 8),
+    "arm.R": (40, 30, 0),
+    "fore.R": (-16, 0, 0),
+    "tool": (20, 30, 0),
+    "plant": {".L": ((0.09, -0.19, 0.052), -12, 12), ".R": ((-0.08, -0.3, 0.06), -24, -12)},
+    "grasp": {".L": (-0.01, -0.06, 0.28)},
+}
 
-TENDING = over(KNEEL, arm__L=(-58, 2, 0), arm__R=(-40, -2, 0), fore__L=(-20, 0, -14), fore__R=(-46, 0, 14), head=(14, 0, 6))
+# A hand on the knee to push up.
+RISING = {
+    "hips": {"at": (0, 0.03, -0.2), "turn": (26, 0, 0)},
+    "spine": (14, 0, 0),
+    "chest": (10, 0, 0),
+    "neck": (-4, 0, 0),
+    "head": (-4, 0, 0),
+    "arm.R": (-10, 14, 0),
+    "fore.R": (-20, 0, 0),
+    "tool": (30, 0, 0),
+    "plant": {".L": ((0.085, -0.12, 0.052), 0, 10), ".R": ((-0.075, 0.13, 0.085), 46, -10)},
+    "grasp": {".L": (0.085, -0.17, 0.37)},
+}
 
 
 def animate_all(rig):
     loops = {
-        "Idle": cycle(96, 16, _idle),
-        "Walk": cycle(22, 8, _stride(30, 52, 5, 0.012, 26)),
-        "Run": cycle(16, 8, _stride(46, 84, 15, 0.022, 48)),
-        "Hidden": cycle(96, 12, _hidden),
-        "Swim": cycle(36, 8, _swim),
+        "Idle": cycle(180, 24, _idle),
+        "Run": cycle(16, 16, _run),
+        "Hidden": cycle(120, 12, _hidden),
+        "Swim": cycle(40, 8, _swim),
         "Down": cycle(90, 6, _down),
         "Taken": cycle(20, 8, _taken),
-        "Cheer": cycle(24, 8, _cheer),
+        "Cheer": cycle(40, 10, _cheer),
     }
     once = {
-        "Work": {1: STAND, 8: WORK_UP, 11: WORK_UP, 15: WORK_DOWN, 19: WORK_DOWN, 27: WORK_UP, 30: WORK_UP, 34: WORK_DOWN, 39: WORK_DOWN, 50: STAND},
-        "Tend": {1: STAND, 10: KNEEL, 18: TENDING, 26: KNEEL, 34: TENDING, 42: KNEEL, 52: STAND},
-        "Signal": {1: STAND, 9: SIGNAL, 14: over(SIGNAL, arm__R=(-162, -10, 0)), 20: over(SIGNAL, arm__R=(-154, -28, 0)), 26: over(SIGNAL, arm__R=(-162, -10, 0)), 32: SIGNAL, 42: STAND},
-        "Whistle": {1: STAND, 9: WHISTLE_IN, 14: WHISTLE_OUT, 27: WHISTLE_OUT, 32: WHISTLE_IN, 42: STAND},
-        "Look": {1: STAND, 9: LOOK, 15: LOOK, 24: LOOK_AWAY, 31: LOOK_AWAY, 42: STAND},
-        "Spy": {1: STAND, 10: SPY, 20: over(SPY, chest=(4, 0, 8)), 32: SPY, 44: STAND},
-        "Dowse": {1: STAND, 9: DOWSE, 14: _dowse(-10, 5), 19: _dowse(10, -5), 24: _dowse(34, 0), 27: _dowse(26, 0), 30: _dowse(34, 0), 36: DOWSE, 46: STAND},
-        "Reach": {1: STAND, 6: over(REACH, arm__L=(-50, 4, 0), arm__R=(-50, -4, 0), chest=(-8, 0, 0)), 12: REACH, 19: REACH, 28: STAND},
-        "Hurt": {1: STAND, 5: HURT, 9: HURT, 20: STAND},
-        "Fall": {1: STAND, 7: STAGGER, 11: STAGGER, 19: over(LYING, root={"at": (0, -0.3, 0.13), "turn": (-78, 0, 0)}), 22: LYING, 25: over(LYING, root={"at": (0, -0.35, 0.105), "turn": (-88, 0, 0)}), 28: LYING},
+        "Strike": {1: STAND, 9: STRIKE_UP, 11: STRIKE_UP, 15: STRIKE_DOWN, 18: STRIKE_DOWN, 26: STRIKE_UP, 28: STRIKE_UP, 32: STRIKE_DOWN, 36: STRIKE_DOWN, 48: STAND},
+        "Drill": {1: STAND, 10: BRACED, **{12 + 2 * i: _drill((-1) ** i, 0.0035 * i) for i in range(13)}, 40: BRACED, 50: STAND},
+        "Dig": {1: STAND, 9: DIG_LOW, 12: DIG_LOW, 18: DIG_LIFT, 23: DIG_THROW, 26: DIG_THROW, 34: DIG_LOW, 37: DIG_LOW, 43: DIG_LIFT, 48: DIG_THROW, 60: STAND},
+        "Rig": {1: STAND, 10: RIG_UP, 15: RIG_KNOT, 20: RIG_UP, 25: RIG_KNOT, 33: RIG_PULL, 39: RIG_PULL, 50: STAND},
+        "Tend": {1: STAND, 11: KNEEL, 17: WRAP, 23: KNEEL, 29: WRAP, 35: KNEEL, 48: STAND},
+        "Light": {1: STAND, 9: _light(0), 17: _light(30), 23: _light(26), 33: _light(-26), 38: _light(-22), 50: STAND},
+        "Tap": {1: STAND, 9: TAP_BACK, 12: STRIKE_DOWN, 17: TAP_BACK, 20: STRIKE_DOWN, 25: TAP_BACK, 28: STRIKE_DOWN, 34: over(STRIKE_DOWN, head=(4, 0, 18)), 46: STAND},
+        "Reel": {1: STAND, 9: _reel(0), **{9 + 2 * i: _reel(i / 8) for i in range(1, 17)}, 52: STAND},
+        "Look": {1: STAND, 9: LAMP, 16: LAMP, 26: LAMP_AWAY, 33: LAMP_AWAY, 44: STAND},
+        "Emit": {1: STAND, 9: AIM, 13: AIM, 15: PULSE, 18: AIM, 20: PULSE, 23: AIM, 25: PULSE, 31: AIM, 42: STAND},
+        "Point": {1: STAND, 9: POINT, 19: over(POINT, head=(-4, 0, 2)), 30: STAND},
+        "Blast": {1: STAND, 9: PRESS, 14: PRESS, 18: COVER, 30: COVER, 42: STAND},
+        "Hurt": {1: STAND, 5: HURT, 10: HURT, 24: STAND},
+        "Fall": {1: STAND, 7: STAGGER, 11: STAGGER, 17: SITTING, 19: SITTING, 26: over(LYING, hips={"at": (0, 0.11, -0.385), "turn": (-80, 14, 0)}), 30: LYING},
+        "Rise": {1: LYING, 7: over(LYING, neck=(16, 0, -8), head=(16, 0, -16)), 18: SITTING, 23: SITTING, 32: RISING, 35: RISING, 47: STAND},
     }
     for name, frames in loops.items():
         animate(rig, name, frames, loops=True)

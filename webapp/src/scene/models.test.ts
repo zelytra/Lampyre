@@ -1,10 +1,13 @@
+import type { Role } from '../protocol/Role';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { MOVES, PROWLER_MOVES } from './gestures';
 import explorers from './models/explorers.glb?inline';
 import prowler from './models/prowler.glb?inline';
+import { SKINS } from './skins';
 
 interface Gltf {
   nodes: { name: string; mesh?: number }[];
+  meshes: { primitives: { attributes: Record<string, number> }[] }[];
   animations?: { name: string }[];
   images?: unknown[];
   extensionsRequired?: string[];
@@ -23,6 +26,13 @@ describe('the explorers', () => {
   it('have a figure for each role', () => {
     const figures = model.nodes.filter(({ mesh }) => mesh !== undefined).map(({ name }) => name);
     expect(figures.sort()).toEqual(Object.keys(ROLE_COLOR).sort());
+  });
+
+  it('wear a picture each, and know how to lay it on', () => {
+    expect(Object.keys(SKINS).sort()).toEqual(Object.keys(ROLE_COLOR).sort());
+    for (const role of Object.keys(SKINS) as Role[]) expect(SKINS[role]).toContain(role);
+    const parts = model.meshes.flatMap(({ primitives }) => primitives);
+    expect(parts.every(({ attributes }) => 'TEXCOORD_0' in attributes)).toBe(true);
   });
 
   it('know every move the game asks for', () => {

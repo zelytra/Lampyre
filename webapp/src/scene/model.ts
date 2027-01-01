@@ -1,6 +1,14 @@
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import { useEffect, useMemo } from 'react';
-import { type Mesh, type MeshStandardMaterial, type Object3D, type SkinnedMesh } from 'three';
+import {
+  type AnimationClip,
+  type Mesh,
+  type MeshStandardMaterial,
+  type Object3D,
+  type SkinnedMesh,
+  SRGBColorSpace,
+  type Texture,
+} from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { prefersReducedMotion } from '../game/store';
 import { Performer } from './Performer';
@@ -12,8 +20,22 @@ export const preloadModel = (url: string) => {
   asked.add(url);
   useGLTF.preload(url, false, false);
 };
-/** A model that failed to load would otherwise stay so until the page is opened again. */
-export const forgetModels = () => asked.forEach((url) => useGLTF.clear(url));
+/** The picture that a model wears. */
+const pictures = new Set<string>();
+function useSkin(url: string) {
+  pictures.add(url);
+  return useTexture(url, (texture) => {
+    texture.colorSpace = SRGBColorSpace;
+    texture.flipY = false;
+    texture.anisotropy = 4;
+  });
+}
+
+/** What failed to load would otherwise stay so until the page is opened again. */
+export const forgetModels = () => {
+  asked.forEach((url) => useGLTF.clear(url));
+  pictures.forEach((url) => useTexture.clear(url));
+};
 
 /** The surfaces that shine, by the names they have in Blender. */
 const LIT = new Set(['glow', 'ember']);
@@ -22,14 +44,14 @@ const isSkinned = (object: Object3D): object is SkinnedMesh => 'isSkinnedMesh' i
 const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object;
 
 /** A copy of a model that moves on its own. `only` names what to keep of a file with several. */
-function cast(scene: Object3D, only?: string) {
+function cast(scene: Object3D, only?: string, skin?: Texture) {
   const model = clone(scene);
   const meshes: Mesh[] = [];
   for (const figure of model.children[0].children.filter((child) => !('isBone' in child))) {
     if (only && figure.name !== only) figure.removeFromParent();
     else figure.traverse((part) => isMesh(part) && meshes.push(part));
   }
-  const glow: MeshStandardMaterial[] = [];
+  const own: MeshStandardMaterial[] = [];
   const skeleton = meshes.find(isSkinned)?.skeleton;
   for (const mesh of meshes) {
     mesh.castShadow = true;
@@ -37,23 +59,51 @@ function cast(scene: Object3D, only?: string) {
     mesh.frustumCulled = false;
     if (isSkinned(mesh) && skeleton) mesh.skeleton = skeleton;
     const material = mesh.material as MeshStandardMaterial;
-    if (!LIT.has(material.name)) continue;
+    if (!skin && !LIT.has(material.name)) continue;
     // Each puts its own light out.
-    mesh.material = material.clone();
-    glow.push(mesh.material as MeshStandardMaterial);
+    const mine = material.clone();
+    if (skin) {
+      mine.map = skin;
+      mine.color.set('white');
+      if (LIT.has(material.name)) {
+        mine.emissiveMap = skin;
+        mine.emissive.set('white');
+      }
+    }
+    mesh.material = mine;
+    own.push(mine);
   }
-  return { model, glow };
+  return { model, own, glow: own.filter(({ name }) => LIT.has(name)) };
 }
 
 /** One model of the scene, and who plays its animations. */
-export function useActor(url: string, only?: string) {
+export function useActor(url: string) {
   const { scene, animations } = useModel(url);
-  const { model, glow } = useMemo(() => cast(scene, only), [scene, only]);
+  return usePerformance(
+    useMemo(() => cast(scene), [scene]),
+    animations,
+  );
+}
+
+/** One figure of a file with several, in the picture that it wears. */
+export function useDressedActor(url: string, only: string, wears: string) {
+  const { scene, animations } = useModel(url);
+  const skin = useSkin(wears);
+  return usePerformance(
+    useMemo(() => cast(scene, only, skin), [scene, only, skin]),
+    animations,
+  );
+}
+
+function usePerformance(
+  { model, own, glow }: ReturnType<typeof cast>,
+  animations: AnimationClip[],
+) {
   const performer = useMemo(
     () => new Performer(model, animations, prefersReducedMotion()),
     [model, animations],
   );
   useEffect(() => () => performer.dispose(), [performer]);
-  useEffect(() => () => glow.forEach((material) => material.dispose()), [glow]);
+  useEffect(() => () => own.forEach((material) => material.dispose()), [own]);
   return { model, glow, performer };
 }

@@ -78,7 +78,7 @@ checks that both ways lead to the same board, and any leftover difference is era
 and from the event on stage for the second, and `Performer.ts` goes from one animation to the other.
 The models come out of [`blender`](../../blender/README.md) and are never edited by hand. The site's
 security policy refuses WebAssembly and `blob:` addresses, which rules out the usual mesh decoders and
-pictures inside a model: colours are in the vertices.
+pictures inside a model: what the explorers wear is a picture beside it, see `skins.ts`.
 
 The 3D part is loaded when a game is played, not with the home page.
 `webapp/scripts/check-bundle-size.mjs` holds the budget of each.

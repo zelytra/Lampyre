@@ -62,12 +62,35 @@ def _aim(rig, bone, way):
     bpy.context.view_layer.update()
 
 
-def _reach(rig, pose):
-    """What a pose asks for by place: `grasp` puts hands somewhere, `held` a tool.
+def _turned(rig, bone, place, angles):
+    """Puts a bone somewhere, turned as told from the way it was built."""
+    turn = Euler([math.radians(a) for a in angles]).to_matrix()
+    bone.matrix = Matrix.Translation(place) @ (turn @ bone.bone.matrix_local.to_3x3()).to_4x4()
+    bpy.context.view_layer.update()
 
-    Places are those of the rig. Elbows go down and out, as they do.
+
+def _reach(rig, pose):
+    """What a pose asks for by place: `plant` puts feet somewhere, `grasp` hands, `held` a tool.
+
+    Places are those of the rig. Knees go forward, elbows down and out, as they do. A foot comes
+    with how much it tips and turns; a tool without a place stays in the hand.
     """
     bpy.context.view_layer.update()
+    for side, (place, tip, out) in pose.get("plant", {}).items():
+        leg, shin, foot = (rig.pose.bones[part + side] for part in ("leg", "shin", "foot"))
+        upper, lower = leg.bone.length, shin.bone.length
+        hip = leg.head.copy()
+        way = Vector(place) - hip
+        far = min(way.length, (upper + lower) * 0.998)
+        way.normalize()
+        spread = math.radians(out)
+        ahead = Vector((math.sin(spread), -math.cos(spread), 0.15))
+        ahead = (ahead - way * ahead.dot(way)).normalized()
+        along = (upper**2 - lower**2 + far**2) / (2 * far)
+        knee = hip + way * along + ahead * math.sqrt(max(0.0, upper**2 - along**2))
+        _aim(rig, leg, knee - hip)
+        _aim(rig, shin, hip + way * far - knee)
+        _turned(rig, foot, hip + way * far, (tip, 0, out))
     for side, place in pose.get("grasp", {}).items():
         arm, fore, hand = (rig.pose.bones[part + side] for part in ("arm", "fore", "hand"))
         upper, lower = arm.bone.length, fore.bone.length + hand.bone.length
@@ -84,9 +107,9 @@ def _reach(rig, pose):
         _aim(rig, hand, shoulder + way * far - elbow)
     for name, (place, angles) in pose.get("held", {}).items():
         bone = rig.pose.bones[name]
-        turn = Euler([math.radians(a) for a in angles]).to_matrix()
-        bone.matrix = Matrix.Translation(place) @ (turn @ bone.bone.matrix_local.to_3x3()).to_4x4()
-        bpy.context.view_layer.update()
+        size = bone.scale.copy()
+        _turned(rig, bone, place or bone.head.copy(), angles)
+        bone.scale = size
 
 
 def animate(rig, name, frames, loops=False):

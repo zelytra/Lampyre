@@ -15,7 +15,7 @@ describe('a gesture', () => {
   });
 
   it.each<[string, Event, object]>([
-    ['whoever draws a room', { type: 'tileDrawn' }, { seat: 0, move: 'Spy' }],
+    ['whoever draws a room', { type: 'tileDrawn' }, { seat: 0, move: 'Tap' }],
     [
       'whoever is hurt',
       { type: 'breathLost', seat: 1, breath: 1, cause: 'tremor' },
@@ -29,15 +29,20 @@ describe('a gesture', () => {
     [
       'whoever clears, towards the rubble',
       { type: 'cleared', at: east },
-      { move: 'Work', towards: east },
+      { move: 'Strike', towards: east },
     ],
     [
-      'whoever whistles, towards the prowler',
+      'whoever stuns, towards the prowler',
       { type: 'prowlerDazed', id: 4 },
-      { move: 'Whistle', towards: east },
+      { move: 'Emit', towards: east },
     ],
   ])('is made by %s', (_, event, expected) => {
     expect(gestureOf(event, two)).toMatchObject(expected);
+  });
+
+  it('is made with bare hands by whoever has no tool for it', () => {
+    const rescue = view({ explorers: [explorer({ role: 'rescuer' })] });
+    expect(gestureOf({ type: 'cleared', at: east }, rescue)).toMatchObject({ move: 'Dig' });
   });
 
   it('is made by nobody when the pit acts', () => {
