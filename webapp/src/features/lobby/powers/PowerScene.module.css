@@ -1,0 +1,187 @@
+/* A corner of the table, in the picture of a card. */
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--role) 26%, #123c54),
+    #071722 85%
+  );
+  container-type: size;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  perspective: 150cqw;
+  perspective-origin: 50% 30%;
+}
+
+.table {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  transform-style: preserve-3d;
+}
+
+/* A piece is a point of the table, and is drawn around it. */
+.piece {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.piece > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+}
+
+.piece > .tile {
+  width: calc(var(--tile) * 0.97);
+}
+
+.piece > .pawn {
+  width: auto;
+  height: calc(var(--tile) * 0.74);
+  translate: -50% -98%;
+}
+
+.piece > .prowler {
+  width: calc(var(--tile) * 0.72);
+  translate: -50% -96%;
+}
+
+.prowler svg {
+  display: block;
+  overflow: visible;
+}
+
+.piece > .token {
+  width: calc(var(--tile) * 0.84);
+  filter: drop-shadow(0 calc(var(--tile) * 0.03) 0 rgb(4 13 20 / 70%));
+}
+
+.piece > .slip {
+  width: calc(var(--tile) * 0.42);
+  border-radius: 5%;
+  box-shadow: 0 2px 0 var(--cut);
+}
+
+.piece > .place {
+  width: calc(var(--tile) * 0.9);
+  aspect-ratio: 1;
+  border: 2px dashed var(--on-cloth-soft);
+  border-radius: 7%;
+  opacity: 0.6;
+}
+
+/* The tiles left, face down: their edges are seen under the one on top. */
+.piece > .pile {
+  width: calc(var(--tile) * 0.94);
+  aspect-ratio: 1;
+  border: 1px solid var(--on-cloth-soft);
+  border-radius: 7%;
+  background: repeating-linear-gradient(45deg, #17506b 0 6%, #12415a 6% 12%);
+  box-shadow:
+    0 3px 0 #0b2030,
+    0 4px 0 var(--cut),
+    0 7px 0 #0b2030,
+    0 8px 0 var(--cut),
+    0 11px 0 #0b2030,
+    0 12px 0 var(--cut);
+}
+
+.piece > .ring {
+  width: calc(var(--tile) * 0.62);
+  aspect-ratio: 1;
+  border: 3px solid #b9f0ff;
+  border-radius: 50%;
+}
+
+.piece > .blast {
+  width: calc(var(--tile) * 0.8);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff7d6 20%, #ffb23e 45%, #f0682f 70%);
+  clip-path: polygon(
+    50% 0,
+    60% 28%,
+    85% 12%,
+    74% 40%,
+    100% 50%,
+    74% 60%,
+    88% 87%,
+    60% 72%,
+    50% 100%,
+    40% 72%,
+    13% 88%,
+    26% 60%,
+    0 50%,
+    26% 40%,
+    14% 13%,
+    40% 28%
+  );
+}
+
+.sign {
+  display: inline-flex;
+  gap: 0.1em;
+  align-items: center;
+  padding: 0.16em 0.3em;
+  border: 2px solid #f3fbfe;
+  border-radius: 0.5em;
+  background: var(--brush);
+  color: #f3fbfe;
+  font-size: calc(var(--tile) * 0.24);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sign[data-tone='bad'] {
+  border-color: var(--life);
+}
+
+.sign[data-tone='good'],
+.sign[data-tone='kept'] {
+  border-color: #5fe0a8;
+}
+
+/* What is not needed is crossed out. */
+.sign[data-tone='none'] {
+  border-color: var(--life);
+  background: linear-gradient(
+    to top right,
+    var(--brush) 46%,
+    var(--life) 46% 54%,
+    var(--brush) 54%
+  );
+}
+
+.trade,
+.tick {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
+.tick {
+  width: 0.9em;
+  height: 0.9em;
+  color: #5fe0a8;
+  stroke-width: 3;
+}
+
+.die svg {
+  display: block;
+  width: calc(var(--tile) * 0.4);
+  height: calc(var(--tile) * 0.4);
+  margin: 0;
+  filter: drop-shadow(0 2px 0 #7b9aa8);
+}

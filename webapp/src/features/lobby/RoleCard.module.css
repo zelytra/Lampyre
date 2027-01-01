@@ -2,7 +2,7 @@
 .card {
   position: relative;
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template: auto auto 1fr auto / minmax(0, 1fr);
   overflow: hidden;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--role) 45%, var(--card));
@@ -14,26 +14,48 @@
   box-shadow: var(--lying);
   color: var(--ink);
   text-align: left;
-  cursor: pointer;
   transition:
     translate var(--motion-duration-long) var(--motion-ease),
     box-shadow var(--motion-duration-long) var(--motion-ease);
 }
 
-.card:hover:not(:disabled) {
+.card[data-taken='false']:hover {
   box-shadow: var(--raised);
   translate: 0 -0.25rem;
 }
 
-.card[aria-pressed='true'] {
+.card[data-chosen='true'] {
   border-color: var(--sun);
   box-shadow:
     0 0 0 3px var(--sun),
     var(--raised);
 }
 
-.card:disabled {
+/* It covers the whole card. Only the powers are above it. */
+.pick {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.pick:disabled {
   cursor: not-allowed;
+}
+
+/* The whole card shows that it has the focus. */
+.pick:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.card:has(.pick:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .window {
@@ -43,7 +65,7 @@
   aspect-ratio: 3 / 2;
 }
 
-.card:disabled .window {
+.card[data-taken='true'] .window:not(:has([data-scene])) {
   filter: saturate(0.3) brightness(0.55);
 }
 
@@ -82,7 +104,7 @@
 
 .about {
   display: block;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3) var(--space-2);
 }
 
 /* One box of health under the other, in a corner of the window. */
@@ -95,6 +117,12 @@
   background: var(--brush);
   font-size: 1.15rem;
   line-height: 1;
+  transition: opacity var(--motion-duration-short);
+}
+
+/* Not over the scene of a power. */
+.lives[data-aside='true'] {
+  opacity: 0;
 }
 
 .lives > span {
@@ -104,23 +132,52 @@
 
 .motto {
   display: block;
-  margin-bottom: var(--space-3);
+  margin: 0 var(--space-1) var(--space-2);
   color: color-mix(in srgb, var(--role) 35%, var(--ink));
   line-height: 1.25;
 }
 
 .power {
+  position: relative;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-2);
   align-items: center;
-  padding-bottom: var(--space-3);
+  width: 100%;
+  min-height: var(--touch);
+  padding: var(--space-2);
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.power:hover {
+  background: rgb(160 225 250 / 7%);
+}
+
+.power[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--role) 60%, var(--ink));
+  background: color-mix(in srgb, var(--role) 22%, transparent);
+}
+
+.play {
+  width: 1.5rem;
+  padding: 0.3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--role) 55%, var(--brush));
+  align-self: end;
+  justify-self: end;
+  fill: var(--ink);
 }
 
 .skill {
   composes: banner from '../../styles/banner.module.css';
   justify-self: start;
-  margin-left: -0.5rem;
+  margin-left: -0.4rem;
   font-size: 1.02rem;
 }
 
@@ -130,7 +187,6 @@
 }
 
 .effect {
-  grid-column: 1 / -1;
   color: var(--ink-soft);
   font-size: 1rem;
   line-height: 1.3;

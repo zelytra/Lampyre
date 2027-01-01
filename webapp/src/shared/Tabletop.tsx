@@ -3,6 +3,7 @@ import type { Role } from '../protocol/Role';
 import type { Print } from '../scene/survey';
 import { Pawn } from './Pawn';
 import { PrintedRoom } from './PrintedRoom';
+import { Prowler } from './Prowler';
 import styles from './Tabletop.module.css';
 
 interface Laid extends Partial<Print> {
@@ -88,19 +89,6 @@ const place = ([column, row]: readonly number[]) => ({
   left: `${column * 25}%`,
   top: `${row * 25}%`,
 });
-
-function Prowler() {
-  return (
-    <svg viewBox="0 0 100 80" aria-hidden="true">
-      <g fill="none" stroke="#0b0d11" strokeLinejoin="round" strokeWidth="5">
-        <path d="M40 38L18 14L6 76M38 46L24 34L26 78M60 38L82 14L94 76M62 46L76 34L74 78" />
-      </g>
-      <ellipse cx="50" cy="44" rx="21" ry="17" fill="#14161b" stroke="#2f6682" />
-      <circle cx="43" cy="46" r="3.6" fill="#ff4a34" />
-      <circle cx="57" cy="46" r="3.6" fill="#ff4a34" />
-    </svg>
-  );
-}
 
 interface TabletopProps {
   /** `near` shows a game laid on the table, `far` leaves the cloth bare under a long page. */

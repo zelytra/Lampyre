@@ -20,6 +20,8 @@ function show(state: LobbyState) {
 }
 
 const role = (name: RegExp) => screen.getByRole('button', { name });
+const card = (name: RegExp) => screen.getByRole('group', { name });
+const scenes = () => document.querySelectorAll('[data-scene]');
 
 test('a player alone leads the whole team, and can still add to it', async () => {
   const roles = ['bodyguard', 'diver', 'medic', 'engineer'] as const;
@@ -65,23 +67,57 @@ test('there are eight explorers to choose from, and how many lives each has', ()
   ];
   for (const name of names) {
     const lives = name === 'Garde du corps' ? 5 : 3;
-    expect(role(new RegExp(`^${name}`))).toHaveTextContent(`${name} ${lives} points de vie`);
+    expect(card(new RegExp(`^${name}`))).toHaveTextContent(`${name} ${lives} points de vie`);
   }
 });
 
 test('the card of an explorer tells their powers, and what each takes', () => {
   show(lobby({ players: [ada, { ...ada, seat: 1, name: 'Bob', roles: ['medic'] }] }));
-  const climber = role(/^Grimpeur/);
+  const climber = card(/^Grimpeur/);
   expect(climber).toHaveTextContent(/Fixer une corde.*1 action.*sans lancer le dé/);
   expect(climber).toHaveTextContent(/Agile.*Toujours.*rétrécissement/);
   // Whoever reads a card that somebody else has taken still wants to know what it does.
-  expect(role(/^Médecin/)).toHaveTextContent(/Foncer.*2 salles.*Pris par Bob/);
+  expect(card(/^Médecin/)).toHaveTextContent(/Foncer.*2 salles.*Pris par Bob/);
 });
 
 test('the cards tell whom a prowler prefers', () => {
   show(lobby());
   expect(screen.getByText(/À distance égale/)).toBeInTheDocument();
-  expect(role(/^Plongeur/)).toHaveTextContent('Rang 1');
-  expect(role(/^Éclaireur/)).toHaveTextContent('Jamais visé');
-  expect(role(/^Leader/)).toHaveTextContent('Rang 8');
+  expect(card(/^Plongeur/)).toHaveTextContent('Rang 1');
+  expect(card(/^Éclaireur/)).toHaveTextContent('Jamais visé');
+  expect(card(/^Leader/)).toHaveTextContent('Rang 8');
+});
+
+test('a power is played on the card when one clicks it, and nobody is chosen by that', async () => {
+  const send = show(lobby());
+  expect(scenes()).toHaveLength(0);
+  const rope = role(/^Fixer une corde/);
+  expect(rope).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(rope);
+  expect(rope).toHaveAttribute('aria-pressed', 'true');
+  expect(card(/^Grimpeur/).querySelector('[data-scene]')).toHaveAttribute('data-scene', 'first');
+  expect(send).not.toHaveBeenCalled();
+});
+
+test('the other power of a card takes its place, and a second click gives the pawn back', async () => {
+  show(lobby());
+  await userEvent.click(role(/^Fixer une corde/));
+  await userEvent.click(role(/^Agile/));
+  expect(scenes()).toHaveLength(1);
+  expect(scenes()[0]).toHaveAttribute('data-scene', 'second');
+  expect(role(/^Fixer une corde/)).toHaveAttribute('aria-pressed', 'false');
+  await userEvent.click(role(/^Agile/));
+  expect(scenes()).toHaveLength(0);
+});
+
+test('the powers of an explorer that somebody has taken can be seen too', async () => {
+  show(lobby({ players: [ada, { ...ada, seat: 1, name: 'Bob', roles: ['medic'] }] }));
+  expect(role(/^Médecin/)).toBeDisabled();
+  await userEvent.click(role(/^Foncer/));
+  expect(card(/^Médecin/).querySelector('[data-scene]')).toBeInTheDocument();
+});
+
+test('the camp says that a power can be clicked', () => {
+  show(lobby());
+  expect(screen.getByText(/Touche un pouvoir/)).toBeInTheDocument();
 });

@@ -53,6 +53,7 @@
     "takenBy": "Pris par {{name}}",
     "chosen": "Choisi",
     "rankHint": "À distance égale, un rôdeur va vers le rang le plus bas.",
+    "powerHint": "Touche un pouvoir pour le voir en action.",
     "difficulty": "Difficulté",
     "start": "Descendre",
     "waiting": "Le chef d'expédition lancera la descente.",
