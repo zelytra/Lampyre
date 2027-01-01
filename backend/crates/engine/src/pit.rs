@@ -25,14 +25,11 @@ impl Game {
         for explorer in &mut self.explorers {
             explorer.hidden = false;
         }
-        for prowler in &mut self.prowlers {
-            prowler.dazed = false;
-        }
         let round = self.turn.round.saturating_add(1);
         let first = (self.turn.first + 1) % self.explorers.len() as u8;
         events.push(Event::RoundStarted { round, first });
-        // `settle` has ended the game when nobody stands, so there is always somebody.
-        if let Some(seat) = self.next_standing(first, 0) {
+        // `settle` has ended the game when nobody can play, so there is always somebody.
+        if let Some(seat) = self.next_awake(first, 0) {
             self.start_turn(Turn::of(round, first, seat), events);
         }
     }
@@ -67,10 +64,10 @@ impl Game {
     }
 
     fn shake(&mut self, events: &mut Vec<Event>) {
-        for seat in self.seats(|game, seat| game.explorer(seat).is_standing() && !game.is_out(seat))
-        {
-            if !self.roll(seat, Test::Tremor, events) {
-                self.hurt(seat, rules().damage.tremor, Cause::Tremor, events);
+        let shaken = self.struck(Cause::Tremor, |_| true);
+        for (seat, toll) in shaken {
+            if !self.is_out(seat) && !self.roll(seat, Test::Tremor, events) {
+                self.hurt(seat, toll, Cause::Tremor, events);
             }
         }
     }
@@ -82,22 +79,17 @@ impl Game {
                 events.push(Event::Flooded { at: tile.pos });
             }
         }
-        self.hurt_in(
-            |tile| tile.flooded,
-            rules().damage.flood,
-            Cause::Flood,
-            events,
-        );
+        self.hurt_in(|tile| tile.flooded, Cause::Flood, events);
     }
 
     fn release_spores(&mut self, events: &mut Vec<Event>) {
         self.spores = true;
         events.push(Event::SporesReleased);
         let full = |tile: &Tile| tile.feature == Feature::Spores;
-        self.hurt_in(full, rules().damage.spores, Cause::Spores, events);
+        self.hurt_in(full, Cause::Spores, events);
     }
 
-    fn cave_in(&mut self, events: &mut Vec<Event>) {
+    pub(crate) fn cave_in(&mut self, events: &mut Vec<Event>) {
         let die = self.rng.random_range(1..=6);
         events.push(Event::Rumbled { die });
         let mut fallen = Vec::new();
@@ -109,7 +101,7 @@ impl Game {
             }
         }
         let under = |tile: &Tile| fallen.contains(&tile.pos);
-        self.hurt_in(under, rules().damage.cave_in, Cause::CaveIn, events);
+        self.hurt_in(under, Cause::CaveIn, events);
     }
 
     /// The lamps are dead: whoever is still in there may be taken, on their feet or not.
@@ -124,20 +116,22 @@ impl Game {
         }
     }
 
-    fn hurt_in(
-        &mut self,
-        strikes: impl Fn(&Tile) -> bool,
-        amount: u8,
-        cause: Cause,
-        events: &mut Vec<Event>,
-    ) {
-        let struck = |game: &Game, seat| {
-            let pos = game.explorer(seat).pos;
-            game.tile(pos).is_some_and(&strikes)
-        };
-        for seat in self.seats(struck) {
-            self.hurt(seat, amount, cause, events);
+    fn hurt_in(&mut self, strikes: impl Fn(&Tile) -> bool, cause: Cause, events: &mut Vec<Event>) {
+        for (seat, toll) in self.struck(cause, strikes) {
+            self.hurt(seat, toll, cause, events);
         }
+    }
+
+    /// Those `cause` hurts in the rooms it strikes, and how much. All of it is counted before
+    /// anybody is hurt: the bodyguard shelters the others to the end.
+    fn struck(&self, cause: Cause, strikes: impl Fn(&Tile) -> bool) -> Vec<(u8, u8)> {
+        let there = self.explorers.iter().filter(|explorer| {
+            explorer.is_standing() && self.tile(explorer.pos).is_some_and(&strikes)
+        });
+        there
+            .map(|explorer| (explorer.seat, self.toll(explorer, explorer.pos, cause)))
+            .filter(|&(_, toll)| toll > 0)
+            .collect()
     }
 
     fn seats(&self, wanted: impl Fn(&Game, u8) -> bool) -> Vec<u8> {
@@ -152,9 +146,6 @@ impl Game {
             let Some(index) = self.prowlers.iter().position(|p| p.id == id) else {
                 continue;
             };
-            if self.prowlers[index].dazed {
-                continue;
-            }
             match self.path_to_prey(self.prowlers[index].pos) {
                 None => {
                     self.prowlers.remove(index);
@@ -187,7 +178,6 @@ impl Game {
         let prowler = Prowler {
             id: self.next_prowler,
             pos,
-            dazed: false,
         };
         self.next_prowler = self.next_prowler.wrapping_add(1);
         self.prowlers.push(prowler.clone());
@@ -197,9 +187,8 @@ impl Game {
 
     /// Whoever shares a room with a prowler loses all their breath, hidden or not.
     pub(crate) fn maul(&mut self, at: Cell, events: &mut Vec<Event>) {
-        for seat in self.seats(|game, seat| game.explorer(seat).pos == at) {
-            let breath = self.explorer(seat).breath;
-            self.hurt(seat, breath, Cause::Prowler, events);
+        if self.prowlers.iter().any(|prowler| prowler.pos == at) {
+            self.hurt_in(|tile| tile.pos == at, Cause::Prowler, events);
         }
     }
 
@@ -225,6 +214,7 @@ impl Game {
             .explorers
             .iter()
             .filter(|e| e.is_standing() && !e.hidden && !self.is_out(e.seat))
+            .filter(|e| e.role.toll(Cause::Prowler) > 0)
             .filter_map(|e| Some((*distance.get(&e.pos)?, e.role, e.pos)))
             .min()?;
         let mut path = vec![prey];

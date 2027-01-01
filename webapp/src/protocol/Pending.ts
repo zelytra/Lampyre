@@ -8,4 +8,8 @@ export type Pending = {
 /**
  * Whether the explorer steps in as soon as the room is placed.
  */
-enter: boolean, offers: Array<TileOffer>, };
+enter: boolean, offers: Array<TileOffer>, 
+/**
+ * Whether the scout has thrown another one back: this one has to do.
+ */
+redrawn: boolean, };

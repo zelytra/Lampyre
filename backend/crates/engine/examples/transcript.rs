@@ -17,10 +17,12 @@ fn main() {
         .and_then(|n| n.parse().ok())
         .unwrap_or(SEED);
     let roles = [
-        Role::Biologist,
-        Role::Rescuer,
+        Role::Bodyguard,
+        Role::Scout,
         Role::Engineer,
         Role::Geologist,
+        Role::Diver,
+        Role::Leader,
     ];
     let seats: Vec<Seat> = roles
         .into_iter()
@@ -66,6 +68,6 @@ fn board(game: &Game) -> GameView {
     view
 }
 
-const SEED: u64 = 1240;
+const SEED: u64 = 1418;
 /// One view in so many is kept: the events alone carry the board from one to the next.
 const VIEW_EVERY: usize = 12;

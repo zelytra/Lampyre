@@ -2,6 +2,6 @@
 
 /**
  * In order of rank: of two explorers as close, a prowler goes for the first one. The aliases read
- * the games saved before the classes took the names of modern trades.
+ * the games saved when there were six classes, with other names.
  */
-export type Role = "guide" | "geologist" | "diver" | "engineer" | "rescuer" | "biologist";
+export type Role = "diver" | "scout" | "geologist" | "engineer" | "climber" | "medic" | "bodyguard" | "leader";

@@ -3,4 +3,4 @@
 /**
  * Why an action is refused. The interface shows the reason next to the greyed-out action.
  */
-export type Block = "gameOver" | "notYourTurn" | "notEnoughActions" | "rubble" | "noRope" | "alreadyRoped" | "stackEmpty" | "noFreeExit" | "fullBreath" | "alreadyHidden" | "alreadyExerted" | "noChargeLeft" | "prowlerTooFar" | "prowlerAlreadyDazed";
+export type Block = "gameOver" | "notYourTurn" | "notEnoughActions" | "rubble" | "noRope" | "alreadyRoped" | "stackEmpty" | "noFreeExit" | "fullBreath" | "alreadyHidden" | "alreadyExerted" | "noChargeLeft" | "noRedrawLeft" | "alreadyOrdered";

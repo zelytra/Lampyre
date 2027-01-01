@@ -8,38 +8,91 @@ use ts_rs::TS;
 
 use crate::grid::{Cell, Dir, opposite};
 use crate::options::Block;
-use crate::rules::{Level, rules, team_sizes};
+use crate::rules::{Level, Rules, rules, team_sizes};
 use crate::tile::{Feature, Room, Tile, build_stack};
 
 /// In order of rank: of two explorers as close, a prowler goes for the first one. The aliases read
-/// the games saved before the classes took the names of modern trades.
+/// the games saved when there were six classes, with other names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Role {
-    #[serde(alias = "lamplighter")]
-    Guide,
-    #[serde(alias = "surveyor")]
-    Geologist,
     #[serde(alias = "dowser")]
     Diver,
+    Scout,
+    #[serde(alias = "surveyor")]
+    Geologist,
     #[serde(alias = "timberer")]
     Engineer,
-    #[serde(alias = "herbalist")]
-    Rescuer,
-    #[serde(alias = "whistler")]
-    Biologist,
+    Climber,
+    #[serde(alias = "herbalist", alias = "rescuer")]
+    Medic,
+    #[serde(alias = "whistler", alias = "biologist")]
+    Bodyguard,
+    #[serde(alias = "lamplighter", alias = "guide")]
+    Leader,
 }
 
 impl Role {
-    pub const ALL: [Role; 6] = [
-        Role::Guide,
-        Role::Geologist,
+    pub const ALL: [Role; 8] = [
         Role::Diver,
+        Role::Scout,
+        Role::Geologist,
         Role::Engineer,
-        Role::Rescuer,
-        Role::Biologist,
+        Role::Climber,
+        Role::Medic,
+        Role::Bodyguard,
+        Role::Leader,
     ];
+
+    /// The breaths they start with, and never go over.
+    fn breath(self) -> u8 {
+        match self {
+            Role::Bodyguard => rules().talents.bodyguard_breath,
+            _ => rules().breath,
+        }
+    }
+
+    /// The breaths `cause` takes from them when nobody shelters them.
+    pub(crate) fn toll(self, cause: Cause) -> u8 {
+        let damage = &rules().damage;
+        match (cause, self) {
+            (Cause::Flood, Role::Diver) | (Cause::Prowler, Role::Scout) => 0,
+            (Cause::CaveIn, Role::Engineer) => rules().talents.engineer_cave_in,
+            (Cause::Tremor, _) => damage.tremor,
+            (Cause::Flood, _) => damage.flood,
+            (Cause::Spores, _) => damage.spores,
+            (Cause::CaveIn, _) => damage.cave_in,
+            (Cause::Rough, _) => damage.rough,
+            (Cause::Exertion, _) => damage.exertion,
+            // All of them.
+            (Cause::Prowler, _) => u8::MAX,
+        }
+    }
+
+    /// The lowest face of the die that passes their checks.
+    pub(crate) fn passes_from(self) -> u8 {
+        match self {
+            Role::Leader => rules().talents.leader_passes,
+            _ => rules().check_passes,
+        }
+    }
+
+    /// What it takes to get into `tile` from next door: the action, its cost, and whether rubble is
+    /// in the way.
+    pub(crate) fn way_into(self, tile: &Tile) -> (Action, u8, bool) {
+        let costs = &rules().costs;
+        let to = tile.pos;
+        let climber = self == Role::Climber;
+        let (action, cost) = if tile.flooded && self != Role::Diver {
+            (Action::Swim { to }, costs.swim)
+        } else if tile.feature == Feature::Squeeze && !climber {
+            (Action::Squeeze { to }, costs.squeeze)
+        } else {
+            (Action::Move { to }, costs.step)
+        };
+        (action, cost, tile.rubble && !climber)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
@@ -117,6 +170,8 @@ pub enum Test {
 #[ts(export)]
 pub enum Status {
     Standing,
+    /// Under water, off the board until their next turn.
+    Diving,
     Down,
     /// Lost in the dark for good.
     Taken,
@@ -157,8 +212,6 @@ pub struct Explorer {
 pub struct Prowler {
     pub id: u8,
     pub pos: Cell,
-    /// Stunned by the biologist: it does not move again this round.
-    pub dazed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -173,6 +226,12 @@ pub struct Turn {
     pub exerted: bool,
     /// Whether they have tried to hide.
     pub hid: bool,
+    /// Who plays one action for the leader, in the middle of the leader's turn.
+    #[serde(default)]
+    pub ordered: Option<u8>,
+    /// Whether the leader has given their order of the turn.
+    #[serde(default)]
+    pub led: bool,
 }
 
 /// A free exit, and the orientations that connect a drawn room to it.
@@ -198,6 +257,9 @@ pub struct Pending {
     /// Whether the explorer steps in as soon as the room is placed.
     pub enter: bool,
     pub offers: Vec<TileOffer>,
+    /// Whether the scout has thrown another one back: this one has to do.
+    #[serde(default)]
+    pub redrawn: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -235,14 +297,32 @@ pub enum Action {
         at: Cell,
         rotation: u8,
     },
-    /// The engineer opens a wall with a charge.
+    /// The scout throws the room in hand back and takes the next one.
+    Redraw,
+    /// The engineer opens a wall with a charge, which brings faults down.
     Blast {
         side: Dir,
     },
-    /// The biologist stuns a prowler until the end of the round.
-    Stun {
+    /// The diver goes under, off the board until their next turn.
+    Dive,
+    /// The diver comes back up, which is all they do that turn.
+    Surface {
+        at: Cell,
+    },
+    /// The medic crosses two rooms.
+    Sprint {
+        to: Cell,
+    },
+    /// The bodyguard drives a prowler next door out of the pit.
+    Repel {
         prowler: u8,
     },
+    /// The leader lets somebody else play one action.
+    Order {
+        seat: u8,
+    },
+    /// Whoever the leader has called leaves it at that.
+    Decline,
     EndTurn,
 }
 
@@ -309,12 +389,30 @@ pub enum Event {
     Exerted {
         seat: u8,
     },
+    Ordered {
+        seat: u8,
+    },
+    /// The turn goes back to the leader.
+    OrderOver {
+        seat: u8,
+    },
+    Dived {
+        seat: u8,
+    },
+    Surfaced {
+        seat: u8,
+        at: Cell,
+    },
     Hidden {
         seat: u8,
     },
     TileDrawn,
     /// It would have closed the pit for good.
     TileDiscarded {
+        room: Room,
+    },
+    /// The scout would rather have another one.
+    TileRefused {
         room: Room,
     },
     TilePlaced {
@@ -359,8 +457,9 @@ pub enum Event {
     ProwlerLeft {
         id: u8,
     },
-    ProwlerDazed {
+    ProwlerRepelled {
         id: u8,
+        at: Cell,
     },
     Ended {
         outcome: Outcome,
@@ -397,6 +496,9 @@ pub struct Game {
     /// Spores hang in the air until the next card.
     pub(crate) spores: bool,
     pub(crate) charges: u8,
+    /// The rooms the scout may still throw back.
+    #[serde(default)]
+    pub(crate) redraws: u8,
     pub(crate) outcome: Option<Outcome>,
 }
 
@@ -409,7 +511,6 @@ impl Game {
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
         let mut stack = build_stack(&rules().rooms, &mut rng);
         let pile = build_pile(rules().level(difficulty), seats.len(), &mut rng);
-        let breath = rules().breath;
         let explorers: Vec<Explorer> = seats
             .iter()
             .zip(0..)
@@ -420,8 +521,8 @@ impl Game {
                 role: seat.role,
                 pos: Cell::ORIGIN,
                 side: None,
-                breath,
-                max_breath: breath,
+                breath: seat.role.breath(),
+                max_breath: seat.role.breath(),
                 status: Status::Standing,
                 hidden: false,
                 hiding: 0,
@@ -429,11 +530,10 @@ impl Game {
             .collect();
         let has = |role| explorers.iter().any(|explorer| explorer.role == role);
         let kept = has(Role::Geologist).then(|| stack.remove(0));
-        let charges = if has(Role::Engineer) {
-            rules().talents.engineer_charges
-        } else {
-            0
-        };
+        let talents = &rules().talents;
+        let uses = |role, times| if has(role) { times } else { 0 };
+        let charges = uses(Role::Engineer, talents.engineer_charges);
+        let redraws = uses(Role::Scout, talents.scout_redraws);
         Ok(Self {
             rng,
             tiles: vec![Tile::lift()],
@@ -448,6 +548,7 @@ impl Game {
             card: None,
             spores: false,
             charges,
+            redraws,
             outcome: None,
         })
     }
@@ -476,30 +577,42 @@ impl Game {
 
     /// Plays `action` for the explorer whose turn it is.
     pub fn apply(&mut self, player: u8, action: Action) -> Result<Vec<Event>, RuleError> {
-        self.turn.actions -= self.check(player, action)?;
+        let cost = self.check(player, action)?;
+        // The leader has paid for the action they ask of somebody else.
+        let ordered = self.turn.ordered;
+        if ordered.is_none() {
+            self.turn.actions -= cost;
+        }
         let mut events = Vec::new();
         self.perform(action, &mut events);
+        if let Some(seat) = ordered
+            && self.pending.is_none()
+        {
+            self.turn.ordered = None;
+            events.push(Event::OrderOver { seat });
+        }
         self.settle(&mut events);
         // Whoever falls in the middle of their turn loses the rest of it.
-        if self.outcome.is_none() && !self.current().is_standing() {
+        if self.outcome.is_none() && !self.current().is_awake() {
             self.finish_turn(&mut events);
         }
         Ok(events)
     }
 
     fn perform(&mut self, action: Action, events: &mut Vec<Event>) {
-        let seat = self.turn.seat;
-        let here = self.current().pos;
+        let Explorer {
+            seat,
+            role,
+            pos: here,
+            ..
+        } = *self.current();
         match action {
             Action::Move { to } | Action::Swim { to } | Action::Squeeze { to } => {
                 self.enter(seat, to, events);
             }
-            Action::Run { to } => {
-                let path = self
-                    .runs()
-                    .into_iter()
-                    .find(|path| path.last() == Some(&to));
-                for to in path.unwrap_or_default() {
+            Action::Run { .. } | Action::Sprint { .. } => {
+                let run = self.runs().into_iter().find(|run| run.action == action);
+                for to in run.map(|run| run.path).unwrap_or_default() {
                     if self.current().is_standing() {
                         self.enter(seat, to, events);
                     }
@@ -513,13 +626,8 @@ impl Game {
                 rotation,
             } => self.place_room(offer, at, rotation, events),
             Action::Heal { seat } => {
-                let gain = if self.current().role == Role::Rescuer {
-                    rules().talents.rescuer_heal
-                } else {
-                    rules().heal
-                };
                 let explorer = self.explorer_mut(seat);
-                explorer.breath = (explorer.breath + gain).min(explorer.max_breath);
+                explorer.breath = (explorer.breath + rules().heal).min(explorer.max_breath);
                 explorer.status = Status::Standing;
                 let breath = explorer.breath;
                 events.push(Event::BreathGained { seat, breath });
@@ -529,7 +637,7 @@ impl Game {
                 events.push(Event::Cleared { at });
             }
             Action::Rope => {
-                if self.roll(seat, Test::Rope, events) {
+                if role == Role::Climber || self.roll(seat, Test::Rope, events) {
                     self.tile_mut(here).roped = true;
                     events.push(Event::Roped { at: here });
                 }
@@ -557,13 +665,45 @@ impl Game {
                     tile.blast(opposite(side));
                 }
                 events.push(Event::Blasted { at: here, side });
+                self.cave_in(events);
             }
-            Action::Stun { prowler } => {
-                if let Some(target) = self.prowlers.iter_mut().find(|p| p.id == prowler) {
-                    target.dazed = true;
-                    events.push(Event::ProwlerDazed { id: prowler });
+            Action::Redraw => {
+                let Some(Pending { enter, offers, .. }) = self.pending.take() else {
+                    return;
+                };
+                self.redraws -= 1;
+                let refused = offers.into_iter().map(|TileOffer { room, .. }| room);
+                events.extend(refused.map(|room| Event::TileRefused { room }));
+                self.draw_rooms(enter, events);
+                if let Some(pending) = &mut self.pending {
+                    pending.redrawn = true;
                 }
             }
+            Action::Dive => {
+                self.explorer_mut(seat).status = Status::Diving;
+                events.push(Event::Dived { seat });
+                self.finish_turn(events);
+            }
+            Action::Surface { at } => {
+                let diver = self.explorer_mut(seat);
+                (diver.pos, diver.side, diver.status) = (at, None, Status::Standing);
+                events.push(Event::Surfaced { seat, at });
+                self.maul(at, events);
+                self.finish_turn(events);
+            }
+            Action::Repel { prowler } => {
+                if let Some(index) = self.prowlers.iter().position(|p| p.id == prowler) {
+                    let Prowler { id, pos } = self.prowlers.remove(index);
+                    events.push(Event::ProwlerRepelled { id, at: pos });
+                }
+            }
+            Action::Order { seat } => {
+                self.turn.led = true;
+                self.turn.ordered = Some(seat);
+                events.push(Event::Ordered { seat });
+            }
+            // `apply` gives the turn back to the leader.
+            Action::Decline => {}
             Action::EndTurn => self.finish_turn(events),
         }
     }
@@ -574,18 +714,14 @@ impl Game {
         explorer.side = to.side_towards(explorer.pos);
         explorer.pos = to;
         events.push(Event::Moved { seat, to });
-        if self.prowlers.iter().any(|prowler| prowler.pos == to) {
-            self.maul(to, events);
-        }
+        self.maul(to, events);
         match self.tile(to).map(|tile| tile.feature) {
             Some(Feature::Rough)
                 if self.explorer(seat).is_standing() && !self.roll(seat, Test::Rough, events) =>
             {
-                self.hurt(seat, rules().damage.rough, Cause::Rough, events);
+                self.strike(seat, Cause::Rough, events);
             }
-            Some(Feature::Spores) if self.spores => {
-                self.hurt(seat, rules().damage.spores, Cause::Spores, events);
-            }
+            Some(Feature::Spores) if self.spores => self.strike(seat, Cause::Spores, events),
             _ => {}
         }
     }
@@ -593,7 +729,7 @@ impl Game {
     /// Rolls the die for `seat`.
     pub(crate) fn roll(&mut self, seat: u8, test: Test, events: &mut Vec<Event>) -> bool {
         let die = self.rng.random_range(1..=6);
-        let passed = die >= self.passes_from(self.explorer(seat).pos);
+        let passed = die >= self.explorer(seat).role.passes_from();
         events.push(Event::Rolled {
             seat,
             test,
@@ -603,28 +739,15 @@ impl Game {
         passed
     }
 
-    /// The lowest face that passes a check in the room at `pos`.
-    pub(crate) fn passes_from(&self, pos: Cell) -> u8 {
-        let lit = self
-            .explorers
-            .iter()
-            .any(|e| e.role == Role::Guide && e.is_standing() && e.pos == pos);
-        if lit {
-            rules().talents.guide_passes
-        } else {
-            rules().check_passes
-        }
-    }
-
     /// Hands over to the next explorer of the round, or lets the pit answer.
     pub(crate) fn finish_turn(&mut self, events: &mut Vec<Event>) {
         let seat = self.turn.seat;
         if self.turn.exerted
-            && self.current().is_standing()
+            && self.current().is_awake()
             && !self.is_out(seat)
             && !self.roll(seat, Test::Exertion, events)
         {
-            self.hurt(seat, rules().damage.exertion, Cause::Exertion, events);
+            self.strike(seat, Cause::Exertion, events);
         }
         if !self.turn.hid {
             self.explorer_mut(seat).hiding = 0;
@@ -636,18 +759,18 @@ impl Game {
         let Turn { round, first, .. } = self.turn;
         let count = self.explorers.len() as u8;
         let played = (seat + count - first) % count + 1;
-        match self.next_standing(first, played) {
+        match self.next_awake(first, played) {
             Some(seat) => self.start_turn(Turn::of(round, first, seat), events),
             None => self.finish_round(events),
         }
     }
 
-    /// The first explorer on their feet, going around the table from `first` after `played` seats.
-    pub(crate) fn next_standing(&self, first: u8, played: u8) -> Option<u8> {
+    /// The first explorer who can play, going around the table from `first` after `played` seats.
+    pub(crate) fn next_awake(&self, first: u8, played: u8) -> Option<u8> {
         let count = self.explorers.len() as u8;
         (played..count)
             .map(|step| (first + step) % count)
-            .find(|&seat| self.explorer(seat).is_standing())
+            .find(|&seat| self.explorer(seat).is_awake())
     }
 
     pub(crate) fn start_turn(&mut self, turn: Turn, events: &mut Vec<Event>) {
@@ -655,9 +778,9 @@ impl Game {
         self.turn = turn;
     }
 
-    /// Ends the game once nobody is on their feet in the pit: the others are out, or lost.
+    /// Ends the game once nobody can play in the pit: the others are out, or lost.
     pub(crate) fn settle(&mut self, events: &mut Vec<Event>) {
-        let playing = |e: &Explorer| e.is_standing() && !self.is_out(e.seat);
+        let playing = |e: &Explorer| e.is_awake() && !self.is_out(e.seat);
         if self.outcome.is_some() || self.pending.is_some() || self.explorers.iter().any(playing) {
             return;
         }
@@ -726,7 +849,11 @@ impl Game {
                 if let Some(offer) = left.first() {
                     self.keep(offer.room, events);
                 }
-                self.pending = Some(Pending { enter, offers });
+                self.pending = Some(Pending {
+                    enter,
+                    offers,
+                    redrawn: false,
+                });
                 return;
             }
             self.kept = kept.or(self.kept);
@@ -788,43 +915,52 @@ impl Game {
             }
         }
         if pending.enter {
-            self.enter(self.turn.seat, at, events);
+            self.enter(self.current().seat, at, events);
         }
     }
 
-    /// The runs worth their cost: the steps to each room further than walking would take the
-    /// explorer. A run keeps away from what hurts when there is another way, and from prowlers
-    /// whatever happens.
-    pub(crate) fn runs(&self) -> Vec<Vec<Cell>> {
+    /// The runs worth their cost, the medic's sprint included: the steps to each room further than
+    /// walking would take the explorer. They keep away from what hurts when there is another way,
+    /// and from prowlers whatever happens.
+    pub(crate) fn runs(&self) -> Vec<Run> {
         let me = self.current();
+        let Rules { costs, talents, .. } = rules();
+        let sprints = me.role == Role::Medic;
+        let run: Pace = (rules().run_steps, costs.run, |to| Action::Run { to });
+        let sprint: Pace = (talents.medic_sprint_steps, costs.sprint, |to| {
+            Action::Sprint { to }
+        });
         let hurts = |tile: &Tile| match tile.feature {
             Feature::Rough => true,
-            Feature::Spores => self.spores && me.role != Role::Rescuer,
+            Feature::Spores => self.spores && self.toll(me, tile.pos, Cause::Spores) > 0,
             _ => false,
         };
-        let mut runs = self.runs_through(&|tile| !hurts(tile));
-        for path in self.runs_through(&|_| true) {
-            if runs.iter().all(|known| known.last() != path.last()) {
-                runs.push(path);
+        let mut runs: Vec<Run> = Vec::new();
+        for pace in [Some(run), sprints.then_some(sprint)].into_iter().flatten() {
+            let safe = self.runs_through(pace, &|tile| !hurts(tile));
+            for run in safe.into_iter().chain(self.runs_through(pace, &|_| true)) {
+                if runs.iter().all(|known| known.action != run.action) {
+                    runs.push(run);
+                }
             }
         }
         runs
     }
 
-    fn runs_through(&self, accepts: &dyn Fn(&Tile) -> bool) -> Vec<Vec<Cell>> {
-        let costs = &rules().costs;
-        let Explorer { pos, side, .. } = *self.current();
+    fn runs_through(&self, pace: Pace, accepts: &dyn Fn(&Tile) -> bool) -> Vec<Run> {
+        let (steps, cost, towards) = pace;
+        let Explorer {
+            pos, side, role, ..
+        } = *self.current();
         let mut seen = vec![pos];
         let mut paths: Vec<(Vec<Cell>, Option<Dir>)> = vec![(Vec::new(), side)];
         let mut runs = Vec::new();
-        for steps in 1..=rules().run_steps {
+        for step in 1..=steps {
             let mut longer = Vec::new();
             for (path, side) in &paths {
                 let from = *path.last().unwrap_or(&pos);
                 for tile in self.ways_from(from, *side) {
-                    let walkable = !tile.rubble
-                        && !tile.flooded
-                        && tile.feature != Feature::Squeeze
+                    let walkable = matches!(role.way_into(tile), (Action::Move { .. }, _, false))
                         && self.prowlers.iter().all(|prowler| prowler.pos != tile.pos);
                     if walkable && accepts(tile) && !seen.contains(&tile.pos) {
                         seen.push(tile.pos);
@@ -833,8 +969,13 @@ impl Game {
                     }
                 }
             }
-            if steps * costs.step > costs.run {
-                runs.extend(longer.iter().map(|(path, _)| path.clone()));
+            if step * rules().costs.step > cost {
+                let worth_it = longer.iter().filter_map(|(path, _)| {
+                    let action = towards(*path.last()?);
+                    let path = path.clone();
+                    Some(Run { action, cost, path })
+                });
+                runs.extend(worth_it);
             }
             paths = longer;
         }
@@ -854,13 +995,34 @@ impl Game {
         ways
     }
 
+    /// The breaths `cause` would take from `explorer` in the room at `at`. The bodyguard shelters
+    /// the others from all the pit does, prowlers aside.
+    pub(crate) fn toll(&self, explorer: &Explorer, at: Cell, cause: Cause) -> u8 {
+        let sheltered = matches!(
+            cause,
+            Cause::Tremor | Cause::Flood | Cause::Spores | Cause::CaveIn
+        ) && self.explorers.iter().any(|other| {
+            other.role == Role::Bodyguard
+                && other.seat != explorer.seat
+                && other.is_standing()
+                && other.pos == at
+        });
+        if sheltered {
+            0
+        } else {
+            explorer.role.toll(cause)
+        }
+    }
+
+    /// Takes from `seat` what `cause` costs them where they are.
+    pub(crate) fn strike(&mut self, seat: u8, cause: Cause, events: &mut Vec<Event>) {
+        let explorer = self.explorer(seat);
+        let toll = self.toll(explorer, explorer.pos, cause);
+        self.hurt(seat, toll, cause, events);
+    }
+
     pub(crate) fn hurt(&mut self, seat: u8, amount: u8, cause: Cause, events: &mut Vec<Event>) {
-        let role = self.explorer(seat).role;
-        let spared = matches!(
-            (cause, role),
-            (Cause::Flood, Role::Diver) | (Cause::Spores, Role::Rescuer)
-        );
-        if spared || self.is_out(seat) || !self.explorer(seat).is_standing() {
+        if amount == 0 || self.is_out(seat) || !self.explorer(seat).is_awake() {
             return;
         }
         let explorer = self.explorer_mut(seat);
@@ -897,8 +1059,31 @@ impl Game {
         self.pending.is_some()
     }
 
+    /// Whose turn it is, or whoever the leader has called in the middle of theirs.
     pub(crate) fn current(&self) -> &Explorer {
-        self.explorer(self.turn.seat)
+        self.explorer(self.turn.ordered.unwrap_or(self.turn.seat))
+    }
+
+    /// The actions [`current`](Self::current) has left: an order is worth one.
+    pub(crate) fn actions_left(&self) -> u8 {
+        self.turn.ordered.map_or(self.turn.actions, |_| 1)
+    }
+
+    /// What ends the part of [`current`](Self::current), without playing anything.
+    pub(crate) fn rest(&self) -> Action {
+        self.turn
+            .ordered
+            .map_or(Action::EndTurn, |_| Action::Decline)
+    }
+
+    /// The next step towards handing over, for somebody who is not there to play: what has to be
+    /// done first when something has.
+    pub fn pass(&self) -> Option<Action> {
+        let busy = self.awaits_room() || self.current().status == Status::Diving;
+        if busy || self.outcome.is_some() {
+            return self.advice().map(|advice| advice.action);
+        }
+        Some(self.rest())
     }
 
     pub(crate) fn explorer(&self, seat: u8) -> &Explorer {
@@ -935,9 +1120,25 @@ impl Game {
     }
 }
 
+/// A way to cross several rooms in one go.
+pub(crate) struct Run {
+    pub action: Action,
+    pub cost: u8,
+    pub path: Vec<Cell>,
+}
+
+/// How many rooms at most, for how many actions, and the action it makes.
+type Pace = (u8, u8, fn(Cell) -> Action);
+
 impl Explorer {
+    /// On their feet, and on the board: where things can happen to them.
     pub(crate) fn is_standing(&self) -> bool {
         self.status == Status::Standing
+    }
+
+    /// Able to play, under water or not.
+    pub(crate) fn is_awake(&self) -> bool {
+        matches!(self.status, Status::Standing | Status::Diving)
     }
 }
 
@@ -950,6 +1151,8 @@ impl Turn {
             actions: rules().actions_per_turn,
             exerted: false,
             hid: false,
+            ordered: None,
+            led: false,
         }
     }
 }

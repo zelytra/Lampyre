@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::advice::Advice;
-use crate::game::{Card, Echo, Explorer, Game, Outcome, Pending, Prowler, Role, Turn};
+use crate::game::{Card, Cause, Echo, Explorer, Game, Outcome, Pending, Prowler, Turn};
 use crate::grid::Cell;
 use crate::options::ActionOption;
 use crate::rules::rules;
@@ -45,6 +45,8 @@ pub struct GameView {
     /// Spores hang in the air until the next card.
     pub spores: bool,
     pub charges: u8,
+    /// The rooms the scout may still throw back.
+    pub redraws: u8,
     /// The unexplored places the explorer whose turn it is can get to.
     pub exits: Vec<Cell>,
     pub outcome: Option<Outcome>,
@@ -69,6 +71,7 @@ impl Game {
             cards_left: self.pile.len() as u8,
             spores: self.spores,
             charges: self.charges,
+            redraws: self.redraws,
             exits: self.ways_out(),
             outcome: self.outcome.clone(),
             options: self.options(),
@@ -78,6 +81,9 @@ impl Game {
     }
 
     fn ways_out(&self) -> Vec<Cell> {
+        if !self.current().is_standing() {
+            return Vec::new();
+        }
         let here = self.current().pos;
         let exits = self.free_exits().into_iter();
         exits.map(|dir| here.neighbour(dir)).collect()
@@ -90,13 +96,14 @@ impl Game {
         }
         let standing = || self.explorers.iter().filter(|e| e.is_standing());
         let mut threats: Vec<Threat> = Vec::new();
-        for prowler in self.prowlers.iter().filter(|prowler| !prowler.dazed) {
+        for prowler in &self.prowlers {
             let Some(path) = self.path_to_prey(prowler.pos) else {
                 continue;
             };
             let at = path.first().copied().unwrap_or(prowler.pos);
             if threats.iter().all(|threat| threat.at != at) {
-                let under = standing().filter(|e| e.pos == at);
+                let under =
+                    standing().filter(|e| e.pos == at && self.toll(e, at, Cause::Prowler) > 0);
                 threats.push(Threat {
                     at,
                     echo: Echo::Prowl,
@@ -105,11 +112,9 @@ impl Game {
                 });
             }
         }
-        for Explorer {
-            seat, pos, role, ..
-        } in standing()
-        {
-            let Some(echo) = self.tile(*pos).and_then(|tile| self.danger_in(tile, *role)) else {
+        for explorer in standing() {
+            let Explorer { seat, pos, .. } = explorer;
+            let Some(echo) = self.tile(*pos).and_then(|t| self.danger_in(t, explorer)) else {
                 continue;
             };
             let known = threats
@@ -128,15 +133,17 @@ impl Game {
         threats
     }
 
-    /// The card that would hurt somebody of this role in `tile`, besides the tremor, which finds
-    /// everybody.
-    fn danger_in(&self, tile: &Tile, role: Role) -> Option<Echo> {
-        match tile.feature {
-            Feature::Basin if role != Role::Diver => Some(Echo::Flood),
-            Feature::Spores if role != Role::Rescuer => Some(Echo::Spores),
-            Feature::Fault if !tile.rubble => Some(Echo::CaveIn),
-            Feature::Den if self.prowlers.len() < rules().prowlers.max => Some(Echo::Prowl),
-            _ => None,
-        }
+    /// The card that would hurt `explorer` in `tile`, besides the tremor, which finds everybody.
+    fn danger_in(&self, tile: &Tile, explorer: &Explorer) -> Option<Echo> {
+        let (echo, cause) = match tile.feature {
+            Feature::Basin => (Echo::Flood, Cause::Flood),
+            Feature::Spores => (Echo::Spores, Cause::Spores),
+            Feature::Fault if !tile.rubble => (Echo::CaveIn, Cause::CaveIn),
+            Feature::Den if self.prowlers.len() < rules().prowlers.max => {
+                (Echo::Prowl, Cause::Prowler)
+            }
+            _ => return None,
+        };
+        (self.toll(explorer, tile.pos, cause) > 0).then_some(echo)
     }
 }

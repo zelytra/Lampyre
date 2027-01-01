@@ -69,11 +69,7 @@ fn corridor(game: &mut Game, length: i32) -> Cell {
 fn add_prowler(game: &mut Game, pos: Cell) -> u8 {
     let id = game.next_prowler;
     game.next_prowler += 1;
-    game.prowlers.push(Prowler {
-        id,
-        pos,
-        dazed: false,
-    });
+    game.prowlers.push(Prowler { id, pos });
     id
 }
 
@@ -156,11 +152,11 @@ fn a_player_plays_each_of_their_explorers_in_turn() {
 }
 
 #[test]
-fn everybody_starts_in_the_lift_with_three_breaths() {
-    let game = game(&[]);
-    for explorer in &game.explorers {
-        assert_eq!((explorer.pos, explorer.breath), (LIFT, 3));
-    }
+fn everybody_starts_in_the_lift_with_three_breaths_and_the_bodyguard_with_five() {
+    let game = game(&[Role::Medic, Role::Bodyguard]);
+    assert!(game.explorers.iter().all(|explorer| explorer.pos == LIFT));
+    assert_eq!(breath(&game), [3, 5, 3, 3]);
+    assert_eq!(game.explorers[1].max_breath, 5);
 }
 
 #[test]
@@ -174,7 +170,7 @@ fn the_same_seed_gives_the_same_game() {
 
 #[test]
 fn a_saved_game_goes_on_as_the_original_would_have() {
-    let mut original = game(&[Role::Geologist, Role::Biologist]);
+    let mut original = game(&[Role::Geologist, Role::Medic]);
     let follow = |game: &mut Game| Some(act(game, game.advice()?.action));
     // Stop with a room in hand: the moment a game holds the most.
     while !original.awaits_room() || original.tiles.len() < 12 {
@@ -269,7 +265,7 @@ fn an_action_that_is_not_listed_is_impossible() {
 
 #[test]
 fn every_action_costs_what_the_rules_say() {
-    let mut game = game(&[Role::Diver, Role::Guide]);
+    let mut game = game(&[Role::Diver, Role::Leader]);
     game.turn.seat = 1;
     game.explorers[1].breath = 1;
     add(&mut game, EAST, Feature::Basin);
@@ -299,7 +295,7 @@ fn every_action_costs_what_the_rules_say() {
 #[test]
 fn exerting_gives_one_more_action_once_and_a_check_at_the_end() {
     for (die, left) in [(3, 2), (4, 3)] {
-        let mut game = game(&[Role::Diver, Role::Biologist, Role::Rescuer, Role::Engineer]);
+        let mut game = game(&[Role::Diver, Role::Medic, Role::Climber, Role::Engineer]);
         act(&mut game, Action::Exert);
         assert_eq!(game.turn.actions, 3);
         assert_eq!(blocked(&game, Action::Exert), Some(Block::AlreadyExerted));
@@ -350,11 +346,34 @@ fn healing_an_explorer_on_the_ground_puts_them_back_on_their_feet() {
 }
 
 #[test]
-fn the_rescuer_gives_two_breaths_back_but_never_over_the_maximum() {
-    let mut game = game(&[Role::Rescuer]);
-    game.explorers[1].breath = 2;
+fn the_medic_heals_the_others_for_one_action_and_themself_for_two() {
+    let mut game = game(&[Role::Medic]);
+    game.explorers[0].breath = 1;
+    game.explorers[1].breath = 1;
+    assert_eq!(cost(&game, Action::Heal { seat: 0 }), 2);
+    assert_eq!(cost(&game, Action::Heal { seat: 1 }), 1);
     act(&mut game, Action::Heal { seat: 1 });
-    assert_eq!(breath(&game), [3; 4]);
+    act(&mut game, Action::Heal { seat: 1 });
+    assert_eq!(breath(&game), [1, 3, 3, 3], "one breath at a time");
+}
+
+#[test]
+fn the_medic_sprints_through_two_rooms_for_one_action() {
+    let sprint = |x| Action::Sprint {
+        to: Cell::new(x, 0),
+    };
+    let mut game = game(&[Role::Medic]);
+    corridor(&mut game, 4);
+    assert_eq!(listed(&game, sprint(1)), None, "walking does it");
+    assert_eq!(listed(&game, sprint(3)), None, "too far");
+    assert_eq!(cost(&game, sprint(2)), 1);
+    let events = act(&mut game, sprint(2));
+    let steps = [EAST, FAR_EAST].map(|to| Event::Moved { seat: 0, to });
+    assert_eq!(events, steps);
+    assert_eq!(game.turn.actions, 1);
+    let mut game = self::game(&[Role::Diver]);
+    corridor(&mut game, 2);
+    assert_eq!(listed(&game, sprint(2)), None, "nobody else does");
 }
 
 #[test]
@@ -515,7 +534,7 @@ fn the_geologist_keeps_a_room_face_up_and_chooses_between_two() {
     place(&mut game, at);
     assert_eq!(game.view().kept, Some(kept));
     assert_eq!(
-        self::game(&[Role::Diver, Role::Biologist, Role::Engineer, Role::Rescuer]).kept,
+        self::game(&[Role::Diver, Role::Medic, Role::Engineer, Role::Climber]).kept,
         None
     );
 }
@@ -564,6 +583,45 @@ fn the_way_out_is_one_of_the_last_six_rooms() {
 // ---- Moving
 
 #[test]
+fn the_scout_may_throw_a_room_back_and_has_to_take_the_next_one() {
+    let mut game = game(&[Role::Scout, Role::Medic, Role::Engineer, Role::Climber]);
+    assert_eq!(game.view().redraws, 3);
+    for left in (0..3).rev() {
+        game.turn.actions = 2;
+        let (first, second) = (game.stack[0], game.stack[1]);
+        act(&mut game, Action::Reveal);
+        assert_eq!(cost(&game, Action::Redraw), 0);
+        let events = act(&mut game, Action::Redraw);
+        assert_eq!(events[0], Event::TileRefused { room: first });
+        assert_eq!(game.pending.as_ref().unwrap().offers[0].room, second);
+        assert_eq!(listed(&game, Action::Redraw), None, "once for each draw");
+        assert_eq!((game.view().redraws, game.turn.actions), (left, 1));
+        let at = spots(&game)[0];
+        place(&mut game, at);
+    }
+    game.turn.actions = 2;
+    act(&mut game, Action::Reveal);
+    assert_eq!(blocked(&game, Action::Redraw), Some(Block::NoRedrawLeft));
+    let mut game = self::game(&[Role::Medic, Role::Scout]);
+    act(&mut game, Action::Reveal);
+    assert_eq!(
+        listed(&game, Action::Redraw),
+        None,
+        "the talent is the scout's alone"
+    );
+}
+
+#[test]
+fn the_scout_cannot_throw_the_way_out_back() {
+    let mut game = game(&[Role::Scout]);
+    let out = |room: &Room| room.feature == Feature::Skylight;
+    let at = game.stack.iter().position(out).unwrap();
+    game.stack.swap(0, at);
+    act(&mut game, Action::Reveal);
+    assert_eq!(listed(&game, Action::Redraw), None);
+}
+
+#[test]
 fn running_crosses_three_rooms_for_two_actions() {
     let mut game = game(&[Role::Diver]);
     let end = corridor(&mut game, 4);
@@ -593,7 +651,7 @@ fn nobody_runs_through_water_a_squeeze_rubble_or_a_prowler() {
         },
     ];
     for block in obstacles {
-        let mut game = game(&[Role::Diver]);
+        let mut game = game(&[Role::Engineer]);
         corridor(&mut game, 3);
         assert!(listed(&game, run).is_some());
         block(&mut game);
@@ -603,17 +661,158 @@ fn nobody_runs_through_water_a_squeeze_rubble_or_a_prowler() {
 
 #[test]
 fn only_swimming_enters_a_flooded_room_and_anybody_walks_out() {
-    for (role, strokes) in [(Role::Engineer, 2), (Role::Diver, 1)] {
-        let mut game = game(&[role]);
-        add(&mut game, EAST, Feature::Basin);
-        assert_eq!(cost(&game, Action::Move { to: EAST }), 1, "dry");
-        game.tile_mut(EAST).flooded = true;
-        assert_eq!(listed(&game, Action::Move { to: EAST }), None);
-        assert_eq!(cost(&game, Action::Swim { to: EAST }), strokes);
-        act(&mut game, Action::Swim { to: EAST });
-        assert_eq!(game.current().pos, EAST);
-        assert_eq!(cost(&game, Action::Move { to: LIFT }), 1);
+    let mut game = game(&[Role::Engineer]);
+    add(&mut game, EAST, Feature::Basin);
+    assert_eq!(cost(&game, Action::Move { to: EAST }), 1, "dry");
+    game.tile_mut(EAST).flooded = true;
+    assert_eq!(listed(&game, Action::Move { to: EAST }), None);
+    assert_eq!(cost(&game, Action::Swim { to: EAST }), 2);
+    act(&mut game, Action::Swim { to: EAST });
+    assert_eq!(game.current().pos, EAST);
+    assert_eq!(cost(&game, Action::Move { to: LIFT }), 1);
+}
+
+/// What stands in the way of everybody is an ordinary step for the one whose trade it is, in a run
+/// too.
+#[test]
+fn the_diver_walks_through_water_and_the_climber_through_squeezes_and_rubble() {
+    let run = Action::Run {
+        to: Cell::new(3, 0),
+    };
+    type Obstacle = (Role, fn(&mut Tile));
+    let obstacles: [Obstacle; 3] = [
+        (Role::Diver, |tile| tile.flooded = true),
+        (Role::Climber, |tile| tile.feature = Feature::Squeeze),
+        (Role::Climber, |tile| tile.rubble = true),
+    ];
+    for (trade, obstacle) in obstacles {
+        for role in [Role::Diver, Role::Climber, Role::Medic] {
+            let mut game = game(&[role]);
+            corridor(&mut game, 3);
+            obstacle(game.tile_mut(EAST));
+            let at_ease = (role == trade).then_some((1, None));
+            let walk = listed(&game, Action::Move { to: EAST });
+            assert_eq!(
+                walk.filter(|(_, block)| block.is_none()),
+                at_ease,
+                "{role:?}"
+            );
+            assert_eq!(listed(&game, run).is_some(), role == trade, "{role:?}");
+        }
     }
+}
+
+// ---- The diver under water
+
+/// A diver who has just gone under at `EAST`, with another basin at the far end of the corridor.
+fn under_water() -> (Game, Cell) {
+    let mut game = game(&[Role::Diver, Role::Medic, Role::Engineer, Role::Climber]);
+    let far = corridor(&mut game, 5);
+    for at in [EAST, far] {
+        game.tile_mut(at).feature = Feature::Basin;
+    }
+    assert_eq!(listed(&game, Action::Dive), None, "not from the lift");
+    game.explorers[0].pos = EAST;
+    assert_eq!(cost(&game, Action::Dive), 2);
+    let events = act(&mut game, Action::Dive);
+    assert_eq!(events[0], Event::Dived { seat: 0 });
+    assert_eq!(
+        (game.explorers[0].status, game.turn.seat),
+        (Status::Diving, 1)
+    );
+    (game, far)
+}
+
+#[test]
+fn the_diver_goes_under_and_comes_back_up_in_any_basin_as_their_whole_turn() {
+    let (mut game, far) = under_water();
+    end_round_on(&mut game, Echo::CaveIn, false);
+    while game.turn.seat != 0 {
+        act(&mut game, Action::EndTurn);
+    }
+    let surface = |at| (Action::Surface { at }, (2, None));
+    let mut options = game.options().into_iter();
+    assert_eq!(
+        options
+            .by_ref()
+            .map(|o| (o.action, (o.cost, o.blocked)))
+            .collect::<Vec<_>>(),
+        [surface(EAST), surface(far)],
+        "nothing else to do"
+    );
+    act(&mut game, Action::Surface { at: far });
+    let diver = &game.explorers[0];
+    assert_eq!((diver.pos, diver.status), (far, Status::Standing));
+    assert_ne!(game.turn.seat, 0, "it was the only action of the turn");
+}
+
+#[test]
+fn nothing_reaches_the_diver_under_water() {
+    let (mut game, _) = under_water();
+    game.explorers[1].pos = EAST;
+    assert_eq!(listed(&game, Action::Heal { seat: 0 }), None);
+    add_prowler(&mut game, EAST);
+    game.explorers[1].pos = LIFT;
+    load_die(&mut game, &[4, 4, 4]);
+    let events = end_round_on(&mut game, Echo::Tremor, false);
+    let hunted = |e: &&Event| matches!(e, Event::ProwlerMoved { to: LIFT, .. });
+    assert!(events.iter().any(|e| hunted(&e)), "it goes for the others");
+    assert_eq!(game.explorers[0].breath, 3);
+}
+
+#[test]
+fn the_dark_finds_the_diver_under_water() {
+    let (mut game, _) = under_water();
+    game.pile.clear();
+    load_die(&mut game, &[1, 6, 6, 6]);
+    let events = end_round(&mut game);
+    assert!(events.contains(&Event::Taken { seat: 0 }));
+}
+
+#[test]
+fn a_dive_does_not_dodge_the_check_of_an_exertion() {
+    let mut game = game(&[Role::Diver]);
+    add(&mut game, EAST, Feature::Basin);
+    game.explorers[0].pos = EAST;
+    act(&mut game, Action::Exert);
+    load_die(&mut game, &[1]);
+    act(&mut game, Action::Dive);
+    assert_eq!(game.explorers[0].breath, 2);
+    assert_eq!(game.explorers[0].status, Status::Diving);
+}
+
+#[test]
+fn the_game_goes_on_while_the_diver_is_under_water() {
+    let mut game = only(&[Role::Diver]);
+    add(&mut game, EAST, Feature::Basin);
+    game.explorers[0].pos = EAST;
+    act(&mut game, Action::Dive);
+    assert_eq!(game.outcome, None);
+    assert_eq!(game.turn.round, 1, "those outside still have their turn");
+    while game.turn.round == 1 {
+        act(&mut game, Action::EndTurn);
+    }
+    while game.turn.seat != 0 {
+        act(&mut game, Action::EndTurn);
+    }
+    act(&mut game, Action::Surface { at: EAST });
+    assert_eq!(game.outcome, None);
+}
+
+#[test]
+fn surfacing_next_to_a_prowler_is_flagged() {
+    let (mut game, far) = under_water();
+    while game.turn.seat != 0 {
+        act(&mut game, Action::EndTurn);
+    }
+    add_prowler(&mut game, far);
+    let options = game.options();
+    assert_eq!(
+        options.iter().map(|o| o.risk).collect::<Vec<_>>(),
+        [None, Some(Risk::ProwlerAhead)]
+    );
+    act(&mut game, Action::Surface { at: far });
+    assert_eq!(game.explorers[0].status, Status::Down);
 }
 
 #[test]
@@ -687,6 +886,22 @@ fn a_ledge_is_entered_from_both_sides_but_crossed_only_with_a_rope() {
 }
 
 #[test]
+fn the_climber_sets_a_rope_for_one_action_without_a_check() {
+    let mut game = game(&[Role::Climber]);
+    add_straight(&mut game, EAST, Feature::Ledge);
+    act(&mut game, Action::Move { to: EAST });
+    let rope = game
+        .options()
+        .into_iter()
+        .find(|o| o.action == Action::Rope);
+    assert_eq!(
+        rope.map(|o| (o.cost, o.blocked, o.check)),
+        Some((1, None, None))
+    );
+    assert_eq!(act(&mut game, Action::Rope), [Event::Roped { at: EAST }]);
+}
+
+#[test]
 fn a_slide_goes_down_freely_and_up_only_with_a_rope() {
     let mut game = inside(Feature::Slide, LIFT);
     act(&mut game, Action::Move { to: FAR_EAST });
@@ -750,7 +965,6 @@ fn rough_ground_takes_a_check_or_a_breath() {
         add(&mut game, EAST, Feature::Rough);
         game.explorers[1].pos = Cell::new(-5, 0);
         load_die(&mut game, &[die]);
-        // The guide who waits in the lift does not light the next room.
         act(&mut game, Action::Move { to: EAST });
         assert_eq!(game.explorers[0].breath, left);
         act(&mut game, Action::Move { to: LIFT });
@@ -762,7 +976,7 @@ fn rough_ground_takes_a_check_or_a_breath() {
 
 #[test]
 fn a_tremor_tests_everybody_on_their_feet() {
-    let mut game = game(&[Role::Diver, Role::Biologist, Role::Engineer, Role::Rescuer]);
+    let mut game = game(&[Role::Diver, Role::Medic, Role::Engineer, Role::Climber]);
     game.hurt(3, 3, Cause::CaveIn, &mut Vec::new());
     load_die(&mut game, &[3, 4, 1]);
     end_round_on(&mut game, Echo::Tremor, false);
@@ -771,20 +985,18 @@ fn a_tremor_tests_everybody_on_their_feet() {
 
 #[test]
 fn a_danger_marked_twice_strikes_twice() {
-    let mut game = game(&[Role::Diver, Role::Biologist, Role::Engineer, Role::Rescuer]);
+    let mut game = game(&[Role::Diver, Role::Medic, Role::Engineer, Role::Climber]);
     load_die(&mut game, &[1, 4, 1, 4, 1, 4, 4, 1]);
     end_round_on(&mut game, Echo::Tremor, true);
     assert_eq!(breath(&game), [1, 3, 2, 2]);
 }
 
 #[test]
-fn checks_pass_on_a_three_next_to_the_guide() {
-    let mut game = game(&[Role::Guide, Role::Biologist, Role::Engineer, Role::Rescuer]);
-    add(&mut game, EAST, Feature::Gallery);
-    game.explorers[3].pos = EAST;
-    load_die(&mut game, &[3, 3, 2, 3]);
+fn the_leader_passes_their_own_checks_on_a_three_and_nobody_else_does() {
+    let mut game = game(&[Role::Leader, Role::Medic, Role::Engineer, Role::Climber]);
+    load_die(&mut game, &[3, 3, 4, 2]);
     end_round_on(&mut game, Echo::Tremor, false);
-    assert_eq!(breath(&game), [3, 3, 2, 2]);
+    assert_eq!(breath(&game), [3, 2, 3, 2]);
 }
 
 #[test]
@@ -810,13 +1022,13 @@ fn a_flood_fills_every_basin_and_stays() {
 
 #[test]
 fn spores_hurt_at_once_and_whoever_walks_in_until_the_next_card() {
-    let mut game = game(&[Role::Diver, Role::Rescuer, Role::Engineer, Role::Biologist]);
+    let mut game = game(&[Role::Diver, Role::Scout, Role::Engineer, Role::Medic]);
     add(&mut game, EAST, Feature::Spores);
     for seat in [0, 1] {
         game.explorers[seat].pos = EAST;
     }
     end_round_on(&mut game, Echo::Spores, false);
-    assert_eq!(breath(&game), [1, 3, 3, 3], "the rescuer is immune");
+    assert_eq!(breath(&game), [1, 1, 3, 3]);
     act(&mut game, Action::EndTurn);
     let walk = Action::Move { to: EAST };
     let risk = game.options().into_iter().find(|o| o.action == walk);
@@ -948,7 +1160,7 @@ fn nothing_but_walls_stops_a_prowler() {
 
 #[test]
 fn a_prowler_hunts_the_closest_then_the_lowest_rank() {
-    let mut game = only(&[Role::Biologist, Role::Diver]);
+    let mut game = only(&[Role::Medic, Role::Diver]);
     corridor(&mut game, 5);
     let middle = Cell::new(3, 0);
     game.explorers[0].pos = Cell::new(5, 0);
@@ -982,7 +1194,7 @@ fn a_prowler_ignores_the_hidden_the_fallen_and_those_outside() {
 
 #[test]
 fn whoever_shares_a_room_with_a_prowler_falls() {
-    let mut game = game(&[Role::Diver]);
+    let mut game = game(&[Role::Diver, Role::Medic]);
     corridor(&mut game, 2);
     game.explorers[0].pos = EAST;
     game.explorers[1].pos = EAST;
@@ -1006,21 +1218,190 @@ fn walking_into_a_prowler_is_flagged_and_ends_the_turn() {
 }
 
 #[test]
-fn the_biologist_stops_a_prowler_for_the_round() {
-    let mut game = only(&[Role::Biologist]);
-    corridor(&mut game, 4);
-    let far = add_prowler(&mut game, Cell::new(4, 0));
-    let near = add_prowler(&mut game, Cell::new(3, 0));
-    let stun = |prowler| Action::Stun { prowler };
-    assert_eq!(blocked(&game, stun(far)), Some(Block::ProwlerTooFar));
-    assert_eq!(cost(&game, stun(near)), 1);
-    act(&mut game, stun(near));
-    assert_eq!(blocked(&game, stun(near)), Some(Block::ProwlerAlreadyDazed));
-    end_round_on(&mut game, Echo::Prowl, false);
-    let places = |game: &Game| game.prowlers.iter().map(|p| p.pos.x).collect::<Vec<_>>();
-    assert_eq!(places(&game), [2, 3]);
-    end_round_on(&mut game, Echo::Flood, false);
-    assert_eq!(places(&game), [1, 2]);
+fn the_bodyguard_drives_a_prowler_next_door_away() {
+    let mut game = only(&[Role::Bodyguard]);
+    corridor(&mut game, 2);
+    let far = add_prowler(&mut game, FAR_EAST);
+    // Behind a wall: next door all the same.
+    game.tiles
+        .push(Tile::new(SOUTH, Room::new(Feature::Den, &[1]), 0));
+    let near = add_prowler(&mut game, SOUTH);
+    let repel = |prowler| Action::Repel { prowler };
+    assert_eq!(listed(&game, repel(far)), None, "too far");
+    assert_eq!(cost(&game, repel(near)), 1);
+    let events = act(&mut game, repel(near));
+    assert_eq!(
+        events,
+        [Event::ProwlerRepelled {
+            id: near,
+            at: SOUTH
+        }]
+    );
+    assert_eq!(
+        game.prowlers.iter().map(|p| p.id).collect::<Vec<_>>(),
+        [far]
+    );
+    let mut game = self::game(&[Role::Medic]);
+    add(&mut game, EAST, Feature::Gallery);
+    let near = add_prowler(&mut game, EAST);
+    assert_eq!(listed(&game, repel(near)), None, "nobody else does");
+}
+
+#[test]
+fn prowlers_neither_hunt_nor_hurt_the_scout() {
+    let mut game = only(&[Role::Scout, Role::Medic]);
+    corridor(&mut game, 5);
+    let middle = Cell::new(3, 0);
+    game.explorers[0].pos = FAR_EAST;
+    game.explorers[1].pos = Cell::new(5, 0);
+    let goes_to = |game: &Game| Some(*game.path_to_prey(middle)?.last().unwrap());
+    assert_eq!(goes_to(&game), Some(Cell::new(5, 0)), "past the scout");
+    game.explorers[1].pos = OUTSIDE;
+    assert_eq!(goes_to(&game), None);
+    add_prowler(&mut game, middle);
+    let walk = Action::Move { to: middle };
+    let option = game.options().into_iter().find(|o| o.action == walk);
+    assert_eq!(option.unwrap().risk, None);
+    act(&mut game, walk);
+    assert_eq!((game.explorers[0].breath, game.turn.seat), (3, 0));
+}
+
+// ---- The bodyguard's shelter
+
+#[test]
+fn the_others_in_the_room_of_the_bodyguard_lose_no_breath_to_the_pit() {
+    for (echo, left) in [
+        (Echo::Tremor, 4),
+        (Echo::Flood, 4),
+        (Echo::Spores, 3),
+        (Echo::CaveIn, 2),
+    ] {
+        for shelters in [true, false] {
+            let mut game = game(&[Role::Bodyguard, Role::Medic, Role::Scout, Role::Climber]);
+            add(&mut game, EAST, Feature::Basin);
+            for explorer in &mut game.explorers[..2] {
+                explorer.pos = EAST;
+            }
+            let room = game.tile_mut(EAST);
+            match echo {
+                Echo::Spores => room.feature = Feature::Spores,
+                Echo::CaveIn => room.breaks = Some([1, 2]),
+                _ => {}
+            }
+            if !shelters {
+                game.explorers[0].status = Status::Down;
+            }
+            load_die(&mut game, &[1, 1, 1, 1]);
+            end_round_on(&mut game, echo, false);
+            let kept = if shelters { 3 } else { 3 - (5 - left) };
+            assert_eq!(game.explorers[1].breath, kept, "{echo:?}, {shelters}");
+            if shelters {
+                assert_eq!(game.explorers[0].breath, left, "{echo:?}: not themself");
+            }
+        }
+    }
+}
+
+#[test]
+fn nobody_rolls_for_what_cannot_hurt_them() {
+    let mut game = game(&[Role::Bodyguard, Role::Medic, Role::Scout, Role::Climber]);
+    let events = end_round_on(&mut game, Echo::Tremor, false);
+    let rolls = events.iter().filter(|e| matches!(e, Event::Rolled { .. }));
+    assert_eq!(rolls.count(), 1, "all in the lift: only the bodyguard");
+}
+
+#[test]
+fn the_bodyguard_shelters_whoever_walks_into_the_spores_but_not_from_a_prowler() {
+    let mut game = game(&[Role::Medic, Role::Bodyguard]);
+    add(&mut game, EAST, Feature::Spores);
+    game.spores = true;
+    game.explorers[1].pos = EAST;
+    let walk = Action::Move { to: EAST };
+    let risk = |game: &Game| {
+        let option = game.options().into_iter().find(|o| o.action == walk);
+        option.unwrap().risk
+    };
+    assert_eq!(risk(&game), None);
+    add_prowler(&mut game, EAST);
+    assert_eq!(risk(&game), Some(Risk::ProwlerAhead));
+    act(&mut game, walk);
+    assert_eq!(game.explorers[0].breath, 0);
+}
+
+// ---- The leader's order
+
+/// The leader in the lift with two actions, and a medic at the end of a corridor of three rooms.
+fn leading() -> Game {
+    let mut game = game(&[Role::Leader, Role::Medic, Role::Engineer, Role::Scout]);
+    let end = corridor(&mut game, 3);
+    game.explorers[1].pos = end;
+    game
+}
+
+#[test]
+fn the_leader_lets_somebody_else_play_one_action_at_once() {
+    let mut game = leading();
+    let order = Action::Order { seat: 1 };
+    assert_eq!(cost(&game, order), 1);
+    assert_eq!(act(&mut game, order), [Event::Ordered { seat: 1 }]);
+    assert_eq!((game.turn.seat, game.active_player()), (0, 1));
+    let refused = Err(RuleError::Blocked(Block::NotYourTurn));
+    assert_eq!(game.apply(0, Action::EndTurn), refused);
+    assert_eq!(blocked(&game, Action::Hide), Some(Block::NotEnoughActions));
+    for never in [Action::Exert, Action::EndTurn] {
+        assert_eq!(listed(&game, never), None, "{never:?}");
+    }
+    act(&mut game, Action::Sprint { to: EAST });
+    assert_eq!(game.explorers[1].pos, EAST);
+    assert_eq!((game.active_player(), game.turn.actions), (0, 1));
+    assert_eq!(blocked(&game, order), Some(Block::AlreadyOrdered));
+    act(&mut game, Action::EndTurn);
+    assert_eq!(
+        (game.turn.seat, game.turn.actions),
+        (1, 2),
+        "their own turn is whole"
+    );
+}
+
+#[test]
+fn an_order_covers_the_room_it_makes_somebody_draw() {
+    let mut game = leading();
+    act(&mut game, Action::Order { seat: 2 });
+    act(&mut game, Action::Explore);
+    assert_eq!(game.active_player(), 2);
+    let at = spots(&game)[0];
+    place(&mut game, at);
+    assert_eq!((game.explorers[2].pos, game.explorers[0].pos), (at, LIFT));
+    assert_eq!((game.active_player(), game.turn.actions), (0, 1));
+}
+
+#[test]
+fn an_order_can_be_declined_or_end_badly_without_costing_the_leader_their_turn() {
+    let mut game = leading();
+    act(&mut game, Action::Order { seat: 1 });
+    let events = act(&mut game, Action::Decline);
+    assert_eq!(events, [Event::OrderOver { seat: 1 }]);
+    assert_eq!((game.active_player(), game.turn.actions), (0, 1));
+    let mut game = leading();
+    act(&mut game, Action::Order { seat: 1 });
+    add_prowler(&mut game, FAR_EAST);
+    act(&mut game, Action::Move { to: FAR_EAST });
+    assert_eq!(game.explorers[1].status, Status::Down);
+    assert_eq!((game.active_player(), game.turn.actions), (0, 1));
+}
+
+#[test]
+fn the_leader_only_orders_those_who_can_act_in_the_pit() {
+    let mut game = leading();
+    game.explorers[1].status = Status::Down;
+    game.explorers[2].status = Status::Diving;
+    add(&mut game, OUTSIDE, Feature::Skylight);
+    game.explorers[3].pos = OUTSIDE;
+    for seat in 0..4 {
+        assert_eq!(listed(&game, Action::Order { seat }), None, "{seat}");
+    }
+    let game = self::game(&[Role::Medic]);
+    assert_eq!(listed(&game, Action::Order { seat: 1 }), None);
 }
 
 // ---- Charges
@@ -1046,11 +1427,34 @@ fn a_charge_opens_a_wall_on_both_sides_for_good() {
 }
 
 #[test]
+fn a_charge_brings_faults_down_and_the_engineer_loses_one_breath_to_it() {
+    let mut game = game(&[Role::Engineer, Role::Medic, Role::Scout, Role::Climber]);
+    for (pos, faces) in [(EAST, [1, 2]), (SOUTH, [3, 4])] {
+        game.tiles
+            .push(Tile::new(pos, Room::new(Feature::Fault, &[0, 1, 3]), 0));
+        game.tile_mut(pos).breaks = Some(faces);
+    }
+    game.explorers[0].pos = EAST;
+    game.explorers[1].pos = EAST;
+    game.explorers[2].pos = SOUTH;
+    load_die(&mut game, &[2]);
+    let blast = Action::Blast { side: 2 };
+    let option = game.options().into_iter().find(|o| o.action == blast);
+    assert_eq!(option.unwrap().risk, Some(Risk::CaveIn));
+    let events = act(&mut game, blast);
+    assert_eq!(events[0], Event::Blasted { at: EAST, side: 2 });
+    assert_eq!(events[1], Event::Rumbled { die: 2 });
+    assert_eq!(breath(&game), [2, 0, 3, 3]);
+    assert!(game.tile(EAST).unwrap().rubble && !game.tile(SOUTH).unwrap().rubble);
+    assert_eq!(game.turn.seat, 0);
+}
+
+#[test]
 fn only_the_engineer_has_charges_and_only_three() {
     let charges = |roles: &[Role]| game(roles).view().charges;
     assert_eq!(charges(&[Role::Engineer]), 3);
     assert_eq!(
-        charges(&[Role::Diver, Role::Biologist, Role::Geologist, Role::Rescuer]),
+        charges(&[Role::Diver, Role::Medic, Role::Geologist, Role::Climber]),
         0
     );
     let mut game = game(&[Role::Engineer]);
@@ -1095,7 +1499,7 @@ fn harder_games_hold_dangers_that_strike_twice() {
 
 #[test]
 fn once_the_pile_is_empty_every_round_may_take_somebody() {
-    let mut game = game(&[Role::Diver, Role::Biologist, Role::Engineer, Role::Rescuer]);
+    let mut game = game(&[Role::Diver, Role::Medic, Role::Engineer, Role::Climber]);
     add(&mut game, EAST, Feature::Skylight);
     game.explorers[3].pos = EAST;
     game.hurt(1, 3, Cause::CaveIn, &mut Vec::new());
@@ -1165,7 +1569,7 @@ fn the_medal_counts_those_left_behind() {
 
 #[test]
 fn the_game_goes_on_while_somebody_stands_in_the_pit() {
-    let mut game = only(&[Role::Diver, Role::Biologist]);
+    let mut game = only(&[Role::Diver, Role::Medic]);
     game.hurt(0, 3, Cause::CaveIn, &mut Vec::new());
     act(&mut game, Action::EndTurn);
     assert_eq!(game.outcome, None);
@@ -1246,8 +1650,50 @@ fn the_advice_heads_for_the_way_out_and_pushes_for_the_last_step() {
 }
 
 #[test]
+fn the_advice_puts_the_talent_of_each_class_to_use() {
+    use crate::AdviceReason as Reason;
+    // The leader calls back somebody who has played already, before the prowler gets there.
+    let mut game = game(&[Role::Medic, Role::Leader]);
+    corridor(&mut game, 6);
+    game.explorers[0].pos = Cell::new(3, 0);
+    add_prowler(&mut game, Cell::new(4, 0));
+    act(&mut game, Action::EndTurn);
+    let order = (Action::Order { seat: 0 }, Reason::GiveOrder);
+    assert_eq!(advised(&game), order);
+
+    let mut game = only(&[Role::Bodyguard]);
+    corridor(&mut game, 2);
+    let prowler = add_prowler(&mut game, EAST);
+    let repel = (Action::Repel { prowler }, Reason::RepelProwler);
+    assert_eq!(advised(&game), repel);
+
+    let mut game = self::game(&[Role::Diver]);
+    corridor(&mut game, 9);
+    for x in [0, 8] {
+        game.tile_mut(Cell::new(x, 0)).feature = Feature::Basin;
+    }
+    game.tile_mut(LIFT).openings = crate::tile::Openings::of(&[0]);
+    add(&mut game, Cell::new(10, 0), Feature::Skylight);
+    assert_eq!(advised(&game), (Action::Dive, Reason::Dive));
+    act(&mut game, Action::Dive);
+    while game.turn.seat != 0 {
+        act(&mut game, Action::EndTurn);
+    }
+    let near = Cell::new(8, 0);
+    assert_eq!(
+        advised(&game),
+        (Action::Surface { at: near }, Reason::Surface)
+    );
+
+    let mut game = self::game(&[Role::Scout]);
+    game.stack[0] = Room::new(Feature::Den, &[0, 2]);
+    act(&mut game, Action::Reveal);
+    assert_eq!(advised(&game), (Action::Redraw, Reason::DrawAgain));
+}
+
+#[test]
 fn nobody_is_hurt_on_the_way_out_not_even_by_a_prowler() {
-    let mut game = game(&[Role::Rescuer]);
+    let mut game = game(&[Role::Climber]);
     add(&mut game, EAST, Feature::Skylight);
     add_prowler(&mut game, EAST);
     act(&mut game, Action::Move { to: EAST });
@@ -1277,7 +1723,7 @@ fn threats_show_where_a_prowler_goes_and_what_a_card_would_do() {
         [hunt, flood],
         "water does not scare the diver"
     );
-    game.prowlers[usize::from(prowler)].dazed = true;
+    game.prowlers.retain(|p| p.id != prowler);
     assert_eq!(threats(&game), [flood]);
 }
 
@@ -1294,7 +1740,7 @@ fn the_exits_shown_are_those_that_can_be_taken() {
 
 #[test]
 fn threats_name_those_they_would_strike() {
-    let mut game = game(&[Role::Engineer, Role::Diver, Role::Rescuer]);
+    let mut game = game(&[Role::Engineer, Role::Diver, Role::Climber]);
     corridor(&mut game, 5);
     game.tile_mut(EAST).feature = Feature::Basin;
     for explorer in game.explorers.iter_mut().take(3) {
@@ -1313,30 +1759,28 @@ fn threats_name_those_they_would_strike() {
 
 #[test]
 fn an_option_says_which_face_of_the_die_it_needs() {
-    let mut game = only(&[Role::Rescuer, Role::Guide]);
+    let mut game = only(&[Role::Medic, Role::Leader]);
     add(&mut game, EAST, Feature::Rough);
     add(&mut game, SOUTH, Feature::Gallery);
+    add_straight(&mut game, FAR_EAST, Feature::Ledge);
     let check = |game: &Game, action| {
         let mut options = game.options().into_iter();
         options.find(|o| o.action == action).map(|o| o.check)
     };
-    game.explorers[1].pos = FAR_EAST;
-    assert_eq!(check(&game, Action::Hide), Some(Some(4)));
-    assert_eq!(check(&game, Action::Move { to: EAST }), Some(Some(4)));
-    assert_eq!(check(&game, Action::Move { to: SOUTH }), Some(None));
-    assert_eq!(check(&game, Action::EndTurn), Some(None));
-
-    game.explorers[1].pos = LIFT;
-    assert_eq!(check(&game, Action::Hide), Some(Some(3)), "in her light");
-    assert_eq!(check(&game, Action::Move { to: EAST }), Some(Some(4)));
-    game.explorers[0].hiding = 2;
-    assert_eq!(check(&game, Action::Hide), Some(None), "the third is sure");
-
-    act(&mut game, Action::Exert);
-    assert_eq!(check(&game, Action::EndTurn), Some(Some(3)));
-    add_straight(&mut game, FAR_EAST, Feature::Ledge);
-    game.explorers[0].pos = FAR_EAST;
-    assert_eq!(check(&game, Action::Rope), Some(Some(4)));
+    for (seat, face) in [(0, 4), (1, 3)] {
+        game.turn = Turn::of(1, 0, seat);
+        let me = usize::from(seat);
+        assert_eq!(check(&game, Action::Hide), Some(Some(face)));
+        assert_eq!(check(&game, Action::Move { to: EAST }), Some(Some(face)));
+        assert_eq!(check(&game, Action::Move { to: SOUTH }), Some(None));
+        assert_eq!(check(&game, Action::EndTurn), Some(None));
+        game.explorers[me].hiding = 2;
+        assert_eq!(check(&game, Action::Hide), Some(None), "the third is sure");
+        act(&mut game, Action::Exert);
+        assert_eq!(check(&game, Action::EndTurn), Some(Some(face)));
+        game.explorers[me].pos = FAR_EAST;
+        assert_eq!(check(&game, Action::Rope), Some(Some(face)));
+    }
 }
 
 /// Plays at random, or by the advice, and checks at every step what must always hold.
@@ -1344,7 +1788,13 @@ fn play_out(seed: u64, team: usize, follow_advice: bool) -> usize {
     let mut dice = ChaCha8Rng::seed_from_u64(seed);
     let difficulty =
         [Difficulty::Calm, Difficulty::Steady, Difficulty::Ruthless][seed as usize % 3];
-    let mut game = Game::new(&seats(&Role::ALL[..team]), difficulty, seed).unwrap();
+    // Rotated with the seed, so that every talent is played.
+    let roles = Role::ALL
+        .iter()
+        .cycle()
+        .skip(seed as usize % Role::ALL.len());
+    let roles: Vec<Role> = roles.take(team).copied().collect();
+    let mut game = Game::new(&seats(&roles), difficulty, seed).unwrap();
     for step in 0..6000 {
         if game.outcome.is_some() {
             return step;
@@ -1414,19 +1864,33 @@ fn every_game_of_six_reaches_an_end() {
 
 #[test]
 fn a_game_saved_under_the_former_names_of_the_classes_still_opens() {
-    let former = [
-        "lamplighter",
-        "surveyor",
-        "dowser",
-        "timberer",
-        "herbalist",
-        "whistler",
-    ];
-    for (name, role) in former.into_iter().zip(Role::ALL) {
-        assert_eq!(
-            serde_json::from_value::<Role>(name.into()).ok(),
-            Some(role),
-            "{name}"
-        );
+    for (names, role) in [
+        (["lamplighter", "guide"], Role::Leader),
+        (["surveyor", "geologist"], Role::Geologist),
+        (["dowser", "diver"], Role::Diver),
+        (["timberer", "engineer"], Role::Engineer),
+        (["herbalist", "rescuer"], Role::Medic),
+        (["whistler", "biologist"], Role::Bodyguard),
+    ] {
+        for name in names {
+            let read = serde_json::from_value::<Role>(name.into()).ok();
+            assert_eq!(read, Some(role), "{name}");
+        }
     }
+}
+
+#[test]
+fn a_game_saved_before_the_eight_classes_still_opens() {
+    let mut game = game(&[Role::Medic]);
+    act(&mut game, Action::Reveal);
+    add_prowler(&mut game, EAST);
+    let mut saved = serde_json::to_value(&game).unwrap();
+    saved.as_object_mut().unwrap().remove("redraws");
+    saved["pending"].as_object_mut().unwrap().remove("redrawn");
+    saved["prowlers"][0]["dazed"] = false.into();
+    for field in ["ordered", "led"] {
+        saved["turn"].as_object_mut().unwrap().remove(field);
+    }
+    let opened: Game = serde_json::from_value(saved).unwrap();
+    assert_eq!(opened.options(), game.options());
 }

@@ -19,17 +19,23 @@
     "rope": 2,
     "hide": 2,
     "blast": 2,
-    "stun": 1
+    "dive": 2,
+    "sprint": 1,
+    "repel": 1,
+    "order": 1
   },
   "damage": { "tremor": 1, "flood": 1, "spores": 2, "caveIn": 3, "rough": 1, "exertion": 1 },
   "prowlers": { "max": 3, "reach": 7 },
   "talents": {
-    "guidePasses": 3,
+    "scoutRedraws": 3,
     "geologistClear": 1,
-    "diverSwim": 1,
     "engineerCharges": 3,
-    "rescuerHeal": 2,
-    "biologistReach": 3
+    "engineerCaveIn": 1,
+    "climberRope": 1,
+    "medicHeal": 1,
+    "medicSprintSteps": 2,
+    "bodyguardBreath": 5,
+    "leaderPasses": 3
   },
   "rooms": {
     "stack": [
