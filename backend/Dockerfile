@@ -1,4 +1,4 @@
-FROM rust:1.100-alpine AS build
+FROM rust:1.101-alpine AS build
 WORKDIR /build
 COPY . .
 RUN cargo build --release --locked -p lampyre-server
