@@ -42,9 +42,18 @@ export class Performer {
     action.timeScale = this.still ? 0 : speed;
   }
 
-  act(name: string) {
+  /** Goes straight to the end of a gesture, for what had already happened. */
+  hold(name: string) {
+    const action = this.fadeTo(name, 0);
+    action.time = action.getClip().duration;
+    action.timeScale = 0;
+    this.gesture = null;
+  }
+
+  act(name: string, { from }: { from?: number } = {}) {
     if (this.still) return;
     const action = this.fadeTo(name, FADE);
+    if (from !== undefined) action.reset().time = from;
     action.setLoop(LoopOnce, 1);
     // It holds its last pose until the rest has taken over, rather than snapping back.
     action.clampWhenFinished = true;

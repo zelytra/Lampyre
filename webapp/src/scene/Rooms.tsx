@@ -1,77 +1,96 @@
 import { useFrame } from '@react-three/fiber';
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type Group, MathUtils } from 'three';
 import { cellKey } from '../game/grid';
+import { prefersReducedMotion } from '../game/store';
 import type { Cell } from '../protocol/Cell';
 import type { Feature } from '../protocol/Feature';
 import type { Pending } from '../protocol/Pending';
 import type { Tile } from '../protocol/Tile';
 import { FeatureDecor, StateDecor } from './Decor';
-import { angleOf, seedOf, toWorld } from './layout';
-import { GLOW } from './palette';
-import { buildCrystals, buildRoom } from './rock';
+import { angleOf, APOTHEM, seedOf, toWorld } from './layout';
+import { preloadModel, useGrain, useModel } from './model';
+import grain from './models/rooms-rock.webp';
+import rooms from './models/rooms.glb?url';
+import { buildRoom, type Kit, kitOf } from './rock';
+import { breath, HELD, layGrain, STONE } from './stone';
+
+preloadModel(rooms);
+
+/** The pieces that rooms are made of. */
+function useKit() {
+  const { scene } = useModel(rooms);
+  layGrain(useGrain(grain));
+  return useMemo(() => kitOf(scene), [scene]);
+}
 
 interface StoneProps {
+  kit: Kit;
   openings: number;
   feature: Feature;
+  slope: number | null;
   seed: number;
   /** Still in the hand of the player. */
   held?: boolean;
 }
 
-/** The stone of a room, with the crystals that grow on it. */
-function Stone({ openings, feature, seed, held = false }: StoneProps) {
-  const stone = useMemo(() => buildRoom(openings, feature, seed), [openings, feature, seed]);
-  const crystals = useMemo(() => buildCrystals(openings, seed), [openings, seed]);
-  useEffect(() => () => stone.dispose(), [stone]);
-  useEffect(() => () => crystals?.dispose(), [crystals]);
-  return (
-    <>
-      <mesh geometry={stone} receiveShadow={!held} castShadow>
-        <meshStandardMaterial
-          vertexColors
-          flatShading
-          roughness={0.95}
-          emissive="#6fe3c4"
-          emissiveIntensity={held ? 0.07 : 0}
-        />
-      </mesh>
-      {crystals && (
-        <mesh geometry={crystals}>
-          <meshStandardMaterial
-            color={GLOW.quartz}
-            emissive={GLOW.quartz}
-            emissiveIntensity={0.55}
-            flatShading
-            roughness={0.25}
-          />
-        </mesh>
-      )}
-    </>
+/** The stone of a room, with what grows on it. */
+function Stone({ kit, openings, feature, slope, seed, held = false }: StoneProps) {
+  const stone = useMemo(
+    () => buildRoom(kit, { openings, feature, slope }, seed),
+    [kit, openings, feature, slope, seed],
   );
+  useEffect(() => () => stone.dispose(), [stone]);
+  return <mesh geometry={stone} material={held ? HELD : STONE} receiveShadow={!held} castShadow />;
+}
+
+interface RoomProps {
+  kit: Kit;
+  tile: Tile;
+  toxic: boolean;
 }
 
 /** A room of the board. It rises out of the dark when it is found. */
-const Room = memo(function Room({ tile, toxic }: { tile: Tile; toxic: boolean }) {
+const Room = memo(function Room({ kit, tile, toxic }: RoomProps) {
   const group = useRef<Group>(null);
-  const seed = seedOf(tile.pos);
-  const [x, , z] = toWorld(tile.pos);
+  const [before] = useState(tile);
+  const { pos, openings, feature, slope } = tile;
+  const [x, , z] = toWorld(pos);
   useFrame((_, delta) => {
     if (group.current)
       group.current.position.y = MathUtils.damp(group.current.position.y, 0, 5, delta);
   });
   return (
-    <group ref={group} position={[x, tile.feature === 'lift' ? 0 : -1.6, z]}>
-      <Stone openings={tile.openings} feature={tile.feature} seed={seed} />
-      <FeatureDecor room={tile} seed={seed} />
-      <StateDecor tile={tile} seed={seed} toxic={toxic} />
+    <group ref={group} position={[x, feature === 'lift' ? 0 : -1.6, z]}>
+      <Stone {...{ kit, openings, feature, slope }} seed={seedOf(pos)} />
+      <FeatureDecor room={tile} kit={kit} />
+      <StateDecor tile={tile} before={before} toxic={toxic} />
     </group>
   );
 });
 
 export function Rooms({ tiles, spores }: { tiles: Tile[]; spores: boolean }) {
+  const kit = useKit();
+  useFrame((_, delta) => {
+    if (!prefersReducedMotion()) breath.value += delta;
+  });
   return tiles.map((tile) => (
-    <Room key={cellKey(tile.pos)} tile={tile} toxic={spores && tile.feature === 'spores'} />
+    <Room
+      key={cellKey(tile.pos)}
+      kit={kit}
+      tile={tile}
+      toxic={spores && tile.feature === 'spores'}
+    />
+  ));
+}
+
+/** What stands for the rooms until their stone is there. */
+export function BareRooms({ tiles }: { tiles: Tile[] }) {
+  return tiles.map(({ pos }) => (
+    <mesh key={cellKey(pos)} position={toWorld(pos, -0.06)}>
+      <boxGeometry args={[APOTHEM * 1.96, 0.1, APOTHEM * 1.96]} />
+      <meshStandardMaterial color="#2b4252" />
+    </mesh>
   ));
 }
 
@@ -86,6 +105,7 @@ interface PendingRoomProps {
 
 /** The room in hand: it hovers over its place until it is put down. */
 export function PendingRoom({ pending, offer, at, turns, onTurn }: PendingRoomProps) {
+  const kit = useKit();
   const group = useRef<Group>(null);
   const { room } = pending.offers[offer] ?? pending.offers[0];
   const seed = seedOf(at);
@@ -110,9 +130,9 @@ export function PendingRoom({ pending, offer, at, turns, onTurn }: PendingRoomPr
         onTurn?.();
       }}
     >
-      <Stone openings={room.openings} feature={room.feature} seed={seed} held />
       {/* Before it is turned, a room that goes down goes down to the east. */}
-      <FeatureDecor room={{ ...room, slope: 0 }} seed={seed} />
+      <Stone {...{ kit, ...room }} slope={0} seed={seed} held />
+      <FeatureDecor room={{ ...room, slope: 0 }} kit={kit} />
     </group>
   );
 }

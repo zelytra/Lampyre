@@ -2,7 +2,10 @@ import type { Role } from '../protocol/Role';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { MOVES, PROWLER_MOVES } from './gestures';
 import explorers from './models/explorers.glb?inline';
+import breach from './models/breach.glb?inline';
 import prowler from './models/prowler.glb?inline';
+import rooms from './models/rooms.glb?inline';
+import rubble from './models/rubble.glb?inline';
 import { SKINS } from './skins';
 
 interface Gltf {
@@ -49,6 +52,9 @@ it('the prowler knows every move the game asks for', () => {
 it.each([
   ['explorers', explorers],
   ['prowler', prowler],
+  ['rooms', rooms],
+  ['rubble', rubble],
+  ['breach', breach],
 ])('%s loads under the policy of the site', (_, file) => {
   const { images = [], extensionsRequired = [] } = read(file);
   expect(images).toEqual([]);

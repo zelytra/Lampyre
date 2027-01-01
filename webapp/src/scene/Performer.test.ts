@@ -51,3 +51,11 @@ it('plays again after it was let go', () => {
 it('names the animation a model lacks', () => {
   expect(() => perform().rest('Dance')).toThrow('Dance');
 });
+
+it('can start from the end of a gesture, under reduced motion too', () => {
+  const model = new Object3D();
+  const performer = new Performer(model, [clip('Fall', 2)], true);
+  performer.hold('Fall');
+  performer.update(0.5);
+  expect(model.position.x).toBe(2);
+});

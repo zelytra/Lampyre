@@ -1,4 +1,5 @@
 import type { Cell } from '../protocol/Cell';
+import type { Tile } from '../protocol/Tile';
 
 /** From the centre of a room to the middle of its sides, and to its corners. */
 export const APOTHEM = 1.1;
@@ -34,6 +35,18 @@ export function standingSpot(index: number, total: number, hunted = false): Spot
 /** Prowlers stand side by side, at the back of the room when they have company. */
 export function prowlerSpot(index: number, total: number, hunting: boolean): Spot {
   return [(index - (total - 1) / 2) * 0.62, hunting ? -0.45 : 0];
+}
+
+/** Moves a spot off the pit of a den and the chasm of a ledge, where their models have them. */
+export function footing([x, z]: Spot, room?: Pick<Tile, 'feature' | 'slope'>): Spot {
+  if (room?.feature === 'den') return [0.28 + x * 0.7, 0.3 + z * 0.6];
+  if (room?.feature !== 'ledge') return [x, z];
+  // Everyone keeps to the near side, as seen from the way it goes down.
+  const angle = angleOf(room.slope ?? 0);
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const ahead = (x * cos + z * sin) * 0.55 - 0.33;
+  const aside = z * cos - x * sin;
+  return [ahead * cos - aside * sin, ahead * sin + aside * cos];
 }
 
 /** A small repeatable generator: a room must look the same on every screen and every redraw. */

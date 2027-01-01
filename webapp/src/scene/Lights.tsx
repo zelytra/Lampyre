@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
-import { MathUtils, Object3D, type PointLight } from 'three';
+import { MathUtils, Object3D, type PointLight, type SpotLight } from 'three';
 import { cellKey } from '../game/grid';
 import { activeExplorer } from '../game/selectors';
 import type { GameView } from '../protocol/GameView';
@@ -14,7 +14,9 @@ interface Source {
 }
 
 /** High enough above the hats for them not to take all the light from the floor. */
-const LAMP = 2.4;
+const LAMP = 2;
+/** Away from the rope that hangs in the middle of the skylight. */
+const ASIDE = 0.6;
 
 /**
  * Six headlamps at most, the lift and the skylight. The lights are mounted once and for all: adding
@@ -33,16 +35,19 @@ function sourcesOf(view: GameView): Source[] {
   for (const { seat, pos, status, hidden } of view.explorers) {
     const active = seat === view.turn.seat;
     if (status !== 'standing' || hidden || (dark && !active)) continue;
-    const power = (lamps.get(cellKey(pos))?.power ?? 8) + (active ? 9 : 1.5);
-    const color = dark ? '#ff7a5c' : '#ffe2b0';
-    lamps.set(cellKey(pos), { at: toWorld(pos, LAMP), color, power: dark ? 8 : power });
+    const power = (lamps.get(cellKey(pos))?.power ?? 2.6) + (active ? 1 : 0.6);
+    const color = dark ? GLOW.ember : GLOW.lamp;
+    const [x, y, z] = toWorld(pos, LAMP);
+    lamps.set(cellKey(pos), { at: [x + ASIDE, y, z + ASIDE], color, power: dark ? 2 : power });
   }
   sources.push(...lamps.values());
   for (const { feature, pos } of view.tiles) {
     if (feature === 'lift' && !dark) {
-      sources.push({ at: toWorld(pos, LAMP), color: GLOW.flame, power: 10 });
+      sources.push({ at: toWorld(pos, LAMP), color: GLOW.flame, power: 3 });
     } else if (feature === 'skylight') {
-      sources.push({ at: toWorld(pos, 2), color: GLOW.daylight, power: 20 });
+      // Beside the rope, which it would burn white.
+      const [x, y, z] = toWorld(pos, 2.2);
+      sources.push({ at: [x + 0.7, y, z + 0.7], color: GLOW.daylight, power: 7 });
     }
   }
   return sources;
@@ -51,9 +56,21 @@ function sourcesOf(view: GameView): Source[] {
 export function Lights({ view }: { view: GameView }) {
   const lights = useRef<(PointLight | null)[]>([]);
   const sources = sourcesOf(view);
-  const me = activeExplorer(view);
+  const beam = useRef<SpotLight>(null);
   const [target] = useState(() => new Object3D());
+  const me = activeExplorer(view);
+  const [x, , z] = me ? toWorld(me.pos) : [0, 0, 0];
+  const lit = me?.status === 'standing' && !me.hidden;
+  const power = !lit ? 0 : isDark(view) ? 9 : 26;
   useFrame(({ clock }, delta) => {
+    if (beam.current) {
+      // The lamp of whoever plays, seen from above: it is the one that casts shadows.
+      target.position.x = MathUtils.damp(target.position.x, x, 4, delta);
+      target.position.z = MathUtils.damp(target.position.z, z, 4, delta);
+      beam.current.position.set(target.position.x + 0.9, 3.1, target.position.z + 1);
+      beam.current.intensity = MathUtils.damp(beam.current.intensity, power, 4, delta);
+      beam.current.color.set(isDark(view) ? GLOW.ember : GLOW.lamp);
+    }
     lights.current.forEach((light, index) => {
       if (!light) return;
       const source = sources[index];
@@ -67,24 +84,27 @@ export function Lights({ view }: { view: GameView }) {
   });
   return (
     <>
-      <hemisphereLight args={['#7fa3b5', '#1a1512']} intensity={isDark(view) ? 0.55 : 0.75} />
-      {/* It follows whoever plays: the board outgrows what one shadow map can cover. */}
-      <group position={me ? toWorld(me.pos) : [0, 0, 0]}>
-        <directionalLight
-          position={[6, 14, 4]}
-          target={target}
-          intensity={isDark(view) ? 0.5 : 0.85}
-          color="#a9c8dc"
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-16}
-          shadow-camera-right={16}
-          shadow-camera-top={16}
-          shadow-camera-bottom={-16}
-          shadow-bias={-0.0006}
-        />
-        <primitive object={target} />
-      </group>
+      <hemisphereLight args={['#5aa6cc', '#0a2233']} intensity={isDark(view) ? 0.1 : 0.17} />
+      <directionalLight
+        position={[6, 14, 4]}
+        intensity={isDark(view) ? 0.06 : 0.13}
+        color="#9fd2ea"
+      />
+      <spotLight
+        ref={beam}
+        target={target}
+        angle={0.72}
+        penumbra={0.9}
+        distance={9}
+        decay={1.2}
+        intensity={0}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-near={0.5}
+        shadow-bias={-0.0015}
+        shadow-normalBias={0.02}
+      />
+      <primitive object={target} />
       {POOL.map((index) => (
         <pointLight
           key={index}
@@ -92,8 +112,8 @@ export function Lights({ view }: { view: GameView }) {
             lights.current[index] = light;
           }}
           intensity={0}
-          distance={7}
-          decay={1.6}
+          distance={4.6}
+          decay={1.7}
         />
       ))}
     </>

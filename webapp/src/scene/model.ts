@@ -4,7 +4,9 @@ import {
   type AnimationClip,
   type Mesh,
   type MeshStandardMaterial,
+  NoColorSpace,
   type Object3D,
+  RepeatWrapping,
   type SkinnedMesh,
   SRGBColorSpace,
   type Texture,
@@ -31,6 +33,16 @@ function useSkin(url: string) {
   });
 }
 
+/** A picture that holds numbers rather than colours, and repeats. */
+export function useGrain(url: string) {
+  pictures.add(url);
+  return useTexture(url, (texture) => {
+    texture.colorSpace = NoColorSpace;
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.anisotropy = 4;
+  });
+}
+
 /** What failed to load would otherwise stay so until the page is opened again. */
 export const forgetModels = () => {
   asked.forEach((url) => useGLTF.clear(url));
@@ -41,7 +53,7 @@ export const forgetModels = () => {
 const LIT = new Set(['glow', 'ember']);
 
 const isSkinned = (object: Object3D): object is SkinnedMesh => 'isSkinnedMesh' in object;
-const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object;
+export const isMesh = (object: Object3D): object is Mesh => 'isMesh' in object;
 
 /** A copy of a model that moves on its own. `only` names what to keep of a file with several. */
 function cast(scene: Object3D, only?: string, skin?: Texture) {

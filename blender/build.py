@@ -25,12 +25,33 @@ def explorers():
 def prowler():
     from lampyre import prowler as creature
 
-    rig, model = creature.build()
+    rig, model = creature.build(RAW)
     creature.animate_all(rig)
     return [rig, model], True
 
 
-BUILDS = {"explorers": explorers, "prowler": prowler}
+def rooms():
+    from lampyre import rooms as cave
+
+    return cave.build(pictures=RAW), False
+
+
+def _falling(name):
+    def build():
+        from lampyre import falls
+
+        return list(getattr(falls, name)()), True
+
+    return build
+
+
+BUILDS = {
+    "explorers": explorers,
+    "prowler": prowler,
+    "rooms": rooms,
+    "rubble": _falling("rubble"),
+    "breach": _falling("breach"),
+}
 
 
 def main():

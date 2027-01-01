@@ -11,11 +11,13 @@ const BUDGETS = [
   { name: 'first screen', match: /^index-.*\.(js|css)$/, limit: 135 },
   // Measured at 311 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
   { name: '3D board', match: /^PlayScreen-.*\.(js|css)$/, limit: 360 },
-  // Measured at 1,418 kB: seven characters, their skeletons and 28 animations. Fetched with the
-  // board, which is drawn without waiting for them.
-  { name: '3D models', match: /\.glb$/, limit: 1630 },
+  // Measured at 2,155 kB: seven characters, their skeletons and 28 animations for two thirds of it,
+  // the rock of the cave for the rest. Fetched with the board, which is drawn without waiting.
+  { name: '3D models', match: /\.glb$/, limit: 2480 },
   // Measured at 625 kB for the six of them. A game fetches those of its explorers.
   { name: 'explorers’ pictures', match: /^explorers-.*\.webp$/, limit: 720 },
+  // Measured at 136 kB: the grain of the rock and the hide of the prowler.
+  { name: 'cave pictures', match: /^(rooms|prowler)-.*\.webp$/, limit: 160 },
 ];
 
 const files = readdirSync(ASSETS);

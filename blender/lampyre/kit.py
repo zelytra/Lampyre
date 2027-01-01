@@ -3,6 +3,7 @@
 import math
 import os
 
+import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
 
@@ -193,6 +194,34 @@ def box(x, y, z):
     return Part(points, faces)
 
 
+def hull(points):
+    """The stone that holds all these points: flat faces and sharp edges, as broken rock has."""
+    mesh = bmesh.new()
+    for point in points:
+        mesh.verts.new(point)
+    found = bmesh.ops.convex_hull(mesh, input=mesh.verts)
+    bmesh.ops.delete(mesh, geom=[v for v in found["geom_interior"] if isinstance(v, bmesh.types.BMVert)], context="VERTS")
+    bmesh.ops.recalc_face_normals(mesh, faces=mesh.faces)
+    mesh.verts.index_update()
+    part = Part([v.co.copy() for v in mesh.verts], [tuple(v.index for v in face.verts) for face in mesh.faces])
+    mesh.free()
+    return part
+
+
+def chunk(rough, size, count=13):
+    """A broken stone around the origin. `size` is its half width along each axis."""
+    size = size if isinstance(size, tuple) else (size,) * 3
+    points = []
+    for index in range(count):
+        # Spread evenly over a ball, then shaken: no two are alike and none is thin.
+        z = 1 - 2 * (index + 0.5) / count
+        angle = index * 2.39996 + rough.uniform(-0.35, 0.35)
+        out = math.sqrt(1 - z * z)
+        far = rough.uniform(0.82, 1.12)
+        points.append(Vector((math.cos(angle) * out * size[0], math.sin(angle) * out * size[1], z * size[2])) * far)
+    return hull(points)
+
+
 class Model:
     """The parts of one model. Each is painted and tied to its bones as it is added.
 
@@ -296,8 +325,11 @@ def triangles(model):
     return sum(len(face.vertices) - 2 for face in model.data.polygons)
 
 
-def bake_shade(model, strength=0.75, reach=0.35, samples=64):
-    """Darkens the folds and the undersides once and for all: soft shadows that cost nothing."""
+def bake_shade(model, strength=0.75, reach=0.35, samples=64, among=()):
+    """Darkens the folds and the undersides once and for all: soft shadows that cost nothing.
+
+    The models of `among` cast their shade on it; any other is left out.
+    """
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.samples = samples
@@ -306,7 +338,7 @@ def bake_shade(model, strength=0.75, reach=0.35, samples=64):
     mesh = model.data
     shade = mesh.color_attributes.new("Shade", "FLOAT_COLOR", "POINT")
     mesh.color_attributes.active_color = shade
-    others = [o for o in scene.objects if o is not model and o.type == "MESH" and not o.hide_render]
+    others = [o for o in scene.objects if o is not model and o.type == "MESH" and not o.hide_render and o not in among]
     for other in others:
         other.hide_render = True
     for other in bpy.context.selected_objects:
@@ -320,8 +352,8 @@ def bake_shade(model, strength=0.75, reach=0.35, samples=64):
     for index in range(len(mesh.vertices)):
         light = 1 - strength * (1 - min(1.0, shade.data[index].color[0]))
         # The shade leans to blue, as the light of the cave does.
-        r, g, b, _ = paint.data[index].color
-        paint.data[index].color = (r * light, g * (light * 0.97 + 0.03), b * (light * 0.9 + 0.1), 1)
+        r, g, b, rest = paint.data[index].color
+        paint.data[index].color = (r * light, g * (light * 0.97 + 0.03), b * (light * 0.9 + 0.1), rest)
     mesh.color_attributes.remove(mesh.color_attributes["Shade"])
     mesh.color_attributes.active_color = mesh.color_attributes["Color"]
 
