@@ -8,7 +8,7 @@ import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { gestureOf, headingTo, restOf } from './gestures';
-import { standingSpot, toWorld } from './layout';
+import { footing, standingSpot, toWorld } from './layout';
 import { preloadModel, useDressedActor } from './model';
 import explorers from './models/explorers.glb?url';
 import { flatDistance, turn, walk, wrapped } from './motion';
@@ -49,9 +49,11 @@ function ExplorerFigure(props: ExplorerFigureProps) {
   const color = ROLE_COLOR[role];
   const { status, hidden, pos, seat } = explorer;
   const taken = status === 'taken';
-  const wading = tileAt(view.tiles, pos)?.feature === 'basin';
+  const room = tileAt(view.tiles, pos);
+  const wading = room?.feature === 'basin';
   const [x, , z] = toWorld(pos);
-  const target = [x + spot[0], taken ? -3 : wading ? WADE : 0, z + spot[1]] as const;
+  const [dx, dz] = footing(spot, room);
+  const target = [x + dx, taken ? -3 : wading ? WADE : 0, z + dz] as const;
   const start = useRef([...target] as [number, number, number]);
 
   const gesture = cue && gestureOf(cue.event, view);

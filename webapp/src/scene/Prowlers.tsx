@@ -1,13 +1,14 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import type { Group } from 'three';
-import { sameCell } from '../game/grid';
+import { sameCell, tileAt } from '../game/grid';
 import type { Cue } from '../game/store';
 import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import { prowlerMoveOf } from './gestures';
-import { prowlerSpot, toWorld } from './layout';
-import { preloadModel, useActor } from './model';
+import { footing, prowlerSpot, toWorld } from './layout';
+import { preloadModel, useDressedActor } from './model';
+import skin from './models/prowler-skin.webp';
 import stilts from './models/prowler.glb?url';
 import { flatDistance, turn, walk } from './motion';
 
@@ -27,12 +28,13 @@ interface ProwlerFigureProps {
 }
 
 function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps) {
-  const { model, glow, performer } = useActor(stilts);
+  const { model, glow, performer } = useDressedActor(stilts, 'prowler', skin);
   const figure = useRef<Group>(null);
   const heading = useRef(0);
   const { pos, dazed } = prowler;
   const [x, , z] = toWorld(pos);
-  const target = [x + spot[0], 0, z + spot[1]] as const;
+  const [dx, dz] = footing(spot, tileAt(view.tiles, pos));
+  const target = [x + dx, 0, z + dz] as const;
   const start = useRef([...target] as [number, number, number]);
 
   const move = cue && prowlerMoveOf(cue.event, prowler, view.explorers);

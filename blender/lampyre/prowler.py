@@ -1,22 +1,26 @@
-"""What walks in the pit: a blind shell on five stilts, with a ring of light for a mouth.
+"""What walks in the cave: a blind shell on five stilts, with a ring of light for a mouth.
 
 It looks towards -y. Its back is higher than the tallest hat.
 """
 
 import math
+import os
 import random
 
+import bpy
+import numpy as np
 from mathutils import Vector
 
 from . import rig as rigs
-from .kit import TAU, Model, ball, bake_shade, linear, loft, mix, ring, smoothstep, tube
+from .kit import TAU, Model, linear, loft, ring, smoothstep, tube
+from .paint import Each, blend, pack, picture, rough, step, unwrap
 from .rig import animate, cycle
+from .sculpt import Clay, ridge
 
-MOST = 7000
-SHELL = "#4a4560"
-EDGE = "#9a86a8"
-LIMB = "#37333f"
-BONE = "#cdbfae"
+SHELL = "#3a3f52"
+EDGE = "#8f8ea6"
+LIMB = "#2b2e3c"
+BONE = "#b9ab95"
 BODY = 0.84
 
 # From the front, which is -y: two reach ahead, two hold the sides, one pushes behind.
@@ -54,95 +58,132 @@ for _name, _angle in LEGS.items():
     BONES["claw." + _name] = ("shank." + _name, _ankle, _foot)
 
 
-def _plate(model, rough, at, size, bone, lift, count=26):
-    """One overlapping plate of the shell: ridged on top, sharp at the edge, hollow below."""
-
-    def ridged(angle):
-        return 1 + 0.035 * math.cos(angle * 7) + 0.02 * math.sin(angle * 13 + at[1] * 9)
-
-    rx, ry, rz = size
-    loops = []
-    for level in range(9):
-        t = level / 8
-        out = math.cos(t * math.pi / 2) ** 0.72
-        z = math.sin(t * math.pi / 2) * rz
-        loops.append(ring((at[0], at[1] + t * lift, at[2] + z), max(out, 0.03) * rx, max(out, 0.03) * ry, count, ridged))
-    under = [ring((at[0], at[1], at[2] - 0.012), rx * k, ry * k, count, ridged) for k in (0.55, 0.96)]
-    shell = loft([*under, *loops], True, True)
-    shell = shell.bent(lambda p: p + Vector((0, 0, rough.uniform(-0.004, 0.006))))
-    dark, pale = linear(SHELL), linear(EDGE)
+def _chitin(dark, pale, seed, scale=9.0):
+    """Old shell, damp and stained: pale where it has rubbed against the rock."""
+    low, high, stain = (np.array(linear(c), np.float32) for c in (dark, pale, "#1d2b38"))
 
     def tone(p):
-        edge = smoothstep(0.05, 0.0, abs(p.z - at[2])) if p.z > at[2] - 0.006 else 0
-        groove = 0.5 + 0.5 * math.cos(math.atan2(p.y - at[1], p.x - at[0]) * 7)
-        return mix(mix(dark, (0, 0, 0), 0.35 * (1 - groove)), pale, edge * 0.8)
+        cloud, grit = rough(p, scale, seed, 4), rough(p, scale * 6, seed + 1, 2)
+        color = np.tile(low, (len(p), 1)) * (1 + 0.5 * cloud + 0.22 * grit)[:, None]
+        color = blend(color, stain, step(0.1, 0.6, rough(p, scale * 0.5, seed + 2, 3)) * 0.6)
+        return np.maximum(blend(color, high, step(0.35, 0.8, cloud) * 0.45), 0)
 
-    model.add(shell, tone, bone, "shell", sharp=50)
-    for index in range(7):
-        angle = index / 7 * TAU + 0.2
-        where = Vector((at[0] + math.cos(angle) * rx * 0.6, at[1] + math.sin(angle) * ry * 0.6 + lift * 0.4, at[2] + rz * 0.72))
-        height = rough.uniform(0.03, 0.07)
-        lean = Vector((math.cos(angle) * 0.02, 0.035, height))
-        model.add(tube([where, where + lean * 0.6, where + lean], [0.014, 0.009, 0.002], 6), BONE, bone)
+    return tone
 
 
-def build():
+def _trunk(model):
+    """One body, melted together: a hunched back in rings, and the sockets of five legs."""
+    clay = Clay((-0.42, -0.46, BODY - 0.24), (0.42, 0.66, BODY + 0.3), 0.0125)
+    clay.add(clay.egg((0, -0.06, BODY + 0.03), (0.25, 0.25, 0.13)), 0.02)
+    clay.add(clay.egg((0, 0.17, BODY + 0.06), (0.235, 0.22, 0.155)), 0.05)
+    clay.add(clay.egg((0, 0.39, BODY + 0.0), (0.16, 0.2, 0.105)), 0.05)
+    clay.add(clay.limb((0, -0.15, BODY - 0.01), (0, -0.3, BODY - 0.088), 0.135, 0.112), 0.05)
+    for angle in LEGS.values():
+        hip = _joints(angle)[0]
+        clay.add(clay.limb((0, 0, BODY + 0.0), tuple(hip + (hip - Vector((0, 0, hip.z))) * 0.35), 0.06, 0.066), 0.05)
+    over = np.clip((clay.z - BODY + 0.01) / 0.05, 0, 1)
+    # Rings that slide under each other, a keel, and the sores of a life in the dark.
+    rings = ridge(np.sin((clay.y + 0.35 * np.abs(clay.x) ** 1.4) * 52))
+    clay.swell(rings * 0.0085 * over + 0.02 * np.exp(-((clay.x / 0.035) ** 2)) * over)
+    clay.swell(clay.noise(34, 5) * 0.005 + clay.noise(80, 6) * 0.003)
+    thing = clay.mesh("trunk", 3400)
+    points = np.array([v.co for v in thing.data.vertices], np.float32)
+    faces = [tuple(p.vertices) for p in thing.data.polygons]
+    bpy.data.objects.remove(thing)
+
+    def ties(p):
+        x, y, z = p
+        ahead, mid, rear = smoothstep(-0.2, -0.28, y), smoothstep(0.04, 0.16, y), smoothstep(0.24, 0.36, y)
+        return {k: w for k, w in {"maw": ahead, "body": (1 - ahead) * (1 - mid), "mid": mid * (1 - rear), "rear": rear}.items() if w > 0.01}
+
+    shell, belly = _chitin(SHELL, EDGE, 3), _chitin("#4a2b33", "#8d5a5e", 9, 14)
+
+    def tone(p):
+        fold = np.sin((p[:, 1] + 0.35 * np.abs(p[:, 0]) ** 1.4) * 52)
+        color = blend(shell(p), (0.004, 0.005, 0.008), step(-0.45, -0.95, fold) * step(-0.02, 0.03, p[:, 2] - BODY) * 0.8)
+        color = blend(color, np.array(linear(EDGE)), step(0.75, 1.0, fold) * step(0.0, 0.06, p[:, 2] - BODY) * 0.35)
+        return blend(color, belly(p), step(0.0, -0.06, p[:, 2] - BODY))
+
+    model.take(points, faces, clay.slope(points), Each(tone), [ties(p) for p in points], "shell", 1.3)
+    return clay
+
+
+def build(pictures=None):
+    """The rig and the creature. `pictures` is where its skin gets drawn."""
     rig = rigs.build("stilts", BONES)
-    model = Model("prowler")
-    rough = random.Random(11)
-    belly = ball((0.25, 0.33, 0.12), 18, 10).moved((0, 0.03, BODY - 0.05))
-    model.add(belly, lambda p: mix(linear("#6b4f5c"), linear(LIMB), smoothstep(-0.02, 0.08, p.z - BODY + 0.06)), "body")
-    _plate(model, rough, (0, 0.33, BODY - 0.03), (0.2, 0.19, 0.11), "rear", 0.08)
-    _plate(model, rough, (0, 0.17, BODY - 0.005), (0.27, 0.23, 0.15), "mid", 0.07)
-    _plate(model, rough, (0, -0.05, BODY + 0.005), (0.34, 0.31, 0.2), "body", 0.06)
-    # Light leaks from under the shell.
-    for y, rx, ry, bone in ((-0.05, 0.245, 0.225, "body"), (0.17, 0.2, 0.17, "mid")):
-        seam = [Vector((math.cos(a) * rx, y + math.sin(a) * ry, BODY - 0.022)) for a in (i / 28 * TAU for i in range(29))]
-        model.add(tube(seam, 0.009, 5, False), "#ffb59a", bone, "ember")
+    model = Model("prowler", drawn=True)
+    shaken = random.Random(11)
+    clay = _trunk(model)
+    bone = Each(_chitin(BONE, "#efe6d2", 21, 30))
+
+    def top(x, y):
+        """Where the back is, above a place."""
+        for z in np.arange(BODY + 0.28, BODY - 0.1, -0.004):
+            if clay._at((np.array([[x, y, z]], np.float32) - clay.low) / clay.grain)[0] < 0:
+                return z
+        return BODY
+
+    for y, across, tie in ((-0.16, 0.09, "body"), (-0.05, 0.13, "body"), (0.06, 0.12, "body"), (0.17, 0.13, "mid"), (0.27, 0.1, "mid"), (0.38, 0.07, "rear"), (0.47, 0.045, "rear")):
+        for x in (-across, 0, across):
+            # Spines, longer along the keel, all swept back.
+            at = Vector((x + shaken.uniform(-0.012, 0.012), y + shaken.uniform(-0.012, 0.012), 0))
+            at.z = top(at.x, at.y) - 0.008
+            long = shaken.uniform(0.05, 0.085) * (1.35 if x == 0 else 0.8)
+            tip = at + Vector((x * 0.35, long * 0.75, long))
+            model.add(tube([at, at.lerp(tip, 0.5) + Vector((0, -0.008, 0.008)), tip], [0.013, 0.0085, 0.0012], 6), bone, tie, "shell", detail=0.6)
 
     # The mouth: a lip, a ring of light within, and teeth that point to the middle.
     at = Vector((0, -0.335, BODY - 0.1))
     tilt = (62, 0, 0)
 
-    def hoop(radius, thick, squash=1.0, count=24):
+    def hoop(radius, thick, squash=1.0, count=22, wave=0.0):
         loops = []
         for index in range(count + 1):
             a = index / count * TAU
             mid = Vector((math.cos(a), math.sin(a), 0))
-            loops.append([mid * (radius + math.cos(b) * thick) + Vector((0, 0, math.sin(b) * thick * squash)) for b in (i / 8 * TAU for i in range(8))])
+            fat = thick * (1 + wave * math.cos(a * 11))
+            loops.append([mid * (radius + math.cos(b) * fat) + Vector((0, 0, math.sin(b) * fat * squash)) for b in (i / 8 * TAU for i in range(8))])
         return loft(loops, False, False).moved(at, tilt)
 
-    model.add(hoop(0.125, 0.034, 1.3), lambda p: mix(linear(LIMB), linear(EDGE), 0.25), "maw", "shell")
-    model.add(hoop(0.094, 0.0155), "#ffd9c8", "maw", "ember")
+    model.add(hoop(0.122, 0.032, 1.3, 33, 0.16), Each(_chitin("#6a3038", "#b0686a", 31, 26)), "maw", "shell")
+    model.add(hoop(0.09, 0.0135), "#ffd9c8", "maw", "ember")
     throat = loft([ring((0, 0, z), r, r, 18) for r, z in ((0.108, 0.0), (0.085, -0.03), (0.04, -0.05))], False, True)
-    model.add(throat.moved(at, tilt), "#1a1014", "maw")
-    for index in range(11):
-        a = index / 11 * TAU
-        base = Vector((math.cos(a) * 0.112, math.sin(a) * 0.112, 0.02))
-        tooth = tube([base, base * 0.8 + Vector((0, 0, 0.024)), base * 0.56 + Vector((0, 0, 0.016))], [0.014, 0.009, 0.0015], 5)
-        model.add(tooth.moved(at, tilt), BONE, "maw")
-    neck = tube([(0, -0.2, BODY - 0.055), (0, -0.245, BODY - 0.07), (0, -0.285, BODY - 0.082)], [0.13, 0.125, 0.11], 16)
-    model.add(neck, LIMB, lambda p: {"body": smoothstep(-0.28, -0.2, p.y) + 0.01, "maw": smoothstep(-0.2, -0.28, p.y)})
+    model.add(throat.moved(at, tilt), "#1a0a0c", "maw")
+    for row, (count, out, long) in enumerate(((13, 0.114, 0.6), (9, 0.1, 0.5))):
+        for index in range(count):
+            a = (index + row * 0.5) / count * TAU
+            base = Vector((math.cos(a) * out, math.sin(a) * out, 0.02 - row * 0.014))
+            tooth = tube([base, base * 0.8 + Vector((0, 0, 0.026)), base * long + Vector((0, 0, 0.014))], [0.011, 0.007, 0.0012], 5)
+            model.add(tooth.moved(at, tilt), bone, "maw", "shell", detail=0.5)
     for side, sign in ((".L", 1), (".R", -1)):
         path = [(0.07 * sign, -0.37, BODY - 0.17), (0.095 * sign, -0.41, BODY - 0.27), (0.1 * sign, -0.43, BODY - 0.38), (0.085 * sign, -0.415, BODY - 0.48)]
-        model.add(tube(path, [0.015, 0.011, 0.008, 0.003], 7), lambda p: mix(linear(BONE), linear(LIMB), smoothstep(0.35, 0.7, p.z)), "feeler" + side, smooth=1)
+        model.add(tube(path, [0.015, 0.011, 0.008, 0.003], 7), Each(_chitin("#6b5048", BONE, 41, 30)), "feeler" + side, "shell", smooth=1)
 
+    limb, claw = Each(_chitin(LIMB, EDGE, 51, 16)), Each(_chitin("#5a5148", BONE, 61, 24))
     for name, angle in LEGS.items():
         hip, knee, ankle, foot = _joints(angle)
-        thigh = tube([hip, hip.lerp(knee, 0.35), hip.lerp(knee, 0.8), knee], [0.05, 0.056, 0.035, 0.03], 9)
-        model.add(thigh, LIMB, "thigh." + name, "shell", smooth=1)
-        model.add(ball(0.042, 10, 7).moved(knee), mix(linear(LIMB), linear(EDGE), 0.5), "shank." + name, "shell")
-        bow = (ankle - hip).normalized() * 0.02
-        shank = tube([knee, knee.lerp(ankle, 0.3) + bow, knee.lerp(ankle, 0.75) + bow, ankle], [0.032, 0.036, 0.024, 0.019], 9)
-        model.add(shank, lambda p, k=knee.z: mix(linear(LIMB), linear(EDGE), smoothstep(k, 0.3, p.z) * 0.45), "shank." + name, "shell", smooth=1)
-        for step in (0.25, 0.45, 0.65):
-            base = knee.lerp(ankle, step) + bow
-            out = _around(angle, 1, 0).normalized()
-            model.add(tube([base, base + out * 0.045 + Vector((0, 0, 0.03))], [0.01, 0.0015], 5), BONE, "shank." + name)
-        model.add(ball(0.025, 8, 6).moved(ankle), mix(linear(LIMB), linear(EDGE), 0.6), "claw." + name, "shell")
-        model.add(tube([ankle, ankle.lerp(foot, 0.5), foot], [0.021, 0.015, 0.003], 7), lambda p: mix(linear(BONE), linear(LIMB), smoothstep(0.05, 0.3, p.z)), "claw." + name)
-    body = model.join(MOST)
-    bake_shade(body, strength=0.6)
+        out = _around(angle, 1, 0).normalized()
+        arch = Vector((0, 0, 0.022))
+        thigh = [hip, hip.lerp(knee, 0.18) + arch, hip.lerp(knee, 0.45) + arch * 1.4, hip.lerp(knee, 0.8) + arch * 0.6, hip.lerp(knee, 0.93), knee]
+        model.add(tube(thigh, [0.045, 0.057, 0.06, 0.04, 0.027, 0.034], 10), limb, "thigh." + name, "shell")
+        bow = (ankle - hip).normalized() * 0.026
+        shank = [knee, knee.lerp(ankle, 0.08), knee.lerp(ankle, 0.3) + bow, knee.lerp(ankle, 0.72) + bow, knee.lerp(ankle, 0.94), ankle]
+        model.add(tube(shank, [0.036, 0.027, 0.038, 0.025, 0.016, 0.02], 10), limb, "shank." + name, "shell")
+        for spur in (0.2, 0.34, 0.48, 0.62, 0.76):
+            base = knee.lerp(ankle, spur) + bow
+            aside = Vector((-out.y, out.x, 0)) * shaken.choice((-1, 1)) * 0.02
+            tip = base + out * shaken.uniform(0.045, 0.065) + aside + Vector((0, 0, -0.028))
+            model.add(tube([base, tip], [0.009, 0.001], 5), bone, "shank." + name, "shell", detail=0.5)
+        # Bristles feel the air for it.
+        for _ in range(5):
+            base = hip.lerp(knee, shaken.uniform(0.25, 0.9)) + arch
+            tip = base + Vector((shaken.uniform(-0.04, 0.04), shaken.uniform(-0.04, 0.04), 0.085))
+            model.add(tube([base, tip], [0.003, 0.0008], 3, False), LIMB, "thigh." + name, detail=0.3)
+        model.add(tube([ankle, ankle.lerp(foot, 0.5) + bow * 0.5, foot], [0.022, 0.016, 0.002], 8), claw, "claw." + name, "shell")
+    unwrap(model.pieces, model.details)
+    body = model.join()
+    pack(body)
+    picture(body, model.tones, os.path.join(pictures, "prowler-skin.webp"))
     rigs.bind(body, rig)
     return rig, body
 

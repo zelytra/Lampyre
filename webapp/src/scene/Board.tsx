@@ -1,6 +1,6 @@
 import { CameraControls, Sparkles } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { Bloom, BrightnessContrast, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { type ReactNode, Suspense, useEffect, useRef } from 'react';
 import type { Fog, Group } from 'three';
 import { placeOfEvent } from '../game/places';
@@ -17,11 +17,12 @@ import { toWorld } from './layout';
 import { Lights } from './Lights';
 import { Marks } from './Marks';
 import { forgetModels } from './model';
+import { GLOW } from './palette';
 import { Prowlers } from './Prowlers';
 import { Retry } from './Retry';
-import { PendingRoom, Rooms } from './Rooms';
+import { BareRooms, PendingRoom, Rooms } from './Rooms';
 
-const DARK = '#080d10';
+const DARK = '#0a1f2e';
 const CAMERA_OFFSET = [0, 8.2, 7.4] as const;
 /** Below this width for one unit of height, the camera steps back to keep the sides in view. */
 const COMFORTABLE_ASPECT = 1.15;
@@ -110,18 +111,20 @@ export function Board(props: BoardProps) {
       <Camera focus={focus} recenter={recenter} />
       <Lights view={view} />
       <Quake trigger={quakes}>
-        <Rooms tiles={view.tiles} spores={view.spores} />
-        {view.pending && choice.at && (
-          <PendingRoom
-            pending={view.pending}
-            offer={choice.offer}
-            at={choice.at}
-            turns={choice.turns}
-            onTurn={onTurnRoom}
-          />
-        )}
         {/* The board does not wait for the models. */}
         <Retry onRetry={forgetModels}>
+          <Suspense fallback={<BareRooms tiles={view.tiles} />}>
+            <Rooms tiles={view.tiles} spores={view.spores} />
+            {view.pending && choice.at && (
+              <PendingRoom
+                pending={view.pending}
+                offer={choice.offer}
+                at={choice.at}
+                turns={choice.turns}
+                onTurn={onTurnRoom}
+              />
+            )}
+          </Suspense>
           <Suspense fallback={null}>
             <Explorers view={view} cue={cue} />
             <Prowlers view={view} cue={cue} />
@@ -138,17 +141,18 @@ export function Board(props: BoardProps) {
         <Effects cue={cue} view={view} />
       </Quake>
       <Sparkles
-        count={90}
+        count={36}
         scale={[26, 5, 26]}
         position={[0, 2, 0]}
-        size={1.6}
+        size={1.8}
         speed={0.25}
-        opacity={0.35}
-        color="#bcd3da"
+        opacity={0.45}
+        color={GLOW.motes}
       />
       <EffectComposer>
-        <Bloom mipmapBlur intensity={0.7} luminanceThreshold={1} />
-        <Vignette offset={0.25} darkness={0.7} />
+        <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.85} />
+        <BrightnessContrast brightness={-0.02} contrast={0.16} />
+        <Vignette offset={0.25} darkness={0.75} />
       </EffectComposer>
     </Canvas>
   );

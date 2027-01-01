@@ -64,7 +64,7 @@ player or seals the pit.
 | `protocol` | Generated from the Rust types. Never edited. |
 | `net` | The HTTP calls, the seats kept by this browser, the connection. |
 | `game` | The state on screen, and how events are played onto it. |
-| `scene` | The 3D board. The rooms are built in code; the characters are models, in `scene/models`. |
+| `scene` | The 3D board. Characters, rock and rockfalls are models, in `scene/models`; water, ropes and lights are code. |
 | `art` | The pictures supplied by others, shown in place of a drawing when they are there. |
 | `features` | The screens: home, lobby, play. |
 | `shared`, `styles`, `i18n` | The common components, the design tokens, the texts. |
@@ -79,6 +79,11 @@ and from the event on stage for the second, and `Performer.ts` goes from one ani
 The models come out of [`blender`](../../blender/README.md) and are never edited by hand. The site's
 security policy refuses WebAssembly and `blob:` addresses, which rules out the usual mesh decoders and
 pictures inside a model: what the explorers wear is a picture beside it, see `skins.ts`.
+
+**A room is put together from pieces.** `rooms.glb` holds walls, gates, corners and one ground per kind
+of room, all made for the east. `rock.ts` picks them from the openings of the room and a seed drawn from
+its place, turns them and merges them into one mesh, so that a full cave costs one draw call a room.
+`stone.ts` lights it: the glow of the moulds and of the ground is computed there, not by lamps.
 
 The 3D part is loaded when a game is played, not with the home page.
 `webapp/scripts/check-bundle-size.mjs` holds the budget of each.

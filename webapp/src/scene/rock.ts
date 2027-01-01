@@ -1,196 +1,137 @@
 import {
   BufferAttribute,
-  type BufferGeometry,
-  Color,
-  ConeGeometry,
-  CylinderGeometry,
-  IcosahedronGeometry,
-  Matrix4,
-  OctahedronGeometry,
-  Quaternion,
-  Euler,
-  RingGeometry,
+  BufferGeometry,
+  type InterleavedBufferAttribute,
+  type Mesh,
+  type Object3D,
   Vector3,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { isOpen, SIDES } from '../game/grid';
 import type { Feature } from '../protocol/Feature';
-import { angleOf, APOTHEM, CORNER, randomFrom } from './layout';
-import { FLOOR_COLOR } from './palette';
+import type { Tile } from '../protocol/Tile';
+import { angleOf, randomFrom } from './layout';
 
-type Random = () => number;
+/** A piece of cave as Blender made it, in plain numbers: see `stone.ts` for what they mean. */
+interface Piece {
+  position: Float32Array;
+  normal: Float32Array;
+  color: Float32Array;
+  live: Float32Array;
+  index: Uint32Array;
+}
 
-function paint(geometry: BufferGeometry, color: Color, random: Random) {
-  const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-  flat.deleteAttribute('uv');
-  flat.computeVertexNormals();
-  const count = flat.getAttribute('position').count;
-  const colors = new Float32Array(count * 3);
-  for (let face = 0; face < count; face += 3) {
-    const shade = color.clone().multiplyScalar(0.82 + random() * 0.36);
-    for (let corner = 0; corner < 3; corner += 1) shade.toArray(colors, (face + corner) * 3);
+/** The pieces by name: grounds, walls, gates, corners and ropes. */
+export type Kit = Map<string, Piece>;
+
+type Attribute = BufferAttribute | InterleavedBufferAttribute;
+
+function numbers(attribute: Attribute, size: number) {
+  const read = new Float32Array(attribute.count * size);
+  for (let i = 0; i < attribute.count; i += 1)
+    for (let part = 0; part < size; part += 1)
+      read[i * size + part] = attribute.getComponent(i, part);
+  return read;
+}
+
+/** Takes the pieces out of their file, where they are packed in small numbers. */
+export function kitOf(scene: Object3D): Kit {
+  const kit: Kit = new Map();
+  scene.updateMatrixWorld(true);
+  scene.traverse((object) => {
+    if (!('isMesh' in object)) return;
+    const { geometry, matrixWorld, name } = object as Mesh;
+    const position = numbers(geometry.getAttribute('position'), 3);
+    const at = new Vector3();
+    for (let i = 0; i < position.length; i += 3)
+      at.fromArray(position, i).applyMatrix4(matrixWorld).toArray(position, i);
+    kit.set(name, {
+      position,
+      normal: numbers(geometry.getAttribute('normal'), 3),
+      color: numbers(geometry.getAttribute('color'), 4),
+      live: numbers(geometry.getAttribute('uv'), 2),
+      index: Uint32Array.from(geometry.index?.array ?? []),
+    });
+  });
+  return kit;
+}
+
+/** Puts pieces together in a single mesh, each turned by some quarters from the east. */
+function assemble(parts: { piece: Piece; turns: number }[]) {
+  const points = parts.reduce((sum, { piece }) => sum + piece.position.length / 3, 0);
+  const corners = parts.reduce((sum, { piece }) => sum + piece.index.length, 0);
+  const position = new Float32Array(points * 3);
+  const normal = new Int8Array(points * 4);
+  const color = new Uint16Array(points * 4);
+  const live = new Uint8Array(points * 4);
+  const index = new Uint32Array(corners);
+  let [at, corner] = [0, 0];
+  for (const { piece, turns } of parts) {
+    const [cos, sin] = [Math.cos(angleOf(turns)), Math.sin(angleOf(turns))];
+    const count = piece.position.length / 3;
+    for (let i = 0; i < count; i += 1) {
+      const to = at + i;
+      const [x, y, z] = [0, 1, 2].map((part) => piece.position[i * 3 + part]);
+      position[to * 3] = x * cos - z * sin;
+      position[to * 3 + 1] = y;
+      position[to * 3 + 2] = x * sin + z * cos;
+      const [nx, ny, nz] = [0, 1, 2].map((part) => piece.normal[i * 3 + part]);
+      normal[to * 4] = (nx * cos - nz * sin) * 127;
+      normal[to * 4 + 1] = ny * 127;
+      normal[to * 4 + 2] = (nx * sin + nz * cos) * 127;
+      for (let part = 0; part < 4; part += 1)
+        color[to * 4 + part] = piece.color[i * 4 + part] * 65535;
+      for (let part = 0; part < 2; part += 1) live[to * 4 + part] = piece.live[i * 2 + part] * 255;
+    }
+    for (let i = 0; i < piece.index.length; i += 1) index[corner + i] = piece.index[i] + at;
+    at += count;
+    corner += piece.index.length;
   }
-  flat.setAttribute('color', new BufferAttribute(colors, 3));
-  return flat;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new BufferAttribute(normal, 4, true));
+  geometry.setAttribute('color', new BufferAttribute(color, 4, true));
+  geometry.setAttribute('live', new BufferAttribute(live, 4, true));
+  geometry.setIndex(new BufferAttribute(index, 1));
+  return geometry;
 }
 
-function boulder(random: Random, color: Color, at: Vector3, width: number, height: number) {
-  const matrix = new Matrix4().compose(
-    at,
-    new Quaternion().setFromEuler(new Euler(random() * 0.5, random() * 6, random() * 0.5)),
-    new Vector3(width, height, width),
-  );
-  return paint(new IcosahedronGeometry(1, 0), color, random).applyMatrix4(matrix);
+function take(kit: Kit, name: string) {
+  const piece = kit.get(name);
+  if (!piece) throw new Error(`The cave has no piece called ${name}`);
+  return piece;
 }
 
-/** From the centre to the edge of the square, in the direction `angle`. */
-function edgeAt(angle: number) {
-  const side = Math.PI / 2;
-  return APOTHEM / Math.cos(angle - Math.round(angle / side) * side);
+/** A piece on its own, as it was made: for the east. */
+export const buildPiece = (kit: Kit, name: string) =>
+  assemble([{ piece: take(kit, name), turns: 0 }]);
+
+type Shape = Pick<Tile, 'openings' | 'feature' | 'slope'>;
+
+/** Those with a front and a back: the gantry of the lift, the pit that `footing` goes around. */
+const STRAIGHT = new Set<Feature>(['lift', 'den', 'skylight']);
+
+/** How many quarters the ground is turned by. */
+function turnsOf({ openings, feature, slope }: Shape, random: () => number) {
+  if (feature === 'ledge' || feature === 'slide') return slope ?? 0;
+  if (feature === 'squeeze') return SIDES.find((dir) => isOpen(openings, dir)) ?? 0;
+  return STRAIGHT.has(feature) ? 0 : Math.floor(random() * 4);
 }
 
-/** How deep the pool of a basin is dug, and how far it spreads. */
-const POOL_DEPTH = 0.16;
-export const POOL_RADIUS = 0.72;
-
-/** Worn stone, never higher than the feet of the explorers. A basin is dug out in its middle. */
-function buildFloor(dug: boolean, seed: number) {
-  const floor = new RingGeometry(0.001, 1, 24, 6);
-  floor.rotateX(-Math.PI / 2);
-  const at = floor.getAttribute('position');
-  for (let i = 0; i < at.count; i += 1) {
-    const angle = Math.atan2(at.getZ(i), at.getX(i));
-    const reach = Math.hypot(at.getX(i), at.getZ(i));
-    const out = reach * edgeAt(angle) * 0.985;
-    const [x, z] = [Math.cos(angle) * out, Math.sin(angle) * out];
-    const wear = Math.abs(Math.sin(x * 7 + seed) * Math.cos(z * 6 - seed)) * 0.035;
-    const pool = dug ? POOL_DEPTH * Math.min(1, Math.max(0, (POOL_RADIUS - out) / 0.18)) : 0;
-    at.setXYZ(i, x, -wear - pool, z);
-  }
-  return floor;
-}
-
-/** A hexagonal column of basalt standing on the edge of a room. */
-function column(random: Random, color: Color, at: Vector3, width: number, height: number) {
-  const shaft = new CylinderGeometry(width * 0.92, width, height + 0.3, 6);
-  shaft.rotateY(random() * 0.3);
-  shaft.rotateX((random() - 0.5) * 0.12);
-  shaft.translate(at.x, height / 2 - 0.15, at.z);
-  return paint(shaft, color, random);
-}
-
-function spike(random: Random, color: Color, at: Vector3, height: number) {
-  const cone = new ConeGeometry(height * 0.24, height, 6);
-  cone.rotateZ((random() - 0.5) * 0.25);
-  cone.translate(at.x, height / 2 - 0.03, at.z);
-  return paint(cone, color, random);
-}
-
-const BASALT = new Color('#47525b');
-const LIMESTONE = new Color('#b3a486');
-
-/** A point of the side `dir`: `along` it from -0.5 to 0.5, `out` from the centre in apothems. */
-function onSide(dir: number, along: number, out: number) {
-  const angle = angleOf(dir);
-  const x = Math.cos(angle) * APOTHEM * out - Math.sin(angle) * along * 2 * APOTHEM;
-  const z = Math.sin(angle) * APOTHEM * out + Math.cos(angle) * along * 2 * APOTHEM;
-  return new Vector3(x, 0, z);
-}
+const WALLS = 6;
+const GATES = 2;
+const CORNERS = 2;
 
 /**
- * The stone of a room in a single mesh: its floor, a rank of basalt columns along each closed
- * side, and a gap between shorter ones for each opening. One draw call per room, whatever it holds.
+ * The stone of a room in a single mesh: the ground of its kind, a wall along each closed side, a way
+ * through on the others, and the corners. One draw call per room, whatever it holds.
  */
-export function buildRoom(openings: number, feature: Feature, seed: number): BufferGeometry {
+export function buildRoom(kit: Kit, room: Shape, seed: number): BufferGeometry {
   const random = randomFrom(seed);
-  const dug = feature === 'basin';
-  const ground = new Color(FLOOR_COLOR[feature]);
-  const slab = new CylinderGeometry(CORNER * 0.985, CORNER * 0.9, 0.36, 4, 1, true);
-  slab.rotateY(Math.PI / 4);
-  slab.translate(0, -0.2, 0);
-  const parts = [paint(slab, ground, random), paint(buildFloor(dug, seed), ground, random)];
-
-  for (const dir of SIDES) {
-    if (isOpen(openings, dir)) {
-      for (const along of [-0.45, -0.35, 0.35, 0.45]) {
-        const height = 0.12 + Math.abs(along) * 0.9 + random() * 0.1;
-        const at = onSide(dir, along, 0.93 + random() * 0.03);
-        parts.push(column(random, BASALT, at, 0.12 + random() * 0.02, height));
-      }
-      for (const along of [-0.25, 0.25]) {
-        const size = 0.07 + random() * 0.04;
-        parts.push(boulder(random, BASALT, onSide(dir, along, 0.9), size, size));
-      }
-      continue;
-    }
-    for (let along = -0.45; along < 0.5; along += 0.1) {
-      // Taller towards the corners: the board reads as cells rather than as one flat wall.
-      const height = 0.46 + Math.abs(along) * 0.28 + random() * 0.13;
-      const at = onSide(dir, along, 0.93 + random() * 0.03);
-      parts.push(column(random, BASALT, at, 0.115 + random() * 0.02, height));
-    }
-    for (let fallen = 0; fallen < 2; fallen += 1) {
-      const size = 0.05 + random() * 0.06;
-      const at = onSide(dir, (random() - 0.5) * 0.8, 0.74 + random() * 0.06);
-      parts.push(boulder(random, BASALT, at, size, size * 0.8));
-    }
-    if (random() < (dug ? 0.9 : 0.35)) {
-      const at = onSide(dir, (random() - 0.5) * 0.7, 0.8);
-      parts.push(spike(random, dug ? LIMESTONE : BASALT, at, 0.22 + random() * 0.2));
-    }
-  }
-
-  if (dug) {
-    const stones = 17;
-    for (let index = 0; index < stones; index += 1) {
-      const angle = (index / stones) * Math.PI * 2;
-      const out = POOL_RADIUS + (random() - 0.5) * 0.06;
-      const at = new Vector3(Math.cos(angle) * out, 0, Math.sin(angle) * out);
-      parts.push(boulder(random, LIMESTONE, at, 0.1 + random() * 0.05, 0.035 + random() * 0.02));
-    }
-  }
-
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
-}
-
-/** Glowing quartz at the foot of some closed sides, or nothing when the room has none. */
-export function buildCrystals(openings: number, seed: number): BufferGeometry | null {
-  const random = randomFrom(seed + 41);
-  const parts: BufferGeometry[] = [];
-  for (const dir of SIDES) {
-    if (isOpen(openings, dir) || random() > 0.4) continue;
-    const foot = onSide(dir, (random() - 0.5) * 0.6, 0.78);
-    for (let index = 0; index < 4; index += 1) {
-      const height = 0.1 + random() * 0.14;
-      const crystal = new OctahedronGeometry(1, 0);
-      crystal.scale(height * 0.28, height, height * 0.28);
-      crystal.rotateZ((random() - 0.5) * 1.1);
-      crystal.rotateX((random() - 0.5) * 1.1);
-      const [dx, dz] = [(random() - 0.5) * 0.16, (random() - 0.5) * 0.16];
-      crystal.translate(foot.x + dx, height * 0.5, foot.z + dz);
-      parts.push(crystal);
-    }
-  }
-  if (parts.length === 0) return null;
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
-}
-
-/** A heap in the middle of the room, for a collapsed fault. */
-export function buildRubble(seed: number): BufferGeometry {
-  const random = randomFrom(seed + 17);
-  const color = new Color('#8a6a58');
-  const parts = Array.from({ length: 11 }, (_, index) => {
-    const angle = index * 2.4;
-    const distance = 0.08 + index * 0.06;
-    const size = 0.3 - index * 0.014;
-    const at = new Vector3(Math.cos(angle) * distance, size * 0.6, Math.sin(angle) * distance);
-    return boulder(random, color, at, size, size * 0.9);
-  });
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
+  const pick = (name: string, count: number) => take(kit, `${name}${Math.floor(random() * count)}`);
+  const ground = { piece: take(kit, room.feature), turns: turnsOf(room, random) };
+  const around = SIDES.flatMap((dir) => [
+    { piece: isOpen(room.openings, dir) ? pick('gate', GATES) : pick('wall', WALLS), turns: dir },
+    { piece: pick('corner', CORNERS), turns: dir },
+  ]);
+  return assemble([ground, ...around]);
 }

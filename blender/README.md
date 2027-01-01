@@ -1,6 +1,6 @@
 # The models
 
-The characters of the game are modelled, rigged and animated by these Python scripts, which
+The characters and the cave of the game are modelled and animated by these Python scripts, which
 [Blender](https://www.blender.org) runs. The scripts are the source: a shape is changed here and built
 again, never in the `.glb` file.
 
@@ -25,6 +25,10 @@ bash blender/build.sh explorers --keep
 | `lampyre/body.py`, `lampyre/outfit.py` | The body of a caver in their suit, and what all cavers wear: harness, ropes, helmet. |
 | `lampyre/explorers.py`, `lampyre/moves.py` | The six explorers and the gear of each, one skeleton for all, and what they do. |
 | `lampyre/prowler.py` | The prowler and its moves. |
+| `lampyre/stone.py` | Broken rock, its colours, the light it catches, and the picture of its grain. |
+| `lampyre/flora.py` | What glows: mushrooms, brackets, crystals. |
+| `lampyre/rooms.py` | The pieces a room is put together from, and the rope lines. |
+| `lampyre/falls.py` | The rockfall and the blasted wall, simulated then recorded as animations. |
 | `lampyre/stage.py` | Lights and camera, to photograph a model while working on it. |
 
 ## What the game expects
@@ -33,8 +37,13 @@ bash blender/build.sh explorers --keep
   `webapp/src/scene/gestures.ts` gives it. `models.test.ts` checks that none is missing.
 - **Size.** A model looks towards -y in Blender, which is the front of the board, with its feet at
   zero. An explorer is one unit tall without the helmet; the scene scales them.
+- **The cave.** Pieces are made for the east, corners for the south-east, and the game turns them. A way
+  out stays free of rock and growth: `rock.test.ts` checks it for every kind of room.
+- **Restraint.** The cave is dark and blue, the rims are bare rock, and a light is rare: explorers and
+  ways out are seen first. Only the spore grotto is lush.
 - **Colours** are in the vertices, or in a picture beside the model: each explorer has
-  `explorers-<role>.webp`, which `webapp/src/scene/skins.ts` lists. Never a picture inside the `.glb`,
+  `explorers-<role>.webp`, which `webapp/src/scene/skins.ts` lists. For the cave, the vertex's alpha is
+  its mould and its second coordinate its own light. Never a picture inside the `.glb`,
   nor a compressed mesh: the site's security policy refuses what it takes to read them.
 - **Weight.** At most 15,000 triangles a character, and few surfaces, each of which costs a draw call.
   `webapp/scripts/check-bundle-size.mjs` holds the budget of the files.
