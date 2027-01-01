@@ -5,6 +5,7 @@
 *.woff binary
 *.woff2 binary
 *.glb binary
+*.webp binary
 
 # Generated: collapsed in a pull request, still compared by CI.
 webapp/src/protocol/** linguist-generated=true

@@ -116,7 +116,7 @@ class Clay:
         return total
 
 
-def ridge(wave, sharp=2.0):
+def ridge(wave, sharp=1.35):
     """Turns a wave into folds: round on top, pinched between."""
     return 1 - np.abs(wave) ** (1 / sharp) * 2
 

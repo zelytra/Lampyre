@@ -4,13 +4,17 @@ Everybody stands one unit tall without their helmet and looks towards -y, their 
 """
 
 import math
+import os
 
+import numpy as np
 from mathutils import Vector
 
+from . import paint
 from . import rig as rigs
 from .body import BONES, CARRIED, Body
-from .kit import TAU, Model, ball, bake_shade, box, linear, loft, mix, ring, smoothstep, tube
-from .outfit import DARK, STEEL, WEB, Dresser, curve, gloves, head, helmet, lathe, muddy, rope
+from .kit import TAU, Model, ball, box, linear, loft, mix, ring, smoothstep, tube
+from .outfit import DARK, STEEL, WEB, Dresser, curve, gloves, head, helmet, lathe, muddy
+from .paint import Each, blend
 
 # The hand closes around this line, which goes forward.
 GRIP = Vector((-0.181, -0.03, 0.412))
@@ -19,46 +23,54 @@ SILVER = "#cdd5d6"
 
 def _suit(dress, color, panel, bands=None, wear=0.8):
     """The oversuit: tough cloth on what rubs the rock, and bands that shine back if asked."""
-    main, tough = linear(color), linear(panel)
-    shine = linear(bands) if bands else None
+    main, tough = np.array(linear(color)), np.array(linear(panel))
 
-    def cloth(p):
-        x = abs(p.x)
-        sleeve = x > 0.1 and p.z > 0.47 and x > 0.128 - (p.z - 0.7) * 0.25
-        knee = p.z < 0.345 and p.y < 0.012
-        shoulder = p.z > 0.79 + 0.25 * max(0, 0.07 - x)
-        elbow = sleeve and p.z < 0.69 and p.y > -0.004
-        seat = 0.455 < p.z < 0.56 and p.y > 0.03
-        flank = not sleeve and 0.6 < p.z < 0.775 and x > 0.066
-        # The flap over the zip, off the middle.
-        zip_line = p.y < -0.02 and abs(p.x - 0.006) < 0.0028 and p.z > 0.5
-        if shine:
-            round_chest = not sleeve and abs(p.z - 0.672) < 0.0085
-            round_arm = sleeve and abs(p.z - 0.715) < 0.008
-            round_leg = abs(p.z - 0.385) < 0.0085 and p.z < 0.47
-            if round_chest or round_arm or round_leg:
-                return shine
-        return tough if knee or shoulder or elbow or seat or flank or zip_line else main
+    def work(p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+        least = np.minimum.reduce
+        sleeve = (z > 0.47) & (x > 0.094 + 0.2 * np.maximum(0, 0.74 - z))
+        # How far inside each patch of tough cloth: negative is out.
+        knee = np.minimum(0.345 - z, 0.012 - y)
+        shoulder = z - 0.79 - 0.25 * np.maximum(0, 0.07 - x)
+        elbow = np.where(sleeve, np.minimum(0.69 - z, y + 0.004), -1)
+        seat = least([z - 0.455, 0.56 - z, y - 0.03])
+        flank = np.where(sleeve, -1, least([z - 0.6, 0.775 - z, x - 0.066]))
+        patch = np.maximum.reduce([knee, shoulder, elbow, seat, flank])
+        cloth = blend(np.tile(main, (len(p), 1)), tough, patch > 0)
+        # Its edge is folded, and sewn twice.
+        cloth = blend(cloth, main * 0.35, np.abs(patch) < 0.0007)
+        thread = (np.abs(patch + 0.0022) < 0.0004) & (np.sin((x + y + z) * 1500) > -0.3)
+        cloth = blend(cloth, main * 1.5 + 0.06, thread * 0.8)
+        if bands:
+            # They shine back at a lamp.
+            band = np.where(sleeve, np.abs(z - 0.715), np.minimum(np.abs(z - 0.672), np.abs(z - 0.392)))
+            cloth = blend(cloth, linear("#3d4a2c"), band < 0.0105)
+            cloth = blend(cloth, linear(bands), band < 0.0085)
+        front = (y < -0.02) & (z > 0.5)
+        flap = np.abs(p[:, 0] - 0.006)
+        cloth = blend(cloth, tough * 0.6, front & (flap < 0.0042))
+        teeth = np.sin(z * 2600) > 0
+        return blend(cloth, (0.35, 0.36, 0.37), front & (flap < 0.0014) & teeth)
 
     body = dress.body
-    dress.model.take(body.points, body.faces, body.normals, muddy(cloth, wear), body.ties)
+    dress.model.take(body.points, body.faces, body.normals, muddy(Each(work), wear), body.ties)
 
 
 def _wetsuit(dress, color, panel):
     """Neoprene: two tones, seams between them."""
-    main, other, seam = linear(color), linear(panel), linear("#0c1214")
+    main, other = np.array(linear(color)), np.array(linear(panel))
 
-    def cloth(p):
-        x = abs(p.x)
-        line = 0.052 + 0.02 * math.sin((p.z - 0.5) * 9)
-        trunk = x < 0.1 or p.z < 0.5
-        edge = x - line if trunk and p.z > 0.47 else (p.z - 0.6 if not trunk else 0.34 - p.z)
-        if abs(edge) < 0.0035:
-            return seam
-        return other if edge > 0 else main
+    def work(p):
+        x, z = np.abs(p[:, 0]), p[:, 2]
+        trunk = (x < 0.1) | (z < 0.5)
+        edge = np.where(trunk & (z > 0.33), x - 0.056 - 0.014 * np.sin((z - 0.5) * 9), np.where(trunk, 0.31 - z, z - 0.6))
+        skin = blend(np.tile(main, (len(p), 1)), other, edge > 0)
+        skin = blend(skin, (0.004, 0.006, 0.007), np.abs(edge) < 0.0011)
+        thread = (np.abs(np.abs(edge) - 0.0026) < 0.0004) & (np.sin((x + z) * 1700) > 0)
+        return blend(skin, other * 1.6 + 0.02, thread * 0.7)
 
     body = dress.body
-    dress.model.take(body.points, body.faces, body.normals, muddy(cloth, 0.25), body.ties, "soft")
+    dress.model.take(body.points, body.faces, body.normals, muddy(Each(work), 0.2), body.ties, "soft")
 
 
 def _radio(dress, k=1):
@@ -128,7 +140,7 @@ def _diver(dress, look):
         model.add(box(0.014, 0.032, 0.026).moved(at + out * 0.01, (0, 0, math.degrees(a))), "#4d5459", "hips", bevel=0.004)
     for k in (1, -1):
         dress.strap([(0.05 * k, -0.06, 0.6), (0.056 * k, -0.09, 0.7), (0.06 * k, -0.06, 0.8), (0.055 * k, 0.0, 0.86), (0.045 * k, 0.07, 0.8)], 0.017, WEB, out=0.003)
-    dress.belt((0, 0.006, 0.7), 0.015, WEB, steps=26)
+    dress.belt((0, 0.006, 0.7), 0.015, WEB, steps=18)
     # The tank on its plate, the valve, the hoses.
     tank = lathe([(0.02, 0.0), (0.04, 0.006), (0.045, 0.02), (0.045, 0.2), (0.041, 0.222), (0.026, 0.24), (0.013, 0.248), (0.013, 0.262)], 20)
     base = Vector((0, 0.13, 0.575))
@@ -186,7 +198,7 @@ def _engineer(dress, look):
     kept = {old: new for new, old in enumerate(vest)}
     faces = [tuple(kept[i] for i in face) for face in body.faces if all(i in kept for i in face)]
     points = [Vector(body.points[i]) + Vector(body.normals[i]) * 0.0065 for i in vest]
-    model.take(points, faces, [body.normals[i] for i in vest], muddy(lambda p: linear("#c9cfcf") if abs(p.z - 0.70) < 0.0075 else linear("#3d4247"), 0.5), [body.ties[i] for i in vest])
+    model.take(points, faces, [body.normals[i] for i in vest], muddy(Each(lambda p: blend(np.tile(np.array(linear("#3d4247")), (len(p), 1)), linear("#c9cfcf"), np.abs(p[:, 2] - 0.7) < 0.0075)), 0.5), [body.ties[i] for i in vest])
     for x, z, wide, tall in ((0.05, 0.742, 0.042, 0.04), (0.052, 0.658, 0.05, 0.046), (-0.052, 0.658, 0.05, 0.046)):
         at, out = body.skin((x, -0.2, z))
         turn = [0, 0, math.degrees(math.atan2(out.x, -out.y))]
@@ -304,7 +316,7 @@ def _biologist(dress, look):
         up = out.cross(ahead).normalized()
         up = up if up.z > 0 else -up
         foot = at + out * 0.0125 - up * 0.021
-        model.add(tube([foot, foot + up * 0.031], 0.0068, 9), light, None if False else dress.body.follow, "glow")
+        model.add(tube([foot, foot + up * 0.031], 0.0068, 9), light, dress.body.follow, "glow")
         model.add(tube([foot + up * 0.031, foot + up * 0.042], 0.0078, 9), "#15171a", dress.body.follow, "soft")
         model.add(tube([foot + up * 0.008 + out * 0.0005, foot + up * 0.014 + out * 0.0005], 0.0076, 9), "#3b3646", dress.body.follow)
     # A case on the back, with a jar where something grows.
@@ -329,23 +341,23 @@ def _biologist(dress, look):
 
 
 LOOKS = {
-    "guide": {"wear": _guide, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95}, "face": {"skin": "#c98f6c", "hair": "#6b3318", "tail": True}, "gloves": ("#3a3f45", "#8a6a3a"), "boots": "#2f3338"},
+    "guide": {"wear": _guide, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95}, "face": {"skin": "#c98f6c", "hair": "#6b3318", "tail": True, "iris": "#3f6b4a", "fine": True}, "gloves": ("#3a3f45", "#8a6a3a"), "boots": "#2f3338"},
     "geologist": {"wear": _geologist, "build": {"girth": 1.0}, "face": {"skin": "#6f4630", "hair": "#17110f", "beard": "#1c1512"}, "gloves": ("#8a6a3f", "#6b4f2c"), "boots": "#3b3a30"},
-    "diver": {"wear": _diver, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95, "hips": 1.02, "tight": True}, "face": {"skin": "#d8a27e", "hair": "#d8d3c8", "hood": "#16262b", "brows": "#8d7a5c"}, "gloves": ("#16262b", "#1f8f88"), "boots": "#14181a"},
+    "diver": {"wear": _diver, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95, "hips": 1.02, "tight": True}, "face": {"skin": "#d8a27e", "hair": "#d8d3c8", "hood": "#16262b", "brows": "#8d7a5c", "iris": "#3a6f8f", "fine": True}, "gloves": ("#16262b", "#1f8f88"), "boots": "#14181a"},
     "engineer": {"wear": _engineer, "build": {"girth": 1.12, "shoulders": 1.04}, "face": {"skin": "#cf9672", "hair": "#6e3a1d", "beard": "#8a4520"}, "gloves": ("#b98a3c", "#7d5a26"), "boots": "#4a3a2c"},
     "rescuer": {"wear": _rescuer, "build": {"girth": 1.03}, "face": {"skin": "#a8714f", "hair": "#241a15"}, "gloves": ("#2f6fb0", "#25588c"), "boots": "#2f3338"},
-    "biologist": {"wear": _biologist, "build": {"bust": True, "girth": 0.93, "shoulders": 0.92, "hips": 1.03}, "face": {"skin": "#e2b294", "hair": "#2a1d2e", "tail": True}, "gloves": ("#3b3646", "#6a4a86"), "boots": "#33303a"},
+    "biologist": {"wear": _biologist, "build": {"bust": True, "girth": 0.93, "shoulders": 0.92, "hips": 1.03}, "face": {"skin": "#e2b294", "hair": "#2a1d2e", "tail": True, "fine": True}, "gloves": ("#3b3646", "#6a4a86"), "boots": "#33303a"},
 }
 
 
-def build(only=None):
-    rig = None
+def build(only=None, pictures=None):
+    """The rig and the six figures. `pictures` is where what they wear gets drawn."""
     models = []
     for role, look in LOOKS.items():
         if only and role not in only:
             continue
         body = Body(look["build"])
-        model = Model(role)
+        model = Model(role, drawn=True)
         dress = Dresser(model, body)
         look["wear"](dress, look)
         if not look["build"].get("tight"):
@@ -353,8 +365,11 @@ def build(only=None):
         dress.boots(look["boots"])
         head(model, **look["face"])
         gloves(model, *look["gloves"])
-        models.append(model.join())
-        bake_shade(models[-1], strength=0.62, reach=0.16)
+        paint.unwrap(model.pieces, model.details)
+        figure = model.join()
+        paint.pack(figure)
+        paint.picture(figure, model.tones, os.path.join(pictures, f"explorers-{role}.webp"))
+        models.append(figure)
     rig = rigs.build("explorer", {**BONES, **CARRIED})
     for model in models:
         rigs.bind(model, rig)

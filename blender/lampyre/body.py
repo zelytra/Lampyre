@@ -102,7 +102,7 @@ class Body:
         self._folds(clay, tight)
         self._boots(clay, tight)
         self.clay = clay
-        self.mesh = clay.mesh("suit", 4800 if not tight else 3400)
+        self.mesh = clay.mesh("suit", 3600 if not tight else 2800)
         data = self.mesh.data
         self.points = np.array([v.co for v in data.vertices], np.float32)
         self.faces = [tuple(p.vertices) for p in data.polygons]
@@ -126,11 +126,11 @@ class Body:
         # Loose everywhere but at the shoulders, more where it hangs.
         loose = 0.006 + 0.0035 * np.clip((0.72 - z) / 0.3, 0, 1)
         much = loose + 0.0022 * warp + 0.0009 * fine
-        for at, reach, rate, high in ((ELBOW, 0.05, 210, 0.0042), (KNEE, 0.06, 165, 0.0052)):
+        for at, reach, rate, high in ((ELBOW, 0.05, 190, 0.0036), (KNEE, 0.055, 150, 0.0036)):
             gone = np.sqrt((side - at[0]) ** 2 + (y - at[1]) ** 2 + (z - at[2]) ** 2)
             much = much + high * near(gone, reach) * ridge(np.sin(z * rate + y * 60 + warp * 2.6))
         # Bunched above the boots and the gloves.
-        much = much + 0.0066 * near(z - 0.212, 0.032) * (side < 0.13) * ridge(np.sin(z * 250 + warp * 2.4 + y * 30))
+        much = much + 0.0048 * near(z - 0.212, 0.032) * (side < 0.13) * ridge(np.sin(z * 250 + warp * 2.4 + y * 30))
         cuff = np.sqrt((side - 0.178) ** 2 + (y + 0.01) ** 2 + (z - 0.525) ** 2)
         much = much + 0.0034 * near(cuff, 0.034) * ridge(np.sin(z * 290 + warp * 2.2))
         # Blousing over the belt, drag lines towards the crotch and the armpits.

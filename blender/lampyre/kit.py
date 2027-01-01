@@ -63,11 +63,14 @@ def surface(name):
 
 
 class Part:
-    """A piece of a model, before it is joined to the others."""
+    """A piece of a model, before it is joined to the others.
 
-    def __init__(self, points, faces):
+    `flat` is how each face lies on a picture, corner by corner, for a shape that knows it.
+    """
+
+    def __init__(self, points, faces, flat=None):
         self.points = [Vector(p) for p in points]
-        self.faces = faces
+        self.faces, self.flat = faces, flat
 
     def moved(self, at=(0, 0, 0), turn=(0, 0, 0), scale=1.0):
         size = (scale,) * 3 if isinstance(scale, (int, float)) else scale
@@ -76,18 +79,19 @@ class Part:
             @ Euler([math.radians(a) for a in turn]).to_matrix().to_4x4()
             @ Matrix.Diagonal((*size, 1))
         )
-        return Part([matrix @ p for p in self.points], self.faces)
+        return Part([matrix @ p for p in self.points], self.faces, self.flat)
 
     def bent(self, move):
         """Every point through `move`, to wear, twist or bulge a shape."""
-        return Part([move(p.copy()) for p in self.points], self.faces)
+        return Part([move(p.copy()) for p in self.points], self.faces, self.flat)
 
     def mirrored(self):
         return Part([(-p.x, p.y, p.z) for p in self.points], [tuple(reversed(f)) for f in self.faces])
 
     def flipped(self):
         """Seen from inside."""
-        return Part(self.points, [tuple(reversed(face)) for face in self.faces])
+        flat = self.flat and [list(reversed(corners)) for corners in self.flat]
+        return Part(self.points, [tuple(reversed(face)) for face in self.faces], flat)
 
     def __add__(self, other):
         shift = len(self.points)
@@ -111,23 +115,36 @@ def ring(at, rx, ry, count=12, ripple=None, tilt=(0, 0, 0)):
 def loft(rings, cap_start=True, cap_end=True):
     """A skin stretched over loops of points, all of the same length."""
     count = len(rings[0])
-    faces = []
+    faces, flat = [], []
+    # Unrolled like a label: as wide as the loops are long on average, one seam only.
+    around = sum((loop[i] - loop[i - 1]).length for loop in rings for i in range(count)) / len(rings)
+    up = 0.0
     for level in range(len(rings) - 1):
+        climb = sum((rings[level + 1][i] - rings[level][i]).length for i in range(count)) / count
         for index in range(count):
             after = (index + 1) % count
             low, high = level * count, (level + 1) * count
             faces.append((low + index, low + after, high + after, high + index))
+            left, right = index / count * around, (index + 1) / count * around
+            flat.append([(left, up), (right, up), (right, up + climb), (left, up + climb)])
+        up += climb
     points = [point for loop in rings for point in loop]
     for wanted, level in ((cap_start, 0), (cap_end, len(rings) - 1)):
         if not wanted:
             continue
         centre = sum(rings[level], Vector()) / count
+        size = sum((p - centre).length for p in rings[level]) / count
+        # A disc of its own, clear of the label.
+        aside = Vector((-size * 1.1 - 1e-4, size + (0 if level == 0 else 2.2 * size + 1e-4)))
         tip = len(points)
         points.append(centre)
         for index in range(count):
             a, b = level * count + index, level * count + (index + 1) % count
             faces.append((tip, b, a) if level == 0 else (tip, a, b))
-    return Part(points, faces)
+            turns = [index / count * TAU, (index + 1) / count * TAU]
+            rim = [aside + Vector((math.cos(t), math.sin(t))) * size for t in turns]
+            flat.append([tuple(q) for q in ((aside, rim[1], rim[0]) if level == 0 else (aside, rim[0], rim[1]))])
+    return Part(points, faces, flat)
 
 
 def tube(path, radii, count=8, cap=True):
@@ -177,13 +194,33 @@ def box(x, y, z):
 
 
 class Model:
-    """The parts of one model. Each is painted and tied to its bones as it is added."""
+    """The parts of one model. Each is painted and tied to its bones as it is added.
 
-    def __init__(self, name):
-        self.name = name
-        self.pieces = []
+    `drawn` keeps the colours for a picture, see `paint`, instead of laying them on the vertices.
+    """
 
-    def add(self, part, color, bone=None, look="matte", smooth=0, bevel=0.0, thick=0.0, sharp=40):
+    def __init__(self, name, drawn=False):
+        self.name, self.drawn = name, drawn
+        self.pieces, self.tones, self.details = [], [], []
+
+    def _paint(self, mesh, color, detail):
+        if self.drawn:
+            self.tones.append(color)
+            self.details.append(detail or (1.0 if callable(color) or hasattr(color, "work") else 0.5))
+            return
+        paint = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        for index, point in enumerate(mesh.vertices):
+            tone = color(point.co) if callable(color) else color
+            paint.data[index].color = (*(linear(tone) if isinstance(tone, str) else tone), 1)
+
+    def _keep(self, piece):
+        if self.drawn:
+            part = piece.data.attributes.new("part", "INT", "FACE")
+            part.data.foreach_set("value", [len(self.pieces)] * len(piece.data.polygons))
+        self.pieces.append(piece)
+        return piece
+
+    def add(self, part, color, bone=None, look="matte", smooth=0, bevel=0.0, thick=0.0, sharp=40, detail=0):
         """`color` and `bone` are one value for the whole part, or functions of a point."""
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata([tuple(p) for p in part.points], [], part.faces)
@@ -191,12 +228,11 @@ class Model:
         piece = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(piece)
         mesh.materials.append(surface(look))
-        paint = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-        for index, point in enumerate(part.points):
-            tone = color(point) if callable(color) else color
-            paint.data[index].color = (*(linear(tone) if isinstance(tone, str) else tone), 1)
-            if bone is None:
-                continue
+        if self.drawn and part.flat:
+            layer = mesh.uv_layers.new(name="UVMap")
+            layer.uv.foreach_set("vector", [value for corners in part.flat for corner in corners for value in corner])
+        self._paint(mesh, color, detail)
+        for index, point in enumerate(part.points if bone else ()):
             ties = bone(point) if callable(bone) else {bone: 1.0}
             total = sum(ties.values())
             for name, weight in ties.items():
@@ -209,7 +245,7 @@ class Model:
             modifier.thickness, modifier.offset = thick, -1
         if bevel:
             modifier = piece.modifiers.new("bevel", "BEVEL")
-            modifier.width, modifier.segments, modifier.angle_limit = bevel, 2, math.radians(30)
+            modifier.width, modifier.segments, modifier.angle_limit = bevel, 1 if self.drawn else 2, math.radians(30)
         if smooth:
             modifier = piece.modifiers.new("smooth", "SUBSURF")
             modifier.levels = modifier.render_levels = smooth
@@ -219,10 +255,9 @@ class Model:
         piece.select_set(True)
         bpy.ops.object.convert(target="MESH")
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(sharp))
-        self.pieces.append(piece)
-        return piece
+        return self._keep(piece)
 
-    def take(self, points, faces, normals, color, ties, look="matte"):
+    def take(self, points, faces, normals, color, ties, look="matte", detail=0):
         """Adds a mesh as it is, with normals of its own. `ties` gives the bones of each point."""
         mesh = bpy.data.meshes.new(self.name)
         mesh.from_pydata([tuple(p) for p in points], [], faces)
@@ -231,17 +266,14 @@ class Model:
         piece = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(piece)
         mesh.materials.append(surface(look))
-        paint = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
-        for index, point in enumerate(mesh.vertices):
-            tone = color(point.co) if callable(color) else color
-            paint.data[index].color = (*(linear(tone) if isinstance(tone, str) else tone), 1)
+        self._paint(mesh, color, detail)
+        for index in range(len(mesh.vertices)):
             total = sum(ties[index].values())
             for name, weight in ties[index].items():
                 group = piece.vertex_groups.get(name) or piece.vertex_groups.new(name=name)
                 group.add([index], weight / total, "REPLACE")
         mesh.normals_split_custom_set_from_vertices([tuple(n) for n in normals])
-        self.pieces.append(piece)
-        return piece
+        return self._keep(piece)
 
     def join(self, most=None):
         for other in bpy.context.selected_objects:
@@ -304,7 +336,7 @@ def export(path, objects, animated):
         "use_selection": True,
         "export_yup": True,
         "export_apply": False,
-        "export_texcoords": False,
+        "export_texcoords": True,
         "export_vertex_color": "ACTIVE",
         "export_animations": animated,
     }

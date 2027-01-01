@@ -22,6 +22,11 @@ grep '^model' "$raw/log"
 transform() { npx --yes @gltf-transform/cli@4.5.1 "$@" >/dev/null; }
 
 mkdir -p "$models"
+for picture in "$raw"/*.webp; do
+  [ -e "$picture" ] || continue
+  cp "$picture" "$models/"
+  echo "$(basename "$picture"): $(($(wc -c <"$picture") / 1000)) kB"
+done
 for file in "$raw"/*.glb; do
   name=$(basename "$file")
   transform resample "$file" "$raw/$name.tmp.glb"

@@ -33,7 +33,7 @@ export function NameTag({ name, color }: { name: string; color: string }) {
   const { texture, ratio } = useMemo(() => drawName(name, color), [name, color]);
   useEffect(() => () => texture.dispose(), [texture]);
   return (
-    <sprite position={[0, 1.02, 0]} scale={[SIZE * ratio, SIZE, 1]} renderOrder={10}>
+    <sprite position={[0, 1.2, 0]} scale={[SIZE * ratio, SIZE, 1]} renderOrder={10}>
       <spriteMaterial map={texture} depthTest={false} transparent toneMapped={false} />
     </sprite>
   );

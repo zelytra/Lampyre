@@ -9,18 +9,19 @@ import type { GameView } from '../protocol/GameView';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { gestureOf, headingTo, restOf } from './gestures';
 import { standingSpot, toWorld } from './layout';
-import { preloadModel, useActor } from './model';
+import { preloadModel, useDressedActor } from './model';
 import explorers from './models/explorers.glb?url';
 import { flatDistance, turn, walk, wrapped } from './motion';
 import { NameTag } from './NameTag';
+import { SKINS } from './skins';
 
 preloadModel(explorers);
 
-/** The models stand one unit tall without their hats. */
-const FIGURE = 0.8;
-const PACE = 2.9;
+/** The models stand one unit tall without their helmets. */
+const FIGURE = 0.95;
+const PACE = 2.5;
 /** How fast the run is played for the feet to keep up with that pace. */
-const CADENCE = 1.7;
+const CADENCE = 1.6;
 /** How far down one stands in a basin, dry or under water. */
 const WADE = -0.12;
 /** At rest they half turn to the camera: a face tells more than a back. */
@@ -39,12 +40,13 @@ interface ExplorerFigureProps {
 
 function ExplorerFigure(props: ExplorerFigureProps) {
   const { explorer, view, cue, name, spot, active, tagged } = props;
-  const { model, glow, performer } = useActor(explorers, explorer.role);
+  const { role } = explorer;
+  const { model, glow, performer } = useDressedActor(explorers, role, SKINS[role]);
   const figure = useRef<Group>(null);
   const body = useRef<Group>(null);
   const halo = useRef<Mesh>(null);
   const heading = useRef(0);
-  const color = ROLE_COLOR[explorer.role];
+  const color = ROLE_COLOR[role];
   const { status, hidden, pos, seat } = explorer;
   const taken = status === 'taken';
   const wading = tileAt(view.tiles, pos)?.feature === 'basin';
@@ -66,6 +68,7 @@ function ExplorerFigure(props: ExplorerFigureProps) {
   const before = useRef(status);
   useEffect(() => {
     if (before.current === 'standing' && status === 'down') performer.act('Fall');
+    if (before.current === 'down' && status === 'standing') performer.act('Rise');
     before.current = status;
   }, [performer, status]);
 

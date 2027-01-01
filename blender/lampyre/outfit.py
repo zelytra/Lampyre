@@ -16,27 +16,42 @@ MUD = linear("#5b4632")
 
 
 def muddy(color, much=1.0):
-    """A suit that has been crawling: clay on the knees, the elbows, the seat and the boots."""
-    base = color if callable(color) else (lambda _: linear(color))
+    """What has been crawling: clay on the knees, the elbows, the seat and the boots.
 
-    def tone(p):
-        n = noise.noise(Vector(p) * 26) * 0.5 + noise.noise(Vector(p) * 70) * 0.3
-        low = smoothstep(0.42, 0.1, p.z) * 0.75
-        knee = math.exp(-(((p.z - 0.285) / 0.04) ** 2)) * (0.9 if p.y < 0 else 0.2)
-        elbow = math.exp(-((p - Vector((math.copysign(0.152, p.x), 0.03, 0.63))).length / 0.04) ** 2) * 0.8
-        seat = math.exp(-((p - Vector((0, 0.07, 0.5))).length / 0.06) ** 2) * 0.7
-        dirt = smoothstep(0.3, 0.75, (low + knee + elbow + seat) * 0.72 + n * 0.75) * much
-        clean = base(p)
-        clean = linear(clean) if isinstance(clean, str) else clean
-        return mix(tuple(c * (1 + 0.16 * n) for c in clean), MUD, min(0.85, dirt))
+    `color` is a colour, or an `Each` that knows its seams.
+    """
+    from .paint import Each, blend, rough, step
 
-    return tone
+    def work(p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
+        clean = color.work(p) if isinstance(color, Each) else np.tile(np.array(linear(color)), (len(p), 1))
+        # Cloth is never one colour: folds fade, threads show.
+        clean = clean * (1 + 0.14 * rough(p, 24, 1) + 0.1 * rough(p, 420, 2, 2))[:, None]
+        low = step(0.4, 0.06, z) * 0.62
+        knee = np.exp(-(((z - 0.285) / 0.045) ** 2)) * np.where(y < 0, 0.75, 0.15)
+        elbow = np.exp(-(((x - 0.155) ** 2 + (y - 0.035) ** 2 + (z - 0.625) ** 2) / 0.0018)) * 0.75
+        seat = np.exp(-((x**2 + (y - 0.075) ** 2 + (z - 0.5) ** 2) / 0.004)) * 0.6
+        spots = rough(p, 34, 3, 4)
+        smear = step(0.34, 0.72, (low + knee + elbow + seat) * 0.8 + spots * 0.55)
+        drops = step(0.62, 0.7, rough(p, 150, 4, 2) + 0.2 * spots + 0.25 * low) * step(0.8, 0.45, z)
+        mud = np.array(MUD) * (1 + 0.35 * rough(p, 90, 5))[:, None]
+        return blend(clean, mud, np.minimum(0.9, np.maximum(smear * 0.88, drops * 0.8) * much))
+
+    return Each(work)
 
 
 def rope(color, fleck):
-    """A caving rope: a woven sheath, with a fleck that runs along it."""
-    low, high = linear(color), linear(fleck)
-    return lambda p: high if math.sin(p.x * 310 + p.y * 270 + p.z * 290) > 0.55 else low
+    """A caving rope: a woven sheath, with flecks that run along it."""
+    from .paint import Each, blend, rough
+
+    low, high = np.array(linear(color)), np.array(linear(fleck))
+
+    def work(p):
+        weave = np.sin(p @ np.array([820.0, 640, 760])) * np.sin(p @ np.array([-700.0, 790, 720]))
+        sheath = np.tile(low, (len(p), 1)) * (0.86 + 0.16 * weave + 0.12 * rough(p, 60, 2))[:, None]
+        return blend(sheath, high, (np.sin(p @ np.array([430.0, 370, -410])) > 0.62) * (weave > -0.4))
+
+    return Each(work)
 
 
 def _smooth(points, times=2, closed=True):
@@ -85,7 +100,7 @@ class Dresser:
     def add(self, part, color, bone=None, look="matte", **more):
         self.model.add(part, color, bone or self.body.follow, look, **more)
 
-    def belt(self, centre, width, color, lift=None, steps=30, thick=0.004, out=0.001, look="matte", start=0, end=360):
+    def belt(self, centre, width, color, lift=None, steps=22, thick=0.004, out=0.001, look="matte", start=0, end=360):
         """A strap all around a limb or the trunk. `lift` moves it up or down with the angle."""
         points, ways = [], []
         whole = end - start >= 360
@@ -97,10 +112,10 @@ class Dresser:
             points.append(self.body.around(at, way))
             ways.append(way)
         points = [p + w * out for p, w in zip(_smooth(points, 2, whole), ways)]
-        self.add(_band(points, ways, width, thick, whole), color, look=look, sharp=50)
+        self.add(_band(points, ways, width, thick, whole), color, look=look, sharp=100)
         return points
 
-    def strap(self, path, width, color, thick=0.0035, out=0.002, per=5, look="matte"):
+    def strap(self, path, width, color, thick=0.0035, out=0.002, per=4, look="matte"):
         """A strap laid on the body through a few places."""
         places = [Vector(p) for p in path]
         points, ways = [], []
@@ -114,29 +129,29 @@ class Dresser:
                 ways.append(normal)
         ways = [w.normalized() for w in _smooth(ways, 3, False)]
         points = [p + w * out for p, w in zip(_smooth(points, 2, False), ways)]
-        self.add(_band(points, ways, width, thick, False), color, look=look, sharp=50)
+        self.add(_band(points, ways, width, thick, False), color, look=look, sharp=100)
         return points
 
     def carabiner(self, at, bone, size=0.03, turn=(0, 0, 0), color=STEEL):
         path = []
-        for i in range(13):
-            a = i / 12 * TAU
+        for i in range(11):
+            a = i / 10 * TAU
             path.append((math.cos(a) * size * 0.27, 0, math.sin(a) * size * 0.5 + math.cos(a) * size * 0.06))
-        self.add(tube(path, size * 0.075, 5, False).moved(at, turn), color, bone, "metal", sharp=80)
+        self.add(tube(path, size * 0.075, 4, False).moved(at, turn), color, bone, "metal", sharp=100)
 
     def harness(self, accent):
         """The sit harness, the chest harness, and the metal that holds a life."""
         self.belt((0, 0.006, 0.588), 0.021, WEB, out=0.001, thick=0.006)
         self.belt((0, 0.006, 0.588), 0.005, accent, out=0.0062, thick=0.0015)
         for k in (1, -1):
-            self.belt((0.055 * k, 0.0, 0.452), 0.019, WEB, lift=lambda a, k=k: 0.018 * math.cos(a) * k - 0.006 * math.sin(a), steps=18, thick=0.005)
+            self.belt((0.055 * k, 0.0, 0.452), 0.019, WEB, lift=lambda a, k=k: 0.018 * math.cos(a) * k - 0.006 * math.sin(a), steps=13, thick=0.005)
             self.strap([(0.045 * k, -0.07, 0.462), (0.025 * k, -0.075, 0.52), (0.008 * k, -0.075, 0.572)], 0.013, WEB)
             self.strap([(0.06 * k, 0.07, 0.46), (0.05 * k, 0.08, 0.52), (0.045 * k, 0.07, 0.585)], 0.01, WEB, per=4)
             # Over the shoulder, and together in the back.
             self.strap([(0.012 * k, -0.08, 0.715), (0.045 * k, -0.07, 0.775), (0.056 * k, -0.02, 0.85), (0.05 * k, 0.04, 0.84), (0.02 * k, 0.08, 0.76), (0.0, 0.08, 0.72)], 0.014, WEB)
             buckle = self.body.around((0, 0.006, 0.588), (0.62 * k, -1, 0))
             self.add(box(0.022, 0.006, 0.02).moved(buckle + Vector((0.0035 * k, -0.008, 0)), (0, 0, 30 * k)), STEEL, "hips", "metal", bevel=0.0015)
-        self.belt((0, 0.006, 0.718), 0.014, WEB, steps=26)
+        self.belt((0, 0.006, 0.718), 0.014, WEB, steps=18)
         ring_at = self.body.around((0, 0.006, 0.575), (0, -1, 0)) + Vector((0, -0.013, 0))
         loop = [(math.cos(i / 12 * TAU) * 0.014, 0, math.sin(i / 12 * TAU) * 0.012) for i in range(13)]
         self.add(tube(loop, 0.003, 6, False).moved(ring_at), STEEL, "hips", "metal", sharp=80)
@@ -159,7 +174,7 @@ class Dresser:
         for k, far in ((1, 0.098), (-1, 0.104)):
             hook = Vector((far * k, -0.03, 0.548))
             path = [ring_at, ring_at + Vector((0.025 * k, -0.012, -0.045)), Vector((0.07 * k, -0.082, 0.505)), Vector((0.1 * k, -0.06, 0.515)), hook]
-            self.add(tube(_curve(path, 4), 0.0045, 6), tone, lambda p: {"hips": 1.0}, sharp=80)
+            self.add(tube(_curve(path, 4), 0.0045, 6), tone, lambda p: {"hips": 1.0}, sharp=80, detail=0.6)
             self.carabiner(hook + Vector((0.004 * k, 0.0, -0.004)), "hips", 0.036, (0, 0, 70 * k))
 
     def rack(self, k, colors, start=-0.01):
@@ -178,8 +193,8 @@ class Dresser:
         centre = Vector((0, 0.008, 0.705))
         for strand in range(strands):
             points = []
-            for index in range(27):
-                a = index / 26 * TAU
+            for index in range(23):
+                a = index / 22 * TAU
                 lift = 1.35 if math.cos(a) > 0 else 0.98
                 way = Vector((math.cos(a) * side, math.sin(a) * 0.95, math.cos(a) * lift))
                 row, high = strand % 3 - 1, strand // 3
@@ -187,7 +202,7 @@ class Dresser:
                 across = Vector((-lift * side, 0, 1)).normalized()
                 points.append(self.body.around(centre, way) + way.normalized() * (0.008 + high * thick * 1.7) + across * (row * thick * 1.9 + wave))
             points = _smooth(points[:-1], 2)
-            self.add(tube([*points, points[0]], thick, 6, False), tone, lambda p: {"chest": smoothstep(0.58, 0.72, p.z) + 0.01, "hips": smoothstep(0.66, 0.56, p.z), "spine": 0.25}, sharp=80)
+            self.add(tube([*points, points[0]], thick, 5, False), tone, lambda p: {"chest": smoothstep(0.58, 0.72, p.z) + 0.01, "hips": smoothstep(0.66, 0.56, p.z), "spine": 0.25}, sharp=80, detail=0.5)
         for a in (0.9, 3.9):
             # Two turns that hold the strands together.
             way = Vector((math.cos(a) * side, math.sin(a) * 0.95, math.cos(a) * (1.35 if math.cos(a) > 0 else 0.98)))
@@ -198,17 +213,18 @@ class Dresser:
     def boots(self, color, sole="#1d1f22"):
         """The boots of the body, dark below and worn at the toe."""
         clay = self.body.boots
-        thing = clay.mesh("boots", 1700)
+        thing = clay.mesh("boots", 1100)
         points = [tuple(v.co) for v in thing.data.vertices]
         faces = [tuple(p.vertices) for p in thing.data.polygons]
         bpy.data.objects.remove(thing)
-        upper = muddy(color, 1.1)
-        low = linear(sole)
+        from .paint import Each, blend, step
+
+        upper, low = muddy(color, 0.8), linear(sole)
         ties = []
         for x, _, z in points:
             side = ".L" if x > 0 else ".R"
             ties.append({"shin" + side: smoothstep(0.045, 0.085, z) + 0.001, "foot" + side: smoothstep(0.085, 0.045, z) + 0.001})
-        self.model.take(points, faces, clay.slope(points), lambda p: low if p.z < 0.014 else upper(p), ties, "soft")
+        self.model.take(points, faces, clay.slope(points), Each(lambda p: blend(upper.work(p), low, step(0.0165, 0.015, p[:, 2]))), ties, "soft")
 
     def pads(self, color, trim):
         """Hard caps on the knees: one crawls more than one walks."""
@@ -216,10 +232,10 @@ class Dresser:
             at, out = self.body.skin((0.058 * k, -0.2, 0.287))
             turn = Vector((0, -1, 0)).rotation_difference(out).to_euler()
             angles = [math.degrees(a) for a in turn]
-            self.add(ball((0.031, 0.0125, 0.041), 12, 8).moved(at + out * 0.001, angles), trim, look="soft")
-            self.add(ball((0.0235, 0.0125, 0.03), 12, 8).moved(at + out * 0.0045, angles), color, look="soft")
+            self.add(ball((0.031, 0.0125, 0.041), 10, 6).moved(at + out * 0.001, angles), trim, look="soft")
+            self.add(ball((0.0235, 0.0125, 0.03), 10, 6).moved(at + out * 0.0045, angles), color, look="soft")
             for z in (0.308, 0.264):
-                self.belt((0.058 * k, 0.0, z), 0.009, WEB, steps=14, thick=0.0025)
+                self.belt((0.058 * k, 0.0, z), 0.009, WEB, steps=10, thick=0.003, out=0.003)
 
     def kitbag(self, color, trim, tall=0.235, wide=0.056, at=(0, 0.128, 0.7)):
         """The tackle bag of the caver: a tube of welded tarpaulin with a drawn neck."""
@@ -228,8 +244,11 @@ class Dresser:
         for r, h in ((0.55, 0.0), (0.93, 0.006), (1.0, 0.02), (1.02, 0.35), (1.0, 0.62), (1.03, 0.8), (0.95, 0.92), (0.6, 0.985), (0.25, 1.0), (0.32, 1.05)):
             slump = lambda a, h=h: 1 + 0.03 * math.sin(a * 3 + h * 7) + 0.014 * math.sin(a * 7 - h * 11)
             rings.append(ring((x, y, z + (h - 0.5) * tall), wide * r, wide * r * 0.84, 18, slump))
-        cloth, band = muddy(color, 0.6), linear(trim)
-        self.add(loft(rings), lambda p: band if abs(p.z - (z - tall * 0.3)) < 0.008 or abs(p.z - (z + tall * 0.28)) < 0.008 else cloth(p), "pack", "soft", sharp=60)
+        from .paint import Each, blend
+
+        cloth, band = muddy(color, 0.5), linear(trim)
+        stripes = lambda p: np.minimum(np.abs(p[:, 2] - (z - tall * 0.3)), np.abs(p[:, 2] - (z + tall * 0.28))) < 0.008
+        self.add(loft(rings), Each(lambda p: blend(cloth.work(p), band, stripes(p))), "pack", "soft", sharp=60)
         for k in (1, -1):
             path = [(0.03 * k, y - 0.03, z + tall * 0.42), (0.056 * k, 0.03, 0.852), (0.066 * k, -0.045, 0.8), (0.075 * k, -0.06, 0.72), (0.088 * k, -0.005, 0.64), (0.045 * k, y - 0.03, z - tall * 0.38)]
             shown = []
@@ -258,12 +277,12 @@ def helmet(model, color, trim, lamps=1, stripe=None):
     """A moulded shell with a raised spine and vents, its lamp, its battery and its strap."""
     at = Vector((0, 0.007, 0.949))
     loops = []
-    for level in range(9):
-        t = level / 8
+    for level in range(7):
+        t = level / 6
         out = math.cos(t * math.pi / 2) ** 0.62
         loop = []
-        for index in range(30):
-            a = index / 30 * TAU
+        for index in range(24):
+            a = index / 24 * TAU
             x, y = math.cos(a) * 0.0575 * max(out, 0.02), math.sin(a) * 0.07 * max(out, 0.02)
             z = math.sin(t * math.pi / 2) * 0.067
             spine = 0.0035 * smoothstep(0.02, 0.012, abs(x)) * smoothstep(0.05, 0.3, t)
@@ -274,13 +293,20 @@ def helmet(model, color, trim, lamps=1, stripe=None):
         loops.append(loop)
     lip = [at + (p - at) * 1.045 + Vector((0, 0, -0.002)) for p in loops[0]]
     under = [at + (p - at) * 0.94 + Vector((0, 0, -0.004)) for p in loops[0]]
-    shell, pale = linear(color), linear(stripe or color)
+    from .paint import Each, blend, rough, step
 
-    def tone(p):
-        scratch = 1 + 0.12 * noise.noise(Vector(p) * 90)
-        base = mix(shell, pale, 1.0 if stripe and abs(p.x) < 0.0155 else 0.0)
-        return tuple(c * scratch for c in base)
+    shell, pale = np.array(linear(color)), np.array(linear(stripe or color))
 
+    def work(p):
+        x = np.abs(p[:, 0])
+        base = blend(np.tile(shell, (len(p), 1)), pale, (x < 0.0155) * bool(stripe))
+        base = blend(base, shell * 0.35, (np.abs(x - 0.0168) < 0.0009) * bool(stripe))
+        # Rock leaves its marks on a helmet.
+        scratch = step(0.5, 0.62, rough(p * np.array([1, 1, 3.5]), 120, 6, 2)) * step(0.1, 0.5, rough(p, 30, 7))
+        dust = step(0.25, 0.8, rough(p, 40, 8)) * 0.4
+        return blend(blend(base * (1 + 0.1 * rough(p, 50, 9))[:, None], np.array(linear("#8f9394")), scratch * 0.55), np.array(MUD), dust)
+
+    tone = Each(work)
     model.add(loft([under, lip, *loops], False, True), tone, "head", "soft", sharp=46)
     model.add(loft([[p + Vector((0, 0, 0.001)) for p in under], [at + (p - at) * 0.9 + Vector((0, 0, 0.01)) for p in loops[0]]], False, False).flipped(), DARK, "head")
     for k in (1, -1):
@@ -314,21 +340,22 @@ def helmet(model, color, trim, lamps=1, stripe=None):
     model.add(tube(_curve(cable, 4), 0.0019, 5), "#15171a", "head", sharp=80)
 
 
-def head(model, skin, hair, beard=None, hood=None, tail=False, brows=None):
+def head(model, skin, hair, beard=None, hood=None, tail=False, brows=None, iris="#4a3322", fine=False):
     """A face under a helmet: what the lamp of the others lights up."""
     clay = Clay((-0.06, -0.082, 0.845), (0.06, 0.078, 1.0), 0.0024)
     clay.add(clay.egg((0, 0.01, 0.948), (0.0435, 0.053, 0.048)))
-    clay.add(clay.egg((0, -0.014, 0.915), (0.0345, 0.036, 0.044)), 0.014)
-    clay.add(clay.egg((0, -0.034, 0.8835), (0.0165, 0.013, 0.012)), 0.012)
+    jaw = (0.031, 0.035, 0.043) if fine else (0.0345, 0.036, 0.044)
+    clay.add(clay.egg((0, -0.014, 0.915), jaw), 0.014)
+    clay.add(clay.egg((0, -0.034, 0.8845 if fine else 0.8835), (0.0115, 0.0115, 0.011) if fine else (0.0165, 0.013, 0.012)), 0.012)
     clay.add(clay.limb((0, 0.016, 0.845), (0, 0.006, 0.895), 0.0275, 0.0285), 0.01)
     for k in (1, -1):
         clay.add(clay.egg((0.0245 * k, -0.031, 0.9215), (0.013, 0.012, 0.011)), 0.01)
-        clay.add(clay.limb((0.008 * k, -0.0475, 0.9425), (0.028 * k, -0.037, 0.9425), 0.0058, 0.0045), 0.006)
+        clay.add(clay.limb((0.008 * k, -0.0475, 0.9425), (0.028 * k, -0.037, 0.9425), 0.0042 if fine else 0.0058, 0.0034 if fine else 0.0045), 0.008)
         clay.cut(clay.egg((0.0165 * k, -0.0525, 0.9325), (0.0095, 0.0105, 0.0068)), 0.005)
         clay.add(clay.egg((0.0165 * k, -0.0375, 0.9325), (0.0088, 0.0082, 0.0078)), 0.002)
         clay.add(clay.egg((0.0075 * k, -0.0515, 0.9115), (0.0046, 0.0055, 0.0042)), 0.004)
         clay.add(clay.egg((0.0445 * k, 0.008, 0.924), (0.0055, 0.011, 0.0165)), 0.004)
-    clay.add(clay.limb((0, -0.0455, 0.938), (0, -0.0605, 0.9145), 0.0047, 0.0068), 0.006)
+    clay.add(clay.limb((0, -0.0455, 0.938), (0, -0.0585 if fine else -0.0605, 0.9145), 0.004 if fine else 0.0047, 0.0054 if fine else 0.0068), 0.006)
     clay.add(clay.limb((-0.0105, -0.0465, 0.9005), (0.0105, -0.0465, 0.9005), 0.0036, 0.0036), 0.004)
     clay.add(clay.limb((-0.0085, -0.046, 0.895), (0.0085, -0.046, 0.895), 0.0042, 0.0042), 0.004)
     clay.cut(clay.limb((-0.012, -0.0525, 0.898), (0.012, -0.0525, 0.898), 0.0011, 0.0011), 0.002)
@@ -341,44 +368,68 @@ def head(model, skin, hair, beard=None, hood=None, tail=False, brows=None):
         shell = np.minimum(clay.egg((0, 0.011, 0.942), (0.049, 0.0585, 0.062)), neck)
         face = clay.egg((0, -0.056, 0.917), (0.0305, 0.034, 0.041))
         clay.add(np.maximum(shell, -face), 0.003)
-    thing = clay.mesh("head", 1900)
+    thing = clay.mesh("head", 1500)
     points = [tuple(v.co) for v in thing.data.vertices]
     faces = [tuple(p.vertices) for p in thing.data.polygons]
     normals = clay.slope(points)
     bpy.data.objects.remove(thing)
-    flesh, lips, dark = linear(skin), mix(linear(skin), linear("#a2403c"), 0.45), mix(linear(skin), (0.02, 0.01, 0.01), 0.55)
-    locks = linear(hair)
+    from .paint import Each, blend, rough, step
 
-    def tone(p):
+    flesh, lips = np.array(linear(skin)), np.array(mix(linear(skin), linear("#a2403c"), 0.5))
+    locks, hairy = np.array(linear(hair)), np.array(linear(brows or hair))
+
+    def work(p):
+        x, y, z = p[:, 0], p[:, 1], p[:, 2]
+        side = np.abs(x)
+        front = y < -0.02
+        face = np.tile(flesh, (len(p), 1)) * (1 + 0.1 * rough(p, 60, 1) + 0.05 * rough(p, 400, 2, 2))[:, None]
+        # Blood under the skin: cheeks, nose, ears.
+        warm = np.exp(-(((side - 0.025) ** 2 + (y + 0.042) ** 2 + (z - 0.917) ** 2) / 0.00014)) * 0.34
+        warm = np.maximum(warm, np.exp(-((x**2 + (y + 0.062) ** 2 + (z - 0.915) ** 2) / 0.00006)) * 0.4)
+        face = blend(face, lips, np.maximum(warm, (side > 0.044) * 0.3))
+        ex, ez = side - 0.0165, z - 0.9325
+        socket = np.exp(-(((ex / 0.0135) ** 2) + (ez / 0.009) ** 2)) * front
+        face = blend(face, flesh * 0.45, socket * 0.55)
+        lid = np.abs(ez) / 0.0036 + (ex / 0.0082) ** 2
+        opened = (lid < 1) & front
+        from_iris = np.hypot(x - 0.0165 * np.sign(x) - 0.0004, ez - 0.0006)
+        eye = np.tile(np.array(linear("#cfc8bd")), (len(p), 1))
+        eye = blend(eye, linear(iris), from_iris < 0.0029)
+        eye = blend(eye, (0.004, 0.004, 0.005), from_iris < 0.0014)
+        eye = blend(eye, (0.9, 0.95, 1), np.hypot(x - 0.0165 * np.sign(x) - 0.0014, ez - 0.0017) < 0.0007)
+        face[opened] = eye[opened]
+        lash = (np.abs(lid - 1) < 0.34) & (ez > -0.001) & front
+        face = blend(face, hairy * 0.25, lash * 0.9)
+        arch = 0.9455 + 0.0016 * np.cos((side - 0.019) * 130) - 0.0018
+        brow = step(0.0022, 0.0012, np.abs(z - arch)) * step(0.0068, 0.009, side) * step(0.031, 0.027, side) * front
+        face = blend(face, hairy, brow * (0.75 + 0.3 * rough(p, 500, 3, 1)))
+        mouth = (((side / 0.0128) ** 2 + ((z - 0.8982) / 0.0052) ** 2) < 1) & (y < -0.042)
+        face = blend(face, lips * (0.62 if fine else 0.8), mouth * 0.85)
+        face = blend(face, flesh * 0.16, (np.abs(z - 0.8984) < 0.0007) & (side < 0.0118) & (y < -0.042))
+        nostril = (np.hypot(side - 0.0045, z - 0.9088) < 0.0017) & (y < -0.05)
+        face = blend(face, flesh * 0.2, nostril * 0.9)
+        if beard:
+            strands = 0.8 + 0.35 * rough(p * np.array([1, 1, 0.35]), 420, 4, 2)
+            jaw = step(0.917, 0.905, z + 0.3 * np.maximum(0, 0.03 - side) * (side < 0.018)) * step(0.86, 0.868, z) * step(0.016, 0.006, y)
+            upper = step(0.0046, 0.0034, np.abs(z - 0.9068)) * step(0.019, 0.015, side) * (y < -0.038)
+            face = blend(face, np.array(linear(beard)) * strands[:, None], np.maximum(jaw * (1 - mouth), upper) * 0.95)
+        # Hair down to the nape and the temples: the rest is under the helmet.
+        nape = step(-0.006, 0.002, y + 0.25 * np.maximum(0, 0.93 - z)) * step(0.898, 0.904, z) * (side < 0.0475)
+        ear = step(0.014, 0.012, np.hypot(y - 0.008, (z - 0.924) * 0.7)) * (side > 0.042)
+        strands = 0.75 + 0.4 * rough(p * np.array([1, 1, 0.25]), 380, 5, 2)
+        face = blend(face, locks * strands[:, None], nape * (1 - ear))
+        # A smudge: nobody stays clean down here.
+        face = blend(face, np.array(MUD), step(0.5, 0.85, rough(p, 42, 11)) * 0.5)
         if hood:
-            inside = ((p.x / 0.0305) ** 2 + ((p.z - 0.917) / 0.041) ** 2) < 1.04 and p.y < -0.02
-            if not inside:
-                return linear(hood)
-        color = flesh
-        for k in (1, -1):
-            eye = Vector((p.x - 0.0165 * k, p.y + 0.045, p.z - 0.9325))
-            if eye.length < 0.0058:
-                return linear("#1b1512") if Vector((eye.x, 0, eye.z)).length < 0.0031 else linear("#d9d2c8")
-            color = mix(color, dark, 0.5 * math.exp(-((eye.length / 0.0115) ** 2)))
-            brow = abs(p.z - 0.9462 + abs(p.x - 0.018 * k) * 0.12)
-            if brow < 0.0026 and 0.008 < p.x * k < 0.03 and p.y < -0.034:
-                color = linear(brows or hair)
-        if abs(p.z - 0.898) < 0.0058 and abs(p.x) < 0.0122 and p.y < -0.0445:
-            color = lips
-        if beard and p.y < 0.012:
-            jaw = smoothstep(0.916, 0.9, p.z + 0.25 * abs(p.x) - (0.008 if abs(p.x) > 0.02 else 0)) * smoothstep(0.858, 0.866, p.z)
-            upper = smoothstep(0.0045, 0.003, abs(p.z - 0.9072)) * smoothstep(0.017, 0.013, abs(p.x)) * (p.y < -0.04)
-            mouth = math.exp(-(((p.z - 0.898) / 0.0045) ** 2) - ((p.x / 0.0105) ** 2)) if p.y < -0.0445 else 0
-            color = mix(color, linear(beard), max(jaw * (1 - mouth), upper))
-        # Hair down to the nape and the temples, the rest is under the helmet.
-        if not hood and p.y > -0.004 and p.z > 0.902 + 0.3 * max(0, 0.02 - p.y) and abs(p.x) < 0.0475:
-            color = mix(locks, color, smoothstep(0.035, 0.047, abs(p.x)) * (abs(p.y - 0.008) < 0.013))
-        cheek = math.exp(-((Vector((abs(p.x) - 0.024, p.y + 0.042, p.z - 0.918)).length / 0.011) ** 2))
-        return mix(color, lips, cheek * 0.3)
+            inside = ((x / 0.0305) ** 2 + ((z - 0.917) / 0.041) ** 2 < 1.05) & front
+            rubber = np.array(linear(hood)) * (1 + 0.1 * rough(p, 200, 6))[:, None]
+            face = np.where(inside[:, None], face, rubber)
+        return face
 
+    tone = Each(work)
     # The neck gives way with the collar.
     ties = [{"head": smoothstep(0.855, 0.885, p[2]) + 0.01, "neck": smoothstep(0.89, 0.86, p[2])} for p in points]
-    model.take(points, faces, normals, tone, ties, "soft")
+    model.take(points, faces, normals, tone, ties, "soft", detail=2.1)
     if tail:
         for index, (path, width) in enumerate((([(0, 0.058, 0.925), (0.004, 0.083, 0.9), (0.008, 0.086, 0.855), (0.004, 0.08, 0.815)], 0.014),)):
             model.add(tube(_curve(path, 4), [width * s for s in (0.6, 0.85, 1.0, 1.05, 1.1, 1.1, 1.05, 1.0, 0.95, 0.85, 0.7, 0.45, 0.15)], 8), hair, lambda p: {"head": smoothstep(0.84, 0.92, p.z) + 0.01, "chest": smoothstep(0.88, 0.82, p.z)}, sharp=80)
@@ -404,18 +455,23 @@ def gloves(model, color, palm):
     clay.swell(0.0006 * clay.noise(150, 7))
     # Open at the wrist, where the sleeve goes in.
     clay.field = np.maximum(clay.field, clay.z - 0.508)
-    thing = clay.mesh("glove", 760)
+    thing = clay.mesh("glove", 560)
     points = [v.co.copy() for v in thing.data.vertices]
     faces = [tuple(p.vertices) for p in thing.data.polygons]
     normals = [Vector(n) for n in clay.slope(points)]
     bpy.data.objects.remove(thing)
-    back, grip = linear(color), linear(palm)
+    from .paint import Each, blend, rough, step
 
-    def tone(p):
-        x = abs(p.x)
-        inner = smoothstep(0.19, 0.183, x) if p.z < 0.47 else 0
-        cuff = 1.0 if 0.494 < p.z < 0.5 else 0
-        return tuple(c * (1 + 0.2 * noise.noise(Vector(p) * 80)) for c in mix(mix(back, grip, inner), grip, cuff))
+    back, grip = np.array(linear(color)), np.array(linear(palm))
+
+    def work(p):
+        x, z = np.abs(p[:, 0]), p[:, 2]
+        inner = step(0.1895, 0.1885, x) * (z < 0.472)
+        cloth = blend(np.tile(back, (len(p), 1)), grip, np.maximum(inner, (z > 0.493) & (z < 0.5)))
+        cloth = blend(cloth, back * 0.4, np.abs(x - 0.189) < 0.0007)
+        return blend(cloth * (1 + 0.16 * rough(p, 70, 1) + 0.1 * rough(p, 500, 2, 1))[:, None], np.array(MUD), step(0.2, 0.8, rough(p, 60, 3)) * 0.6)
+
+    tone = Each(work)
 
     for side, k in ((".L", 1), (".R", -1)):
         put = [(p.x * k, p.y, p.z) for p in points]

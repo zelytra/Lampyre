@@ -16,28 +16,36 @@ export const MOVES = [
   'Down',
   'Taken',
   'Cheer',
-  'Work',
+  'Strike',
+  'Drill',
+  'Dig',
+  'Rig',
   'Tend',
-  'Signal',
-  'Whistle',
+  'Light',
+  'Tap',
+  'Reel',
   'Look',
-  'Spy',
-  'Dowse',
-  'Reach',
+  'Emit',
+  'Point',
+  'Blast',
   'Hurt',
   'Fall',
+  'Rise',
 ] as const;
 export type Move = (typeof MOVES)[number];
 
 /** How each of them looks into the unknown before a room is drawn. */
 const LOOK: Record<Role, Move> = {
-  guide: 'Signal',
-  geologist: 'Spy',
-  diver: 'Dowse',
+  guide: 'Light',
+  geologist: 'Tap',
+  diver: 'Reel',
   engineer: 'Look',
-  rescuer: 'Look',
-  biologist: 'Look',
+  rescuer: 'Light',
+  biologist: 'Light',
 };
+
+/** Who clears rubble with a tool: the others use their hands. */
+const CLEAR: Partial<Record<Role, Move>> = { geologist: 'Strike', engineer: 'Drill' };
 
 export interface Gesture {
   seat: number;
@@ -56,18 +64,18 @@ export function gestureOf(event: Event, view: GameView): Gesture | null {
     case 'tileDrawn':
       return { seat, move: LOOK[role], towards: null };
     case 'tilePlaced':
-      return { seat, move: 'Reach', towards: event.tile.pos };
+      return { seat, move: 'Point', towards: event.tile.pos };
     case 'cleared':
-      return { seat, move: 'Work', towards: event.at };
+      return { seat, move: CLEAR[role] ?? 'Dig', towards: event.at };
     case 'roped':
-      return { seat, move: 'Work', towards: null };
+      return { seat, move: 'Rig', towards: null };
     case 'blasted':
-      return { seat, move: 'Reach', towards: null };
+      return { seat, move: 'Blast', towards: null };
     case 'breathGained':
       return { seat, move: 'Tend', towards: null };
     case 'prowlerDazed': {
       const prowler = view.prowlers.find(({ id }) => id === event.id);
-      return { seat, move: 'Whistle', towards: prowler?.pos ?? null };
+      return { seat, move: 'Emit', towards: prowler?.pos ?? null };
     }
     default:
       return null;
