@@ -98,7 +98,8 @@ picture at the back of the cards.
 says who moves, when: `actors.ts` has the gestures (a hop, a roll, a card drawn), and `stage.ts` turns them
 into the frames of a browser animation. `shared/powers/scenes.ts` holds one scene for each power of each
 explorer, `shared/guide/steps.ts` one for each page of the tutorial, whose lines light up when the picture
-comes to them (`beats`). A scene shows what the engine does and decides nothing: a rule that changes in
+comes to them (`beats`): a line that is pressed takes the picture back there, through the `Reel` that
+holds all its animations. A scene shows what the engine does and decides nothing: a rule that changes in
 `rules.json` or in the engine is changed there too. Under `prefers-reduced-motion` it stands still on its
 `still`.
 

@@ -1,11 +1,12 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { prefersReducedMotion } from '../../game/store';
 import { GUIDE } from '../../i18n/guide';
 import { Button } from '../Button';
 import { Dialog } from '../Dialog';
 import { Marked } from '../Marked';
 import { Stage } from '../stage/Stage';
-import { usePlayed } from '../stage/usePlayed';
+import { Reel, usePlayed } from '../stage/usePlayed';
 import styles from './Guide.module.css';
 import { Reference } from './Reference';
 import { CHAPTERS, type Step, STEPS } from './steps';
@@ -42,31 +43,63 @@ interface BeatProps {
   scene: Step['scene'];
 }
 
-function Page({ step }: { step: Step }) {
+function Page({ step, first }: { step: Step; first: boolean }) {
   const { t } = useTranslation(GUIDE);
   const { id, beats, scene } = step;
+  const [reel] = useState(() => new Set<Animation>());
+  const [paused, setPaused] = useState(prefersReducedMotion);
+  const ends = [...beats.slice(1), scene.last];
+
+  const toggle = () => {
+    for (const each of reel)
+      if (paused) each.play();
+      else each.pause();
+    setPaused(!paused);
+  };
+  const review = (index: number) => {
+    const from = beats[index];
+    // Who wants no motion is shown the line once it has happened, standing still.
+    const still = paused && prefersReducedMotion();
+    for (const each of reel) {
+      each.currentTime = still ? from + (ends[index] - from) * 0.7 : from;
+      if (!still) each.play();
+    }
+    if (!still) setPaused(false);
+  };
+
   return (
-    <>
+    <Reel value={reel}>
       <div className={styles.picture}>
         <Stage scene={scene} name={id} />
+        {/* The whole picture is the button, as on any film. */}
+        <button
+          type="button"
+          className={styles.pause}
+          data-paused={paused}
+          aria-label={t(paused ? 'play' : 'pause')}
+          title={t(paused ? 'play' : 'pause')}
+          onClick={toggle}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={paused ? 'M7 4.5l12.5 7.5L7 19.5z' : 'M6.5 5h4v14h-4zM13.5 5h4v14h-4z'} />
+          </svg>
+        </button>
       </div>
       <h3 className={styles.title}>{t(`steps.${id}.title`)}</h3>
       <ol className={styles.lines}>
         {beats.map((from, index) => (
           <li key={from}>
-            <Beat
-              number={index + 1}
-              from={from}
-              to={beats[index + 1] ?? scene.last}
-              scene={scene}
-            />
-            <p>
-              <Marked>{t(`steps.${id}.lines.${index}`)}</Marked>
-            </p>
+            <button type="button" onClick={() => review(index)}>
+              <Beat number={index + 1} from={from} to={ends[index]} scene={scene} />
+              <span className={styles.words}>
+                <Marked>{t(`steps.${id}.lines.${index}`)}</Marked>
+              </span>
+            </button>
           </li>
         ))}
       </ol>
-    </>
+      {first && <p className={styles.hint}>{t('review')}</p>}
+    </Reel>
   );
 }
 
@@ -149,7 +182,7 @@ export function Guide({ onClose }: { onClose: () => void }) {
           </ul>
         </nav>
         <div ref={page} className={styles.page} aria-live="polite">
-          {reference ? <Reference /> : <Page key={step.id} step={step} />}
+          {reference ? <Reference /> : <Page key={step.id} step={step} first={at === 0} />}
         </div>
         {!reference && (
           <footer className={styles.footer}>

@@ -6,6 +6,9 @@
   "next": "Suivant",
   "done": "C'est parti",
   "count": "{{step}} / {{total}}",
+  "pause": "Mettre en pause",
+  "play": "Reprendre",
+  "review": "Clique sur l'image pour la mettre en pause, et sur une ligne pour revoir ce passage.",
   "powers": "Clique sur un pouvoir pour le voir en action.",
   "chapters": {
     "expedition": "L'expédition",
