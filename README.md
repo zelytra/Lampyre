@@ -32,7 +32,7 @@ everybody there before dark.
 - **A game that explains itself.** Every turn shows what you may do, what it costs, the face of the
   die it needs and, when something is not allowed, why. Advice is one press away.
 - **A pit that plays back.** At the end of each round the prowlers hunt, then a danger card is drawn
-  and stays on the table: tremors, floods, spores, cave-ins.
+  and stays on the table: tremors, floods, gas, cave-ins.
 - **Everything moves.** The explorers run, swim, climb, dig, fall and get back up; the rooms flood and
   come down. Every model and every animation is built by the scripts of this repository.
 - **On a phone as on a desktop**, in French and in English.
@@ -56,8 +56,8 @@ Every number in them lives in one file, [`rules.json`](backend/crates/engine/rul
 
 | | | | |
 |:---:|:---:|:---:|:---:|
-| <img src="webapp/src/pictures/diver.webp" width="180" alt=""><br>**Diver**<br>Goes under in one basin, comes up in another. | <img src="webapp/src/pictures/scout.webp" width="180" alt=""><br>**Scout**<br>Throws a room back; prowlers ignore them. | <img src="webapp/src/pictures/geologist.webp" width="180" alt=""><br>**Geologist**<br>Keeps a room in reserve, clears rubble fast. | <img src="webapp/src/pictures/engineer.webp" width="180" alt=""><br>**Engineer**<br>Blasts a way through the walls. |
-| <img src="webapp/src/pictures/climber.webp" width="180" alt=""><br>**Climber**<br>Sets ropes without fail, slips through crevices. | <img src="webapp/src/pictures/medic.webp" width="180" alt=""><br>**Medic**<br>Heals in one action, and sprints. | <img src="webapp/src/pictures/bodyguard.webp" width="180" alt=""><br>**Bodyguard**<br>Shelters the room, drives prowlers off. | <img src="webapp/src/pictures/leader.webp" width="180" alt=""><br>**Leader**<br>Has a teammate act out of turn. |
+| **Diver**<br>Goes under in one basin, comes up in another. | **Scout**<br>Throws a room back; prowlers ignore them. | **Geologist**<br>Keeps a room in reserve, clears rubble fast. | **Engineer**<br>Blasts a way through the walls. |
+| **Climber**<br>Sets ropes without fail, slips through crevices. | **Medic**<br>Heals in one action, and sprints. | **Bodyguard**<br>Shelters the room, drives prowlers off. | **Leader**<br>Has a teammate act out of turn. |
 
 ![The camp where a team is made: a card for each explorer with their powers, the invitation link, the players and the difficulty](docs/assets/explorers.jpg)
 
@@ -101,7 +101,6 @@ flowchart TB
         sessions["Sessions<br>lobby, seats, sockets"]
         engine["Engine<br>the rules, pure"]
     end
-    blender["Blender scripts"] -- "models, pictures" --> scene
     ui -- "an action" --> sessions
     sessions --> engine
     engine -- "events, then the view" --> sessions
@@ -121,7 +120,7 @@ flowchart TB
 | [`backend/crates/engine`](backend/crates/engine) | The rules, in plain Rust. |
 | [`backend/crates/server`](backend/crates/server) | The sessions, over HTTP and WebSocket. |
 | [`webapp`](webapp) | React, three.js and the types generated from Rust. |
-| [`blender`](blender) | The scripts that model and animate the explorers, the prowlers and the cave. |
+| [`blender`](blender) | The scripts behind the models of the realistic look. The board game look uses none of them. |
 | [`deployment`](deployment) | The compose stack and the Helm chart. |
 
 [ARCHITECTURE](.claude/docs/ARCHITECTURE.md) goes further, and [DEPLOYMENT](docs/DEPLOYMENT.md) tells

@@ -6,9 +6,8 @@ import type { ActionOption } from '../../protocol/ActionOption';
 import type { Cell } from '../../protocol/Cell';
 import type { Pending } from '../../protocol/Pending';
 import { Button } from '../../shared/Button';
-import { Icon } from '../../shared/Icon';
-import { FEATURE_ICON } from '../../shared/icons';
 import { Marked } from '../../shared/Marked';
+import { PrintedRoom } from '../../shared/PrintedRoom';
 import { Breaks } from './Breaks';
 import styles from './RoomPanel.module.css';
 import type { RoomChoice } from './useRoomChoice';
@@ -32,7 +31,7 @@ export function RoomPanel(props: RoomPanelProps) {
   const { pending, from, choice, playable, player, redraw, redraws, refuse, onAct } = props;
   const { t } = useTranslation();
   const { turn, at, spots, action } = choice;
-  const { feature, breaks } = (pending.offers[choice.offer] ?? pending.offers[0]).room;
+  const { feature, breaks, openings } = (pending.offers[choice.offer] ?? pending.offers[0]).room;
 
   useEffect(() => {
     if (!playable) return;
@@ -46,13 +45,22 @@ export function RoomPanel(props: RoomPanelProps) {
 
   return (
     <section className={styles.panel} aria-labelledby="room">
-      <h2 id="room">
-        <Icon name={FEATURE_ICON[feature]} />{' '}
-        {t('room.title', { feature: t(`feature.${feature}.name`) })}
-      </h2>
-      <p>
-        <Marked>{t(`feature.${feature}.about`)}</Marked> <Breaks faces={breaks} />
-      </p>
+      <div className={styles.found}>
+        {/* Turned as it is held over the board. */}
+        <div className={styles.print} style={{ rotate: `${choice.turns * 90}deg` }}>
+          <PrintedRoom
+            feature={feature}
+            openings={openings}
+            slope={feature === 'ledge' || feature === 'slide' ? 0 : null}
+            breaks={breaks}
+            seed={openings * 31 + choice.offer}
+          />
+        </div>
+        <h2 id="room">{t('room.title', { feature: t(`feature.${feature}.name`) })}</h2>
+        <p>
+          <Marked>{t(`feature.${feature}.about`)}</Marked> <Breaks faces={breaks} />
+        </p>
+      </div>
       {playable ? (
         <>
           <p className={styles.hint}>{t(refuse ? 'advice.drawAgain' : 'room.hint')}</p>

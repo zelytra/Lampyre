@@ -4,12 +4,23 @@ import type { Feature } from '../protocol/Feature';
 import { Dialog } from './Dialog';
 import styles from './HelpDialog.module.css';
 import { Icon } from './Icon';
-import { ECHO_ICON, FEATURE_ICON } from './icons';
+import { ECHO_ICON } from './icons';
 import { Marked } from './Marked';
+import { PrintedRoom } from './PrintedRoom';
 import { RoleBadge } from './RoleBadge';
 import { ROLES } from './roles';
 
 const SIGNS = ['action', 'life', 'die'] as const;
+const PIECES = {
+  active: 'round',
+  flood: 'water',
+  rubble: 'rubble',
+  spores: 'spores',
+  rope: 'rope',
+  blast: 'charge',
+  down: 'life',
+  hidden: 'night',
+} as const;
 const SECTIONS = ['round', 'turn', 'die', 'prowlers'] as const;
 const ROOMS: Feature[] = [
   'gallery',
@@ -24,6 +35,13 @@ const ROOMS: Feature[] = [
   'skylight',
 ];
 const ECHOES: Echo[] = ['tremor', 'flood', 'spores', 'caveIn', 'prowl', 'dark'];
+
+/** A room of each kind, as it may come out of the pile. */
+const printOf = (feature: Feature) => ({
+  openings: feature === 'den' || feature === 'fault' ? 13 : 5,
+  slope: feature === 'ledge' || feature === 'slide' ? 0 : null,
+  breaks: feature === 'fault' ? [2, 5] : null,
+});
 
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
@@ -50,11 +68,22 @@ export function HelpDialog({ onClose }: { onClose: () => void }) {
         </section>
       ))}
       <section>
+        <h3>{t('help.piecesTitle')}</h3>
+        <ul className={styles.list}>
+          {(Object.keys(PIECES) as (keyof typeof PIECES)[]).map((piece) => (
+            <li key={piece}>
+              <Icon name={PIECES[piece]} />
+              <p>{t(`help.pieces.${piece}`)}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
         <h3>{t('help.roomsTitle')}</h3>
         <ul className={styles.list}>
           {ROOMS.map((feature) => (
             <li key={feature}>
-              <Icon name={FEATURE_ICON[feature]} />
+              <PrintedRoom feature={feature} {...printOf(feature)} className={styles.room} />
               <p>
                 <strong>{t(`feature.${feature}.name`)}</strong>{' '}
                 <Marked>{t(`feature.${feature}.about`)}</Marked>

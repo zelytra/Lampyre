@@ -6,7 +6,8 @@
   align-content: center;
   justify-items: center;
   padding: var(--space-4);
-  background: radial-gradient(closest-side, rgb(4 12 21 / 84%), rgb(4 12 21 / 0%));
+  background: radial-gradient(closest-side, rgb(4 12 20 / 88%), rgb(4 12 20 / 0%));
+  color: var(--on-cloth);
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.15;
@@ -15,29 +16,27 @@
 }
 
 .round {
-  color: var(--chalk);
   font-size: clamp(3rem, 11vw, 5rem);
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: -0.02em;
   line-height: 0.95;
   animation: surge var(--motion-duration-long) var(--motion-ease);
 }
 
 .why {
-  color: var(--mist);
   font-size: 1.05rem;
   font-weight: 400;
 }
 
 /* Only once the die has stopped. */
 .result {
-  color: var(--glow);
+  color: var(--sun);
   font-size: 1.6rem;
   animation: settle 850ms var(--motion-ease);
 }
 
 .reveal[data-passed='false'] .result {
-  color: var(--danger);
+  color: #ff9a86;
 }
 
 @keyframes surge {

@@ -7,23 +7,27 @@
   justify-content: center;
   overflow-y: auto;
   padding: var(--space-4);
-  background: rgb(2 8 14 / 74%);
+  background: rgb(2 8 13 / 80%);
 }
 
 [data-ending='gold'] {
-  --metal: #ffce5c;
+  --metal: #f0b323;
+  --metal-ink: #ffd25e;
 }
 
 [data-ending='silver'] {
-  --metal: #d5dee4;
+  --metal: #aab6bc;
+  --metal-ink: #d7e3ea;
 }
 
 [data-ending='bronze'] {
-  --metal: #e0935a;
+  --metal: #c9763c;
+  --metal-ink: #f0a673;
 }
 
 [data-ending='lost'] {
-  --metal: var(--danger);
+  --metal: #c0402e;
+  --metal-ink: var(--danger);
 }
 
 .card {
@@ -32,15 +36,18 @@
   justify-items: center;
   width: min(42rem, calc(100vw - 2 * var(--space-4)));
   padding: 0 var(--space-5) var(--space-5);
-  border: 1px solid color-mix(in srgb, var(--metal) 60%, transparent);
-  border-radius: var(--radius);
+  border-radius: 0.875rem;
   background:
     radial-gradient(
-      60% 16rem at 50% 4rem,
-      color-mix(in srgb, var(--metal) 20%, transparent),
+      70% 18rem at 50% 5rem,
+      color-mix(in srgb, var(--metal) 26%, transparent),
       transparent
     ),
-    var(--slate);
+    var(--card);
+  box-shadow:
+    inset 0 0 0 2px var(--metal),
+    var(--raised);
+  color: var(--ink);
   text-align: center;
   animation: rise var(--motion-duration-long) var(--motion-ease);
 }
@@ -61,15 +68,16 @@
   display: flex;
   gap: var(--space-3);
   justify-content: center;
-  color: var(--mist);
+  color: var(--ink-soft);
 }
 
 .kind strong {
-  color: var(--metal);
+  color: var(--metal-ink);
 }
 
-.card h2 {
-  color: var(--metal);
+.title {
+  composes: banner from '../../styles/banner.module.css';
+  justify-self: center;
   font-size: clamp(2.3rem, 8vw, 3.4rem);
 }
 
@@ -85,8 +93,8 @@
   display: grid;
   align-content: start;
   padding: var(--space-2) 0;
-  border-top: 3px solid color-mix(in srgb, var(--metal) 45%, var(--slate));
-  color: var(--mist);
+  border-top: 0.4rem solid color-mix(in srgb, var(--metal) 45%, var(--card));
+  color: var(--ink-soft);
   line-height: 1.2;
 }
 
@@ -97,12 +105,12 @@
 .steps [aria-current] {
   border-top-color: var(--metal);
   border-radius: 0 0 var(--radius) var(--radius);
-  background: color-mix(in srgb, var(--metal) 16%, transparent);
-  color: var(--chalk);
+  background: color-mix(in srgb, var(--metal) 24%, var(--card-high));
+  color: var(--ink);
 }
 
 .steps [aria-current] strong {
-  color: var(--metal);
+  color: var(--metal-ink);
 }
 
 .crew {
@@ -125,7 +133,7 @@
 }
 
 .crew li > span > span {
-  color: var(--glow);
+  color: var(--accent);
 }
 
 .crew [data-out='false'] svg {
@@ -133,7 +141,7 @@
 }
 
 .crew [data-out='false'] strong {
-  color: var(--mist);
+  color: var(--ink-soft);
 }
 
 .crew [data-out='false'] > span > span {
@@ -152,11 +160,11 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
-  color: var(--glow);
+  color: var(--accent);
 }
 
 .waiting {
-  color: var(--mist);
+  color: var(--ink-soft);
 }
 
 @keyframes rise {

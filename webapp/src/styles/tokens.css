@@ -1,23 +1,32 @@
 :root {
-  /* The dark of the cave, from the bottom up. */
-  --abyss: #040c15;
-  --slate: #091826;
-  --slate-raised: #10293d;
-  --slate-line: #1d4059;
-  --edge: #4b88a8;
-  --chalk: #e9f5fb;
-  --mist: #9fc0d2;
+  /* The table, in the dark of the cave, and what is written straight on it. */
+  --cloth: #0b1f2d;
+  --cloth-light: #1b4a63;
+  --cloth-deep: #050e16;
+  --on-cloth: #eaf6fb;
+  --on-cloth-soft: #9dc0d1;
 
-  /* What lives in there. One thing at a time bears it: what to do next. */
-  --glow: #86e1ff;
-  --glow-ink: #03202e;
-  --glow-faint: rgb(134 225 255 / 11%);
+  /* Printed card, the board where it is cut, and the inks. */
+  --card: #0f2b3d;
+  --card-high: #143850;
+  --card-low: #0b2030;
+  --line: #2f6682;
+  --cut: #2c566d;
+  --ink: #eaf6fb;
+  --ink-soft: #a9cad9;
+  --accent: #84ddff;
+  /* Brushed on a card, under its title. */
+  --brush: #040d14;
 
-  /* The lamp of an explorer: the actions they have left, and nothing else. */
-  --flame: #ffc766;
-  --danger: #ff8a80;
+  /* What to do next. One thing at a time bears it, on the board and beside it. */
+  --sun: #f4b82e;
+  --sun-deep: #a56f08;
+  --sun-ink: #1d1503;
+
+  --danger: #ff9c8c;
   /* A life left: nothing else is that red. */
-  --life: #ff6f6b;
+  --life: #ff5f52;
+  --action: #ffc766;
 
   --font-body: 'Alegreya Sans', system-ui, sans-serif;
 
@@ -31,6 +40,10 @@
   --radius: 0.5rem;
   --radius-pill: 999px;
   --touch: 2.75rem;
+
+  /* A card has an edge, and throws a shadow on the cloth. */
+  --lying: 0 2px 0 var(--cut), 0 0.35rem 0.9rem rgb(0 0 0 / 50%);
+  --raised: 0 3px 0 var(--cut), 0 0.9rem 1.8rem rgb(0 0 0 / 62%);
 
   --motion-duration-short: 140ms;
   --motion-duration-long: 420ms;

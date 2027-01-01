@@ -6,7 +6,8 @@ import { rememberedName, rememberName } from '../../net/tickets';
 import type { Lobby } from '../../protocol/Lobby';
 import type { Ticket } from '../../protocol/Ticket';
 import { Button } from '../../shared/Button';
-import { Cave } from '../../shared/Cave';
+import { Panel } from '../../shared/Panel';
+import { Tabletop } from '../../shared/Tabletop';
 import { useNameList } from '../../shared/useNameList';
 import fields from '../../styles/fields.module.css';
 import styles from './Session.module.css';
@@ -51,37 +52,45 @@ export function JoinForm({ code, onJoined }: JoinFormProps) {
   };
 
   return (
-    <Cave className={styles.notice}>
-      <h1>{t('join.title')}</h1>
-      {lobby && (
-        <>
-          <p>
-            {t('join.invited', { code, names: list(lobby.players.map((player) => player.name)) })}
+    <Tabletop className={styles.notice}>
+      <Panel
+        level={1}
+        title={t('join.title')}
+        sign="enter"
+        tint="#2b9ccc"
+        seed={14}
+        className={styles.card}
+      >
+        {lobby && (
+          <>
+            <p>
+              {t('join.invited', { code, names: list(lobby.players.map((player) => player.name)) })}
+            </p>
+            <form onSubmit={(event) => void submit(event)} className={styles.join}>
+              <label className={fields.label}>
+                {t('home.name')}
+                <input
+                  className={fields.field}
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  maxLength={20}
+                  autoComplete="nickname"
+                  required
+                />
+              </label>
+              <Button look="primary" type="submit">
+                {t('join.submit')}
+              </Button>
+            </form>
+          </>
+        )}
+        {failure && (
+          <p role="alert" className={styles.failure}>
+            {t(`failure.${failure}`)}
           </p>
-          <form onSubmit={(event) => void submit(event)} className={styles.join}>
-            <label className={fields.label}>
-              {t('home.name')}
-              <input
-                className={fields.field}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                maxLength={20}
-                autoComplete="nickname"
-                required
-              />
-            </label>
-            <Button look="primary" type="submit">
-              {t('join.submit')}
-            </Button>
-          </form>
-        </>
-      )}
-      {failure && (
-        <p role="alert" className={styles.failure}>
-          {t(`failure.${failure}`)}
-        </p>
-      )}
-      <Link to="/">{t('join.back')}</Link>
-    </Cave>
+        )}
+        <Link to="/">{t('join.back')}</Link>
+      </Panel>
+    </Tabletop>
   );
 }

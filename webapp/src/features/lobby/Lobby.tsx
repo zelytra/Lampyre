@@ -6,15 +6,23 @@ import { forgetTicket } from '../../net/tickets';
 import type { Difficulty } from '../../protocol/Difficulty';
 import type { Lobby as LobbyState } from '../../protocol/Lobby';
 import { Button } from '../../shared/Button';
-import { Cave } from '../../shared/Cave';
-import { RoleBadge } from '../../shared/RoleBadge';
+import { Letters } from '../../shared/Letters';
+import { Panel, Picture } from '../../shared/Panel';
+import { Tabletop } from '../../shared/Tabletop';
+import { Pawn } from '../../shared/Pawn';
 import { ROLES } from '../../shared/roles';
 import { Toast } from '../../shared/Toast';
+import banner from '../../styles/banner.module.css';
 import fields from '../../styles/fields.module.css';
 import styles from './Lobby.module.css';
 import { RoleCard } from './RoleCard';
 
 const DIFFICULTIES: Difficulty[] = ['calm', 'steady', 'ruthless'];
+const LOOK = {
+  calm: { sign: 'exit', tint: '#2b9ccc', seed: 5 },
+  steady: { sign: 'night', tint: '#6a5acb', seed: 9 },
+  ruthless: { sign: 'prowler', tint: '#c23a30', seed: 12 },
+} as const;
 
 export function Lobby({ lobby }: { lobby: LobbyState }) {
   const { t } = useTranslation();
@@ -40,72 +48,80 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
   };
 
   return (
-    <Cave view="far" className={styles.page}>
+    <Tabletop view="far" className={styles.page}>
       <header className={styles.header}>
-        <h1>{t('lobby.title')}</h1>
+        <h1 className={banner.banner}>{t('lobby.title')}</h1>
         <Button look="quiet" onClick={leave}>
           {t('lobby.leave')}
         </Button>
       </header>
 
-      <section className={styles.invite} aria-labelledby="invite">
-        <h2 id="invite">{t('lobby.invite')}</h2>
-        <p>{t('lobby.inviteHint')}</p>
-        <output className={styles.code}>{lobby.code}</output>
-        <div className={fields.row}>
-          <input
-            readOnly
-            value={invitation}
-            aria-label={t('lobby.invite')}
-            className={fields.field}
-          />
-          <Button onClick={() => void copy()}>
-            <span aria-live="polite">{t(copied ? 'lobby.copied' : 'lobby.copy')}</span>
-          </Button>
-        </div>
+      <section aria-labelledby="invite">
+        <Panel id="invite" title={t('lobby.invite')} sign="order" tint="#2b9ccc" seed={14}>
+          <p className={styles.hint}>{t('lobby.inviteHint')}</p>
+          <Letters>{lobby.code}</Letters>
+          <div className={fields.row}>
+            <input
+              readOnly
+              value={invitation}
+              aria-label={t('lobby.invite')}
+              className={fields.field}
+            />
+            <Button onClick={() => void copy()}>
+              <span aria-live="polite">{t(copied ? 'lobby.copied' : 'lobby.copy')}</span>
+            </Button>
+          </div>
+        </Panel>
       </section>
 
       <section className={styles.crew} aria-labelledby="crew">
-        <h2 id="crew">{t('lobby.crew', { count: lobby.players.length })}</h2>
-        <ul>
-          {lobby.players.map((player) => (
-            <li key={player.seat} data-away={!player.connected}>
-              <span className={styles.badges}>
-                {player.roles.map((role) => (
-                  <RoleBadge key={role} role={role} />
-                ))}
-              </span>
-              <span className={styles.who}>
-                <strong>{player.name}</strong>
-                <span>
-                  {[
-                    ...player.roles.map((role) => t(`role.${role}.name`)),
-                    player.seat === seat && t('lobby.you'),
-                    player.seat === lobby.host && t('lobby.host'),
-                    !player.connected && t('lobby.away'),
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
+        <Panel
+          id="crew"
+          title={t('lobby.crew', { count: lobby.players.length })}
+          sign="gallery"
+          tint="#2f9a86"
+          seed={31}
+        >
+          <ul>
+            {lobby.players.map((player) => (
+              <li key={player.seat} data-away={!player.connected}>
+                <span className={styles.badges}>
+                  {player.roles.map((role) => (
+                    <Pawn key={role} role={role} />
+                  ))}
                 </span>
-              </span>
-              {isHost && player.seat !== seat && (
-                <Button
-                  look="quiet"
-                  aria-label={t('lobby.remove', { name: player.name })}
-                  onClick={() => send({ type: 'remove', seat: player.seat })}
-                >
-                  <svg viewBox="0 0 16 16" className={styles.cross} aria-hidden="true">
-                    <path d="M3 3l10 10M13 3L3 13" />
-                  </svg>
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+                <span className={styles.who}>
+                  <strong>{player.name}</strong>
+                  <span>
+                    {[
+                      ...player.roles.map((role) => t(`role.${role}.name`)),
+                      player.seat === seat && t('lobby.you'),
+                      player.seat === lobby.host && t('lobby.host'),
+                      !player.connected && t('lobby.away'),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </span>
+                </span>
+                {isHost && player.seat !== seat && (
+                  <Button
+                    look="quiet"
+                    aria-label={t('lobby.remove', { name: player.name })}
+                    onClick={() => send({ type: 'remove', seat: player.seat })}
+                  >
+                    <svg viewBox="0 0 16 16" className={styles.cross} aria-hidden="true">
+                      <path d="M3 3l10 10M13 3L3 13" />
+                    </svg>
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
       </section>
 
       <fieldset className={styles.roles}>
-        <legend>{t(max > 1 ? 'lobby.roles' : 'lobby.role')}</legend>
+        <legend className={banner.banner}>{t(max > 1 ? 'lobby.roles' : 'lobby.role')}</legend>
         {max > min && <p className={styles.about}>{t('lobby.alone', { min, max })}</p>}
         {max === min && max > 1 && (
           <p className={styles.about}>
@@ -134,7 +150,7 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
       </fieldset>
 
       <fieldset className={styles.difficulties} disabled={!isHost}>
-        <legend>{t('lobby.difficulty')}</legend>
+        <legend className={banner.banner}>{t('lobby.difficulty')}</legend>
         {DIFFICULTIES.map((difficulty) => (
           <label key={difficulty} data-checked={lobby.difficulty === difficulty}>
             <input
@@ -143,7 +159,8 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
               checked={lobby.difficulty === difficulty}
               onChange={() => send({ type: 'setDifficulty', difficulty })}
             />
-            <strong>{t(`difficulty.${difficulty}.name`)}</strong>
+            <Picture {...LOOK[difficulty]} className={styles.picture} />
+            <strong className={styles.level}>{t(`difficulty.${difficulty}.name`)}</strong>
             <span className={styles.about}>{t(`difficulty.${difficulty}.about`)}</span>
           </label>
         ))}
@@ -159,6 +176,6 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
         )}
       </footer>
       <Toast />
-    </Cave>
+    </Tabletop>
   );
 }

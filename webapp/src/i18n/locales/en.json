@@ -7,6 +7,8 @@
   },
   "home": {
     "pitch": "A cooperative game for 1 to 6 players. The lift cable has snapped: find the other way out before the pit closes.",
+    "openTitle": "New game",
+    "joinTitle": "Got an invitation?",
     "name": "Your explorer name",
     "open": "Start an expedition",
     "code": "Invitation code",
@@ -245,8 +247,8 @@
       "about": "A flood fills it for good. From then on, you have to swim to get in."
     },
     "spores": {
-      "name": "Mushroom grotto",
-      "about": "When spores are in the air, being there or going in costs [life 2]."
+      "name": "Gas pocket",
+      "about": "When the gas spreads, being there or going in costs [life 2]."
     },
     "fault": {
       "name": "Fault",
@@ -287,8 +289,8 @@
       "about": "Every basin fills up. Being in one costs [life 1]."
     },
     "spores": {
-      "name": "Spores",
-      "about": "Being in a mushroom grotto, or going in, costs [life 2] until the next card."
+      "name": "Gas",
+      "about": "Being in a gas pocket, or going in, costs [life 2] until the next card."
     },
     "caveIn": {
       "name": "Cave-in",
@@ -463,7 +465,7 @@
     "journal": "Journal",
     "help": "Help",
     "skip": "Skip",
-    "fall": "The cable of the lift breaks: you fall to the bottom of the pit.",
+    "setup": "The pawns take their places on the starting tile.",
     "recenter": "Recentre the view",
     "noWebgl": "Your browser cannot draw 3D. Turn WebGL on or try another browser: you can still play with the buttons."
   },
@@ -489,8 +491,8 @@
     "flooded": "A basin is flooded.",
     "rumbled": "The die of the faults shows {{die}}.",
     "collapsed": "A fault comes down.",
-    "sporesReleased": "The air of the mushroom grottos turns toxic.",
-    "sporesSettled": "The spores settle.",
+    "sporesReleased": "The air of the gas pockets turns toxic.",
+    "sporesSettled": "The gas clears.",
     "prowlerSpawned": "A prowler comes out of its den.",
     "prowlerMoved": "A prowler moves.",
     "prowlerLeft": "A prowler loses the scent and leaves.",
@@ -546,6 +548,17 @@
       "life": "One life. With none left, an explorer is down.",
       "die": "A roll of the die, and the lowest face that passes."
     },
+    "piecesTitle": "The pieces",
+    "pieces": {
+      "flood": "Blue token with rings: the room is flooded.",
+      "rubble": "Token of stones: a cave-in, nobody gets through.",
+      "spores": "Green cloud: the air of the room is toxic.",
+      "rope": "Small rope tile: it is fixed, the way up is open.",
+      "blast": "Small breach tile: a passage opened with a charge.",
+      "down": "Pawn lying down: the explorer is down.",
+      "hidden": "Pawn under a cover: it hides from the prowlers.",
+      "active": "Golden ring: this pawn is the one to play."
+    },
     "roomsTitle": "The rooms",
     "rolesTitle": "The explorers",
     "roundTitle": "A round",
@@ -581,7 +594,7 @@
   "cause": {
     "tremor": "tremor",
     "flood": "flood",
-    "spores": "spores",
+    "spores": "gas",
     "caveIn": "cave-in",
     "prowler": "prowler",
     "rough": "rough ground",

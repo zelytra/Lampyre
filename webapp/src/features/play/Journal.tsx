@@ -27,7 +27,9 @@ export function Journal({ entries, view }: { entries: Cue[]; view: GameView }) {
   };
   return (
     <section aria-labelledby="journal">
-      <h2 id="journal">{t('board.journal')}</h2>
+      <h2 id="journal" className={styles.heading}>
+        {t('board.journal')}
+      </h2>
       <ol className={styles.journal} role="log">
         {entries
           .filter(({ event }) => !SILENT.has(event.type))

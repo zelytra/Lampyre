@@ -1,10 +1,15 @@
+/* The edge of the table, with the three things the whole team watches. */
 .bar {
+  position: relative;
+  z-index: 1;
   display: flex;
   gap: 0 var(--space-2);
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-4);
-  background: var(--slate);
+  border-bottom: 3px solid var(--cut);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .figures {
@@ -23,7 +28,7 @@
 }
 
 .figures dt {
-  color: var(--mist);
+  color: var(--ink-soft);
   font-size: 0.85rem;
   line-height: 1.15;
 }
@@ -32,7 +37,7 @@
   white-space: nowrap;
   font-size: 1.3rem;
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 800;
+  font-weight: 900;
   line-height: 1.1;
 }
 

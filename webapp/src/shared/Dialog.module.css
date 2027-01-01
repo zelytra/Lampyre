@@ -1,12 +1,14 @@
+/* The leaflet of the rules, unfolded over the table. */
 .dialog {
-  width: min(36rem, calc(100vw - 2rem));
+  width: min(44rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: var(--space-5);
   overflow-y: auto;
-  border: 1px solid var(--slate-line);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--slate);
-  color: var(--chalk);
+  background: var(--card);
+  box-shadow: var(--raised);
+  color: var(--ink);
 }
 
 .dialog:focus-visible {
@@ -19,19 +21,23 @@
 }
 
 .dialog::backdrop {
-  background: rgb(2 8 14 / 78%);
+  background: rgb(2 8 13 / 78%);
 }
 
-.dialog h2 {
-  font-size: 2rem;
+.title {
+  composes: banner from '../styles/banner.module.css';
+  justify-self: start;
+  margin-left: -0.5rem;
+  font-size: 2.1rem;
 }
 
 .body {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .body h3 {
-  color: var(--glow);
-  font-size: 1.1rem;
+  color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 900;
 }

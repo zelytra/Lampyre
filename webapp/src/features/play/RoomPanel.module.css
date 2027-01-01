@@ -3,12 +3,41 @@
   gap: var(--space-3);
 }
 
+/* The tile that was drawn, beside what it says. */
+.found {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  align-content: start;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--lying);
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.found p {
+  color: var(--ink-soft);
+}
+
+.print {
+  grid-row: span 2;
+  align-self: start;
+  transition: rotate var(--motion-duration-long) var(--motion-ease);
+}
+
+.print canvas {
+  width: 6.5rem;
+  box-shadow: none;
+}
+
 .panel h2 {
-  font-size: 1.75rem;
+  font-size: 1.5rem;
 }
 
 .hint {
-  color: var(--mist);
+  color: var(--on-cloth-soft);
 }
 
 .turns {
@@ -25,14 +54,17 @@
 .spots button {
   flex: 1;
   min-height: var(--touch);
-  border: 1px solid var(--slate-line);
+  border: 1px solid var(--on-cloth-soft);
   border-radius: var(--radius);
-  background: var(--slate-raised);
+  background: var(--cloth);
+  color: var(--on-cloth);
   cursor: pointer;
 }
 
 .spots button[aria-pressed='true'] {
-  border-color: var(--glow);
-  color: var(--glow);
+  border-color: var(--sun);
+  background: var(--card-high);
+  box-shadow: 0 0 0 2px var(--sun);
+  color: var(--ink);
   font-weight: 700;
 }

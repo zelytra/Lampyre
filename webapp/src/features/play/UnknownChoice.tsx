@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import type { Action } from '../../protocol/Action';
 import type { GameView } from '../../protocol/GameView';
 import { Button } from '../../shared/Button';
+import { Icon } from '../../shared/Icon';
+import { ACTION_ICON } from '../../shared/icons';
 import { Marked } from '../../shared/Marked';
 import styles from './UnknownChoice.module.css';
 
@@ -52,6 +54,7 @@ export function UnknownChoice({ view, onChoose, onClose }: UnknownChoiceProps) {
                 if (!blocked) onChoose(action);
               }}
             >
+              <Icon name={ACTION_ICON[type]!} />
               <strong>{t(`action.${type}`)}</strong>
               <span>{blocked ? t(`block.${blocked}`) : t(`unknown.${type}`)}</span>
               <span className={styles.cost}>

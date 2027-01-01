@@ -1,0 +1,29 @@
+.art {
+  display: block;
+}
+
+.end {
+  stop-color: color-mix(in srgb, var(--tint) 72%, #d9f6ff);
+}
+
+.way {
+  stop-color: color-mix(in srgb, var(--tint) 55%, #0d3145);
+}
+
+.dark {
+  stop-color: color-mix(in srgb, var(--tint) 14%, #06131d);
+}
+
+.far {
+  fill: color-mix(in srgb, var(--tint) 22%, #071824);
+  opacity: 0.72;
+}
+
+.near {
+  fill: #040d14;
+}
+
+.spark {
+  fill: color-mix(in srgb, var(--tint) 45%, #c9f6ff);
+  opacity: 0.8;
+}

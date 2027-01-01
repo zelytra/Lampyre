@@ -3,11 +3,6 @@
   place-items: center;
   width: var(--touch);
   padding: 0;
-  color: var(--mist);
-}
-
-.button:hover {
-  color: var(--chalk);
 }
 
 .button svg {

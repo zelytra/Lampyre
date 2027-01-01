@@ -31,7 +31,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       aria-label={title}
       onClose={onClose}
     >
-      <h2>{title}</h2>
+      <h2 className={styles.title}>{title}</h2>
       <div className={styles.body}>{children}</div>
       <Button look="primary" onClick={onClose}>
         {t('app.close')}

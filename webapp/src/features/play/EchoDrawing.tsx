@@ -1,4 +1,5 @@
 import type { Echo } from '../../protocol/Echo';
+import { Scribble } from '../../shared/Scribble';
 
 /** Line drawings of our own, for the echoes that have no supplied picture. */
 const LINES: Record<Echo, string[]> = {
@@ -10,9 +11,9 @@ const LINES: Record<Echo, string[]> = {
   ],
   tremor: ['M4 30h10l5-14 7 26 7-32 7 28 5-12h15', 'M10 46h8M28 47h10M48 46h8'],
   spores: [
-    'M14 30c0-12 8-18 18-18s18 6 18 18z',
-    'M27 30v14h10V30',
-    'M10 10h.1M20 5h.1M44 4h.1M55 12h.1M6 21h.1M58 23h.1',
+    'M16 31c-7 0-11-4-11-9s5-9 11-8c2-6 7-9 13-9 7 0 12 4 14 10 8-1 14 3 14 9 0 4-4 7-9 7z',
+    'M23 23a4 4 0 1 1 5-5 8 8 0 0 1-4 7M40 24a3 3 0 1 1 4-3',
+    'M12 39c4-3 8-3 12 0s8 3 12 0 8-3 12 0M20 47c4-3 8-3 12 0s8 3 12 0',
   ],
   prowl: [
     'M16 24c0-9 7-14 16-14s16 5 16 14c0 5-7 8-16 8s-16-3-16-8z',
@@ -31,18 +32,13 @@ const LINES: Record<Echo, string[]> = {
 
 export function EchoDrawing({ echo, className }: { echo: Echo; className?: string }) {
   return (
-    <svg viewBox="0 0 64 50" className={className} aria-hidden="true">
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
+    <Scribble className={className}>
+      {/* A little smaller than the patch, for it to show all around. */}
+      <g transform="translate(9.6 7.5) scale(.7)">
         {LINES[echo].map((line) => (
           <path key={line} d={line} />
         ))}
       </g>
-    </svg>
+    </Scribble>
   );
 }

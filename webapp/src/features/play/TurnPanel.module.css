@@ -3,43 +3,90 @@
   gap: var(--space-4);
 }
 
+/* The card of whoever plays, face up in front of them. */
 .header {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.header h2 {
-  font-size: 1.75rem;
-}
-
-.talent,
-.here {
-  color: var(--mist);
-  font-size: 0.95rem;
-}
-
-.here strong {
-  display: block;
-  color: var(--chalk);
-}
-
-.steps {
+  position: relative;
   display: flex;
   gap: var(--space-2);
+  align-items: end;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background: var(--brush);
+  box-shadow: var(--lying);
+  color: var(--ink);
+}
+
+.header > * {
+  position: relative;
+}
+
+.header > .cave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pawn {
+  flex: none;
+  width: 4.6rem;
+  margin: var(--space-3) 0 -0.35rem var(--space-2);
+}
+
+.header > div {
+  flex: 1;
+  min-width: 0;
+  padding-right: var(--space-2);
+}
+
+.title {
+  composes: banner from '../../styles/banner.module.css';
+  position: relative;
+  z-index: 1;
+  margin: var(--space-3) 0 -0.15rem -0.6rem;
+  font-size: 1.35rem;
+}
+
+.talent {
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+  border-radius: 0.35rem;
+  background: rgb(4 13 20 / 78%);
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+/* The track of the round, with a marker on it. */
+.steps {
+  display: flex;
   font-size: 0.95rem;
 }
 
 .steps li {
   flex: 1;
-  padding-top: var(--space-2);
-  border-top: 3px solid var(--slate-line);
-  color: var(--mist);
+  padding: var(--space-1) 0;
+  border: 1px solid var(--cloth-light);
+  background: var(--cloth);
+  color: var(--on-cloth-soft);
+  text-align: center;
+}
+
+.steps li + li {
+  border-left: 0;
+}
+
+.steps li:first-child {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.steps li:last-child {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 }
 
 .steps li[aria-current='step'] {
-  border-color: var(--glow);
-  color: var(--chalk);
+  background: var(--on-cloth);
+  color: var(--cloth-deep);
   font-weight: 700;
 }
 
@@ -49,13 +96,16 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3);
+  border-left: 0.4rem solid var(--sun);
   border-radius: var(--radius);
-  background: var(--glow-faint);
+  background: var(--card);
+  box-shadow: var(--lying);
+  color: var(--ink);
+  line-height: 1.25;
 }
 
 .advice strong {
   display: block;
-  color: var(--glow);
 }
 
 .actions {
@@ -65,10 +115,27 @@
   font-weight: 700;
 }
 
+/* The two counters a player spends. */
 .clocks {
   display: flex;
   gap: var(--space-1);
   font-size: 1.35rem;
+}
+
+.clocks svg[data-icon] {
+  width: 2.1rem;
+  height: 2.1rem;
+  padding: 0.35rem;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 2px 0 var(--sun-deep);
+  color: var(--sun-ink);
+}
+
+.clocks svg[data-icon][data-spent='true'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--on-cloth-soft);
+  color: var(--on-cloth-soft);
 }
 
 .group {
@@ -76,54 +143,99 @@
   gap: var(--space-2);
 }
 
-.pairs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-.pairs .action {
-  grid-template-columns: 1fr;
-}
-
 .group h3 {
-  color: var(--mist);
+  color: var(--on-cloth-soft);
   font-size: 1rem;
   font-weight: 400;
 }
 
+.here {
+  display: flex;
+  gap: var(--space-3);
+  align-items: start;
+  margin-bottom: var(--space-1);
+  color: var(--on-cloth-soft);
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.here strong {
+  display: block;
+  color: var(--on-cloth);
+  font-size: 1.1rem;
+}
+
+/* The actions are held as a hand of cards. */
+.hand {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
 .action {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 var(--space-3);
-  align-items: center;
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: var(--slate-raised);
+  grid-template: 'sign cost' auto 'label label' 1fr / 1fr auto;
+  gap: var(--space-1) var(--space-2);
+  align-content: start;
+  min-height: 6rem;
+  padding: var(--space-3);
+  border: 1px solid var(--cut);
+  border-radius: 0.6rem;
+  background: linear-gradient(160deg, var(--card-high), var(--card));
+  box-shadow: var(--lying);
+  color: var(--ink);
+  line-height: 1.2;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--motion-duration-short) var(--motion-ease);
+  transition:
+    translate var(--motion-duration-short) var(--motion-ease),
+    box-shadow var(--motion-duration-short) var(--motion-ease);
+}
+
+.action > svg {
+  grid-area: sign;
+  width: 1.9rem;
+  height: 1.9rem;
+  color: var(--accent);
 }
 
 .action:hover:not([aria-disabled='true']) {
-  border-color: var(--edge);
+  box-shadow: var(--raised);
+  translate: 0 -0.2rem;
 }
 
 .action[data-advised='true'] {
-  border-color: var(--glow);
+  box-shadow:
+    0 0 0 3px var(--sun),
+    var(--lying);
 }
 
+/* Turned down: what it says is still there to be read. */
 .action[aria-disabled='true'] {
+  border-color: var(--card);
   background: transparent;
-  color: var(--mist);
+  box-shadow: none;
+  color: var(--on-cloth-soft);
   cursor: not-allowed;
 }
 
+.action[aria-disabled='true'] svg {
+  color: inherit;
+}
+
+.label {
+  grid-area: label;
+  font-weight: 700;
+}
+
 .cost {
-  color: var(--mist);
-  font-size: 0.95rem;
+  grid-area: cost;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+}
+
+.action[aria-disabled='true'] .cost {
+  color: inherit;
 }
 
 .why,
@@ -138,18 +250,24 @@
 
 .end {
   position: sticky;
+  z-index: 1;
   bottom: calc(-1 * var(--space-4));
   display: grid;
   gap: var(--space-2);
   margin: 0 calc(-1 * var(--space-4));
-  padding: var(--space-5) var(--space-4) var(--space-3);
-  background: linear-gradient(transparent, var(--slate) 1.25rem);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  background: linear-gradient(transparent, var(--cloth-deep) 1.25rem);
 }
 
 .end p {
-  color: var(--mist);
+  color: var(--on-cloth-soft);
 }
 
 .end p[data-danger='true'] {
-  color: var(--danger);
+  padding: var(--space-2) var(--space-3);
+  border-left: 0.4rem solid var(--life);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+  line-height: 1.25;
 }

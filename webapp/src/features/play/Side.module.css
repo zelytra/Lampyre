@@ -1,3 +1,11 @@
+.heading {
+  composes: banner from '../../styles/banner.module.css';
+  margin-left: -0.4rem;
+  /* These lie in the dark, where the black of the brush would not show. */
+  background: var(--card-high);
+  font-size: 1.2rem;
+}
+
 .crew,
 .journal {
   display: grid;
@@ -5,47 +13,71 @@
   margin-top: var(--space-2);
 }
 
+/* The sheet of each explorer, in the order they play. */
 .crew li {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--lying);
+  color: var(--ink);
+}
+
+.pawn {
+  flex: none;
+  width: 2.1rem;
 }
 
 .about {
   display: block;
-  color: var(--mist);
+  color: var(--ink-soft);
   font-size: 0.95rem;
   line-height: 1.2;
-}
-
-.crew li {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius);
 }
 
 .crew li > span:nth-of-type(1) {
   flex: 1;
   min-width: 0;
+  line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 .crew li[aria-current='true'] {
-  background: var(--slate-raised);
-  box-shadow: inset 3px 0 var(--glow);
+  background: var(--card-high);
+  box-shadow:
+    0 0 0 3px var(--sun),
+    var(--lying);
 }
 
 .crew li[data-status='down'] strong {
   color: var(--danger);
 }
 
+/* Somebody writes the round down on the pad. */
 .journal {
-  gap: var(--space-1);
-  color: var(--mist);
+  gap: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 0.5rem solid var(--cut);
+  border-radius: 0.2rem;
+  background: var(--card-low);
+  box-shadow: var(--lying);
+  color: var(--ink-soft);
+  line-height: 1.3;
+}
+
+.journal:empty {
+  display: none;
+}
+
+.journal li {
+  padding: 0.2rem 0;
+  border-bottom: 1px solid var(--card);
 }
 
 .journal li[data-turn='true'] {
-  margin-top: var(--space-2);
-  color: var(--chalk);
+  color: var(--ink);
   font-weight: 700;
 }

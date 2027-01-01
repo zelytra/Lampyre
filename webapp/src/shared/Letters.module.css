@@ -1,0 +1,82 @@
+.letters,
+.rack {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.4rem;
+}
+
+/* Cut from the same board as the tiles, and put down by hand. */
+.letters span,
+.rack span span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  width: 100%;
+  border: 1px solid #7fc4e0;
+  border-radius: 0.3rem;
+  background: radial-gradient(circle at 50% 40%, #c4f3f5, #5fb4cc);
+  box-shadow: 0 4px 0 #2c6f8a;
+  color: #06222f;
+  font-size: 1.75rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.letters span:nth-child(3n + 1) {
+  rotate: -2.5deg;
+}
+
+.letters span:nth-child(3n) {
+  rotate: 2deg;
+}
+
+.rack {
+  position: relative;
+  padding: 0.4rem;
+  border-radius: 0.5rem;
+  background: var(--cloth-deep);
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 70%),
+    0 1px 0 var(--line);
+}
+
+.rack > span {
+  display: block;
+  aspect-ratio: 5 / 6;
+  border: 1px dashed var(--line);
+  border-radius: 0.3rem;
+}
+
+.rack span span {
+  margin: -1px;
+  width: calc(100% + 2px);
+  font-size: 1.5rem;
+  text-transform: uppercase;
+}
+
+.rack:focus-within {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.rack:focus-within > span[data-next='true'] {
+  border: 2px solid var(--sun);
+}
+
+/* The field is over its rack: the tiles show what it holds. */
+.rack input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  caret-color: transparent;
+}
+
+.rack input::selection {
+  background: transparent;
+}

@@ -10,7 +10,9 @@
 
 .toast {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--danger);
+  border-left: 0.5rem solid var(--life);
   border-radius: var(--radius);
-  background: var(--slate);
+  background: var(--card);
+  box-shadow: var(--raised);
+  color: var(--ink);
 }

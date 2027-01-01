@@ -26,7 +26,7 @@ sortie**, mélangée aux 5 dernières : elle est donc toujours parmi les **6 der
 |---|---|---|
 | Galerie | 16 | aucune ; 3 d'entre elles sont des culs-de-sac |
 | Bassin | 8 | une crue l'inonde, pour toute la partie |
-| Champignonnière | 8 | dangereuse quand les spores volent |
+| Poche de gaz | 8 | dangereuse quand le gaz se répand |
 | Faille | 12 | s'effondre sur 2 des 6 faces du dé, gravées dans la salle |
 | Tanière | 8 | un rôdeur peut en sortir |
 | Rétrécissement | 3 | on y entre en se faufilant, jamais en marchant |
@@ -82,7 +82,7 @@ peut pas boucher le dernier passage vers l'inconnu. Une salle qui n'a aucune pla
 |---|---|
 | Secousse | chaque explorateur debout lance le dé : 1 point de vie perdu si le jet rate |
 | Crue | tous les bassins s'inondent ; 1 point de vie perdu dans chacun d'eux |
-| Spores | 2 points de vie perdus dans une champignonnière ; jusqu'à la prochaine carte, y entrer coûte autant |
+| Gaz | 2 points de vie perdus dans une poche de gaz ; jusqu'à la prochaine carte, y entrer coûte autant |
 | Éboulement | un dé est lancé : les failles qui portent sa face s'effondrent ; 3 points de vie perdus dessous |
 | Rôde | les rôdeurs avancent d'une salle, puis un de plus sort d'une tanière |
 | Nuit noire | toujours la dernière : voir plus bas |
@@ -133,7 +133,7 @@ qui correspond à la taille de l'équipe : c'est le nombre de manches avant la n
 | Cartes pour 6 explorateurs | 17 | 15 | 13 |
 | Secousses mélangées | 4 | 4 | 3 |
 | Crues | 6 | 5 | 3 |
-| Spores | 6 | 4 | 3 |
+| Gaz | 6 | 4 | 3 |
 | Éboulements | 6 | 5 | 3 |
 | Rôdes | 3 | 3 | 3 |
 | Cartes ×2, en plus | aucune | 1 par danger | 1 par danger |
@@ -163,7 +163,7 @@ Dans l'ordre où les rôdeurs les préfèrent, à distance égale : c'est le ran
 | Médecin | 1 | soigne un équipier de sa salle |
 | | 1 | fonce : 2 salles d'affilée, aux mêmes conditions que courir |
 | Garde du corps | 1 | chasse un rôdeur d'une salle voisine, même à travers une paroi |
-| | | dans sa salle, secousses, crues, spores et éboulements ne coûtent rien à ses équipiers ; il a 5 points de vie |
+| | | dans sa salle, secousses, crues, gaz et éboulements ne coûtent rien à ses équipiers ; il a 5 points de vie |
 | Leader | 1 | donne un ordre, une fois par tour : un équipier debout joue aussitôt une action de coût 1, ou la laisse passer |
 | | | ses jets de dé réussissent dès 3 |
 

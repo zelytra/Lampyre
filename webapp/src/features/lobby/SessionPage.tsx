@@ -4,14 +4,16 @@ import { Link, useParams } from 'react-router';
 import { useGame } from '../../game/store';
 import { findTicket, saveTicket } from '../../net/tickets';
 import type { Ticket } from '../../protocol/Ticket';
-import { Cave } from '../../shared/Cave';
+import { Tabletop } from '../../shared/Tabletop';
 import { JoinForm } from './JoinForm';
-import { Lobby } from './Lobby';
 import styles from './Session.module.css';
 
 // The 3D engine is most of the bundle: it is fetched with the lobby on screen, not before.
 const loadPlay = () => import('../play/PlayScreen');
 const PlayScreen = lazy(loadPlay);
+// The camp comes while the connection opens: the home page has no use for it.
+const loadLobby = () => import('./Lobby');
+const Lobby = lazy(() => loadLobby().then((module) => ({ default: module.Lobby })));
 
 /** One address for the whole life of an expedition: joining, gathering, playing. */
 export function SessionPage() {
@@ -40,23 +42,34 @@ function Expedition({ ticket }: { ticket: Ticket }) {
   const playing = useGame((state) => state.shown !== null);
 
   useEffect(() => join(ticket), [join, ticket]);
-  useEffect(() => void loadPlay(), []);
+  useEffect(() => void loadLobby().then(loadPlay), []);
 
   if (gone) {
     return (
-      <Cave className={styles.notice}>
-        <p>{t('link.gone')}</p>
-        <Link to="/">{t('join.back')}</Link>
-      </Cave>
+      <Tabletop className={styles.notice}>
+        <div className={styles.note}>
+          <p>{t('link.gone')}</p>
+          <Link to="/">{t('join.back')}</Link>
+        </div>
+      </Tabletop>
     );
   }
   if (!lobby) {
     return (
-      <Cave className={styles.notice}>
-        <p role="status">{t(link === 'lost' ? 'link.lost' : 'link.connecting')}</p>
-      </Cave>
+      <Tabletop className={styles.notice}>
+        <div className={styles.note}>
+          <p role="status">{t(link === 'lost' ? 'link.lost' : 'link.connecting')}</p>
+        </div>
+      </Tabletop>
     );
   }
+  const loading = (
+    <Tabletop className={styles.notice}>
+      <div className={styles.note}>
+        <p role="status">{t('app.loading')}</p>
+      </div>
+    </Tabletop>
+  );
   return (
     <>
       {link !== 'open' && (
@@ -64,19 +77,7 @@ function Expedition({ ticket }: { ticket: Ticket }) {
           {t('link.lost')}
         </p>
       )}
-      {playing ? (
-        <Suspense
-          fallback={
-            <Cave className={styles.notice}>
-              <p role="status">{t('app.loading')}</p>
-            </Cave>
-          }
-        >
-          <PlayScreen />
-        </Suspense>
-      ) : (
-        <Lobby lobby={lobby} />
-      )}
+      <Suspense fallback={loading}>{playing ? <PlayScreen /> : <Lobby lobby={lobby} />}</Suspense>
     </>
   );
 }

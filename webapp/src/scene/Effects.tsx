@@ -8,7 +8,7 @@ import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
 import type { Cell } from '../protocol/Cell';
 import { randomFrom, toWorld } from './layout';
-import { GLOW } from './palette';
+import { MARK, PAINT } from './palette';
 
 /** A ring that spreads on the ground and fades. */
 function Ripple({ at, color, reach }: { at: Cell; color: string; reach: number }) {
@@ -29,7 +29,7 @@ function Ripple({ at, color, reach }: { at: Cell; color: string; reach: number }
   );
 }
 
-/** A burst of soft grains: spores, or the dust of a collapse. */
+/** A handful of beads thrown over a tile: gas, or the rocks of a collapse. */
 function Burst({ at, color, seed }: { at: Cell; color: string; seed: number }) {
   const cloud = useRef<Group>(null);
   const age = useRef(0);
@@ -68,17 +68,17 @@ function Burst({ at, color, seed }: { at: Cell; color: string; seed: number }) {
 }
 
 const RIPPLES: Partial<Record<Event['type'], { color: string; reach: number }>> = {
-  flooded: { color: GLOW.water, reach: 1.8 },
-  roped: { color: GLOW.reach, reach: 1.3 },
-  hidden: { color: GLOW.daylight, reach: 1 },
-  breathLost: { color: GLOW.danger, reach: 1.1 },
-  breathGained: { color: GLOW.explore, reach: 1.1 },
-  taken: { color: GLOW.danger, reach: 2.2 },
-  prowlerSpawned: { color: GLOW.danger, reach: 1.6 },
-  prowlerRepelled: { color: GLOW.repel, reach: 2 },
-  ordered: { color: GLOW.daylight, reach: 1.1 },
-  dived: { color: GLOW.water, reach: 1.4 },
-  surfaced: { color: GLOW.water, reach: 1.4 },
+  flooded: { color: MARK.water, reach: 1.8 },
+  roped: { color: MARK.reach, reach: 1.3 },
+  hidden: { color: MARK.run, reach: 1 },
+  breathLost: { color: MARK.danger, reach: 1.1 },
+  breathGained: { color: MARK.heal, reach: 1.1 },
+  taken: { color: MARK.danger, reach: 2.2 },
+  prowlerSpawned: { color: MARK.danger, reach: 1.6 },
+  prowlerRepelled: { color: MARK.repel, reach: 2 },
+  ordered: { color: MARK.run, reach: 1.1 },
+  dived: { color: MARK.water, reach: 1.4 },
+  surfaced: { color: MARK.water, reach: 1.4 },
 };
 
 const DUSTY: ReadonlySet<Event['type']> = new Set(['collapsed', 'blasted', 'cleared']);
@@ -89,7 +89,7 @@ export function Effects({ cue, view }: { cue: Cue | null; view: GameView }) {
     return view.tiles
       .filter(({ feature }) => feature === 'spores')
       .map(({ pos }) => (
-        <Burst key={`${cue.id}${cellKey(pos)}`} at={pos} color={GLOW.spores} seed={cue.id} />
+        <Burst key={`${cue.id}${cellKey(pos)}`} at={pos} color={MARK.gas} seed={cue.id} />
       ));
   }
   const at = placeOfEvent(cue.event, view);
@@ -99,7 +99,7 @@ export function Effects({ cue, view }: { cue: Cue | null; view: GameView }) {
     <>
       {ripple && <Ripple key={`r${cue.id}`} at={at} {...ripple} />}
       {DUSTY.has(cue.event.type) && (
-        <Burst key={`d${cue.id}`} at={at} color={GLOW.dust} seed={cue.id} />
+        <Burst key={`d${cue.id}`} at={at} color={PAINT.rock} seed={cue.id} />
       )}
     </>
   );
