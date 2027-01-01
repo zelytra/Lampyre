@@ -1,33 +1,61 @@
-import { explorer, tile, view } from '../test/views';
-import { dangersHere } from './selectors';
+import { explorer, option, view } from '../test/views';
+import { dangersHere, groupOptions, phaseOf } from './selectors';
+import type { Event } from '../protocol/Event';
 
-const EAST = { x: 1, y: 0 };
-const basin = tile({ pos: EAST, feature: 'basin' });
-const flood = { at: EAST, echo: 'flood', shielded: false } as const;
+const HERE = { x: 0, y: 0 };
+const flood = { at: HERE, echo: 'flood', certain: false, seats: [1] } as const;
+const hunt = { at: HERE, echo: 'prowl', certain: true, seats: [0, 1] } as const;
 
-test('a basin is a danger for who stands in it, not for their neighbour', () => {
-  const tiles = [tile(), basin];
-  const inside = view({ tiles, threats: [flood], explorers: [explorer({ pos: EAST })] });
-  expect(dangersHere(inside)).toEqual(['flood']);
-  expect(dangersHere(view({ tiles, threats: [flood] }))).toEqual([]);
+test('only what the server says would strike the one who plays is a danger', () => {
+  const threats = [
+    { ...flood, seats: [1] },
+    { ...hunt, seats: [0, 1] },
+  ];
+  const explorers = [explorer(), explorer({ seat: 1, role: 'timberer' })];
+  const first = view({ explorers, threats });
+  expect(dangersHere(first)).toEqual([threats[1]]);
+  const second = view({ explorers, threats, turn: { ...first.turn, seat: 1 } });
+  expect(dangersHere(second)).toEqual(threats);
 });
 
-test('a lantern and the right role both take the danger away', () => {
-  const tiles = [tile(), basin];
-  const shielded = { ...flood, shielded: true };
-  const explorers = [explorer({ pos: EAST })];
-  expect(dangersHere(view({ tiles, threats: [shielded], explorers }))).toEqual([]);
-  const dowser = [explorer({ pos: EAST, role: 'dowser' })];
-  expect(dangersHere(view({ tiles, threats: [flood], explorers: dowser }))).toEqual([]);
+test('the actions are sorted by where they happen', () => {
+  const at = { x: 1, y: 0 };
+  const draw = [option({ type: 'reveal' }), option({ type: 'explore' })];
+  const around = [
+    option({ type: 'move', to: at }),
+    option({ type: 'swim', to: at }),
+    option({ type: 'squeeze', to: at }),
+    option({ type: 'run', to: at }),
+    option({ type: 'clear', at }),
+    option({ type: 'whistle', prowler: 0 }),
+  ];
+  const here = [
+    option({ type: 'heal', seat: 0 }),
+    option({ type: 'rope' }),
+    option({ type: 'hide' }),
+    option({ type: 'blast', side: 2 }),
+    option({ type: 'exert' }),
+  ];
+  const end = option({ type: 'endTurn' });
+  expect(groupOptions([...around, ...draw, ...here, end])).toEqual({
+    unknown: draw,
+    targeted: around,
+    standing: here,
+    end,
+  });
 });
 
-test('spores reach a connected room', () => {
-  const tiles = [tile(), tile({ pos: EAST, feature: 'spores' })];
-  const threats = [{ at: EAST, echo: 'spores', shielded: false } as const];
-  expect(dangersHere(view({ tiles, threats }))).toEqual(['spores']);
-});
-
-test('a draft only hurts once the oil is gone', () => {
-  expect(dangersHere(view({ oil: 1 }))).toEqual([]);
-  expect(dangersHere(view({ oil: 0 }))).toEqual(['draft']);
+test('the phase of the round follows the events', () => {
+  const phase = (...events: Event[]) => phaseOf(events.map((event, id) => ({ id, event })));
+  const turn: Event = { type: 'turnStarted', seat: 0 };
+  const prowler: Event = { type: 'prowlerMoved', id: 0, to: HERE };
+  const card: Event = { type: 'echoDrawn', card: { echo: 'prowl', twice: false } };
+  expect(phase()).toBe('act');
+  expect(phase(turn, { type: 'moved', seat: 0, to: HERE })).toBe('act');
+  expect(phase(turn, prowler)).toBe('hunt');
+  expect(phase(turn, prowler, card)).toBe('danger');
+  expect(phase(turn, card, prowler), 'the card sends them too').toBe('danger');
+  expect(phase(turn, prowler, card, { type: 'roundStarted', round: 2, first: 1 }, turn)).toBe(
+    'act',
+  );
 });

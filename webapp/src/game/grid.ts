@@ -21,33 +21,7 @@ export function neighbour({ x, y }: Cell, dir: number): Cell {
   return { x: x + dx, y: y + dy };
 }
 
-export function rotateOpenings(openings: number, turns: number): number {
-  return SIDES.filter((dir) => isOpen(openings, dir)).reduce<number>(
-    (bits, dir) => bits | (1 << ((dir + turns) % 4)),
-    0,
-  );
-}
-
 export const tileAt = (tiles: Tile[], pos: Cell) => tiles.find((tile) => sameCell(tile.pos, pos));
-
-/** Rooms with an open passage to `pos`. */
-export function connectedTiles(tiles: Tile[], pos: Cell): Tile[] {
-  const from = tileAt(tiles, pos);
-  if (!from) return [];
-  return SIDES.filter((dir) => isOpen(from.openings, dir)).flatMap((dir) => {
-    const next = tileAt(tiles, neighbour(pos, dir));
-    return next && isOpen(next.openings, opposite(dir)) ? [next] : [];
-  });
-}
-
-/** The places around the room at `pos` that it opens on, where nobody has been yet. */
-export function freeExits(tiles: Tile[], pos: Cell): Cell[] {
-  const from = tileAt(tiles, pos);
-  if (!from) return [];
-  return SIDES.filter((dir) => isOpen(from.openings, dir))
-    .map((dir) => neighbour(pos, dir))
-    .filter((beyond) => !tileAt(tiles, beyond));
-}
 
 /** The side of `from` that touches `to`, or -1. */
 export const sideTowards = (from: Cell, to: Cell) =>

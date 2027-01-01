@@ -7,7 +7,10 @@ export const FLOOR_COLOR: Record<Feature, string> = {
   fault: '#75584a',
   spores: '#5b5175',
   den: '#35343d',
-  hearth: '#62574f',
+  squeeze: '#4d5560',
+  ledge: '#5f6b5c',
+  slide: '#4a6672',
+  rough: '#6d665c',
   skylight: '#77806a',
 };
 

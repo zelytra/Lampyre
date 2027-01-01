@@ -5,6 +5,7 @@ import type { Action } from '../../protocol/Action';
 import type { Cell } from '../../protocol/Cell';
 import type { Pending } from '../../protocol/Pending';
 import { Button } from '../../shared/Button';
+import { Breaks } from './Breaks';
 import styles from './RoomPanel.module.css';
 import type { RoomChoice } from './useRoomChoice';
 
@@ -21,7 +22,7 @@ interface RoomPanelProps {
 export function RoomPanel({ pending, from, choice, playable, player, onPlace }: RoomPanelProps) {
   const { t } = useTranslation();
   const { turn, at, spots, action } = choice;
-  const { feature } = (pending.offers[choice.offer] ?? pending.offers[0]).room;
+  const { feature, breaks } = (pending.offers[choice.offer] ?? pending.offers[0]).room;
 
   useEffect(() => {
     if (!playable) return;
@@ -36,7 +37,9 @@ export function RoomPanel({ pending, from, choice, playable, player, onPlace }: 
   return (
     <section className={styles.panel} aria-labelledby="room">
       <h2 id="room">{t('room.title', { feature: t(`feature.${feature}.name`) })}</h2>
-      <p>{t(`feature.${feature}.about`)}</p>
+      <p>
+        {t(`feature.${feature}.about`)} <Breaks faces={breaks} />
+      </p>
       {playable ? (
         <>
           <p className={styles.hint}>{t('room.hint')}</p>

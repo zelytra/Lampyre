@@ -2,63 +2,72 @@
 //!
 //! `cargo run --release --example balance -- 500`
 
-use lampyre_engine::{Defeat, Difficulty, Game, Outcome, Role, Seat};
+use lampyre_engine::{
+    Action, Difficulty, Feature, Game, Medal, Outcome, Role, Seat, Tile, team_sizes,
+};
 
 fn main() {
     let games: u64 = std::env::args()
         .nth(1)
         .and_then(|n| n.parse().ok())
         .unwrap_or(500);
-    println!("difficulty  players  won  everyone out  all down closed  turns");
-    for difficulty in [Difficulty::Calm, Difficulty::Steady, Difficulty::Ruthless] {
-        for players in 1..=6 {
-            let (mut won, mut whole, mut down, mut closed, mut turns) = (0, 0, 0, 0, 0);
-            for seed in 0..games {
-                let (outcome, played) = play(players, difficulty, seed);
-                turns += played;
-                match outcome {
-                    Outcome::Victory { lost, .. } => {
-                        won += 1;
-                        whole += u64::from(lost.is_empty());
-                    }
-                    Outcome::Defeat { cause } => match cause {
-                        Defeat::AllDown => down += 1,
-                        Defeat::PitClosed => closed += 1,
-                    },
-                }
-            }
-            let percent = |n: u64| n * 100 / games;
-            println!(
-                "{:<10}  {players:>7}  {:>2}%  {:>11}%  {:>7}%  {:>4}%  {:>5}",
-                format!("{difficulty:?}"),
-                percent(won),
-                percent(whole),
-                percent(down),
-                percent(closed),
-                turns / games,
-            );
+    println!("difficulty  explorers  gold silver bronze defeat  found the way out  rounds  turns");
+    std::thread::scope(|scope| {
+        let lines: Vec<_> = [Difficulty::Calm, Difficulty::Steady, Difficulty::Ruthless]
+            .into_iter()
+            .flat_map(|difficulty| team_sizes().map(move |team| (difficulty, team)))
+            .map(|(difficulty, team)| scope.spawn(move || measure(difficulty, team, games)))
+            .collect();
+        for line in lines {
+            println!("{}", line.join().expect("no game panics"));
         }
-    }
+    });
 }
 
-fn play(players: u8, difficulty: Difficulty, seed: u64) -> (Outcome, u64) {
-    let seats: Vec<Seat> = (0..players)
-        .map(|id| Seat {
-            id,
-            name: format!("P{id}"),
-            // Rotated with the seed, so that every small team is sampled.
-            role: Role::ALL[(usize::from(id) + seed as usize) % Role::ALL.len()],
+fn measure(difficulty: Difficulty, team: usize, games: u64) -> String {
+    let mut ends = [0; 4];
+    let (mut found, mut rounds, mut turns) = (0, 0, 0);
+    for seed in 0..games {
+        let (game, played) = play(team, difficulty, seed);
+        let view = game.view();
+        turns += played;
+        rounds += u64::from(view.turn.round);
+        let out = |tile: &Tile| tile.feature == Feature::Skylight;
+        found += u64::from(view.tiles.iter().any(out));
+        ends[match view.outcome {
+            Some(Outcome::Victory { medal, .. }) => match medal {
+                Medal::Gold => 0,
+                Medal::Silver => 1,
+                Medal::Bronze => 2,
+            },
+            _ => 3,
+        }] += 1;
+    }
+    let [gold, silver, bronze, defeat] = ends.map(|n| n * 100 / games);
+    format!(
+        "{:<10}  {team:>9}  {gold:>3}%  {silver:>4}%  {bronze:>4}%  {defeat:>4}%  {:>16}%  {:>6}  {:>5}",
+        format!("{difficulty:?}"),
+        found * 100 / games,
+        rounds / games,
+        turns / games,
+    )
+}
+
+fn play(team: usize, difficulty: Difficulty, seed: u64) -> (Game, u64) {
+    let seats: Vec<Seat> = (0..team)
+        .map(|index| Seat {
+            player: index as u8,
+            name: format!("P{index}"),
+            // Rotated with the seed, so that every team is sampled.
+            role: Role::ALL[(index + seed as usize) % Role::ALL.len()],
         })
         .collect();
     let mut game = Game::new(&seats, difficulty, seed).expect("valid seats");
     let mut turns = 0;
-    loop {
-        if let Some(outcome) = game.outcome() {
-            return (outcome.clone(), turns);
-        }
-        let advice = game.advice().expect("a running game always has advice");
-        turns += u64::from(advice.action == lampyre_engine::Action::EndTurn);
-        game.apply(game.active_seat(), advice.action)
+    while let Some(advice) = game.advice() {
+        turns += u64::from(advice.action == Action::EndTurn);
+        game.apply(game.active_player(), advice.action)
             .expect("the advice is always allowed");
     }
+    (game, turns)
 }

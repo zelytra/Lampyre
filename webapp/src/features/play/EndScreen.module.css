@@ -9,28 +9,43 @@
 }
 
 .card {
+  --metal: var(--danger);
+
   display: grid;
   gap: var(--space-4);
   justify-items: center;
   width: min(32rem, 100%);
   padding: var(--space-6) var(--space-5);
-  border: 1px solid var(--danger);
+  border: 1px solid var(--metal);
   border-radius: var(--radius);
   background: var(--slate);
   text-align: center;
 }
 
-.card[data-won='true'] {
-  border-color: var(--flame);
+.card[data-ending='gold'] {
+  --metal: #ffce5c;
+}
+
+.card[data-ending='silver'] {
+  --metal: #d5dee4;
+}
+
+.card[data-ending='bronze'] {
+  --metal: #e0935a;
+}
+
+.medal {
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 5px double var(--slate);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, var(--metal) 45%);
+  box-shadow: 0 0 1.6rem var(--metal);
 }
 
 .card h2 {
-  color: var(--danger);
+  color: var(--metal);
   font-size: clamp(2.4rem, 9vw, 3.6rem);
-}
-
-.card[data-won='true'] h2 {
-  color: var(--flame);
 }
 
 .card a {

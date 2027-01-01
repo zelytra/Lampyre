@@ -3,4 +3,24 @@ import type { Cell } from "./Cell";
 import type { Role } from "./Role";
 import type { Status } from "./Status";
 
-export type Explorer = { seat: number, name: string, role: Role, pos: Cell, breath: number, maxBreath: number, status: Status, };
+export type Explorer = { 
+/**
+ * Their place around the table.
+ */
+seat: number, 
+/**
+ * Who plays them.
+ */
+player: number, name: string, role: Role, pos: Cell, 
+/**
+ * The side of the room they came in by.
+ */
+side: number | null, breath: number, maxBreath: number, status: Status, 
+/**
+ * Out of the prowlers' sight until the end of the round.
+ */
+hidden: boolean, 
+/**
+ * Rounds in a row they have tried to hide.
+ */
+hiding: number, };

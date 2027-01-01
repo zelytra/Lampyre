@@ -1,16 +1,18 @@
 //! The state of a game and what each action does to it.
 
-use rand::SeedableRng;
+use rand::seq::SliceRandom;
+use rand::{RngExt, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::grid::{Cell, Dir, SIDES, opposite};
+use crate::grid::{Cell, Dir, opposite};
 use crate::options::Block;
-use crate::rules::{Level, rules};
-use crate::tile::{Feature, Openings, Room, Tile, build_stack};
+use crate::rules::{Level, rules, team_sizes};
+use crate::tile::{Feature, Room, Tile, build_stack};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+/// In order of rank: of two explorers as close, a prowler goes for the first one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Role {
@@ -43,28 +45,64 @@ pub enum Difficulty {
     Ruthless,
 }
 
-/// What the pit answers at the end of a turn.
+/// What the pit answers at the end of a round.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Echo {
-    Silence,
-    Flood,
     Tremor,
+    Flood,
     Spores,
+    CaveIn,
     Prowl,
-    Draft,
+    /// The pile is empty: the lamps die, and every round may be the last.
+    Dark,
 }
 
 impl Echo {
-    pub const ALL: [Echo; 6] = [
-        Echo::Silence,
-        Echo::Flood,
+    /// The dangers of the pile. The dark waits under it.
+    pub const DRAWN: [Echo; 5] = [
         Echo::Tremor,
+        Echo::Flood,
         Echo::Spores,
+        Echo::CaveIn,
         Echo::Prowl,
-        Echo::Draft,
     ];
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Card {
+    pub echo: Echo,
+    /// The danger strikes two times in a row.
+    pub twice: bool,
+}
+
+/// What took an explorer's breath away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Cause {
+    Tremor,
+    Flood,
+    Spores,
+    CaveIn,
+    Prowler,
+    Rough,
+    Exertion,
+}
+
+/// Why a die is rolled for an explorer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub enum Test {
+    Exertion,
+    Rope,
+    Hide,
+    Rough,
+    Tremor,
+    Dark,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -73,13 +111,14 @@ impl Echo {
 pub enum Status {
     Standing,
     Down,
-    Ascended,
+    /// Lost in the dark for good.
+    Taken,
 }
 
-/// Who plays, in turn order.
+/// An explorer and the player they answer to. A player of a small team has several.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Seat {
-    pub id: u8,
+    pub player: u8,
     pub name: String,
     pub role: Role,
 }
@@ -88,13 +127,22 @@ pub struct Seat {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Explorer {
+    /// Their place around the table.
     pub seat: u8,
+    /// Who plays them.
+    pub player: u8,
     pub name: String,
     pub role: Role,
     pub pos: Cell,
+    /// The side of the room they came in by.
+    pub side: Option<Dir>,
     pub breath: u8,
     pub max_breath: u8,
     pub status: Status,
+    /// Out of the prowlers' sight until the end of the round.
+    pub hidden: bool,
+    /// Rounds in a row they have tried to hide.
+    pub hiding: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -102,28 +150,22 @@ pub struct Explorer {
 pub struct Prowler {
     pub id: u8,
     pub pos: Cell,
+    /// Stunned by the whistler: it does not move again this round.
     pub dazed: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Turn {
+    pub round: u8,
+    /// Who opens the round: the marker goes around the table.
+    pub first: u8,
     pub seat: u8,
     pub actions: u8,
-    pub oil_burned: bool,
-    pub lantern_placed: bool,
-}
-
-impl Turn {
-    fn of(seat: u8) -> Self {
-        Self {
-            seat,
-            actions: rules().actions_per_turn,
-            oil_burned: false,
-            lantern_placed: false,
-        }
-    }
+    /// Whether the explorer has pushed themselves for a third action.
+    pub exerted: bool,
+    /// Whether they have tried to hide.
+    pub hid: bool,
 }
 
 /// A free exit, and the orientations that connect a drawn room to it.
@@ -155,93 +197,167 @@ pub struct Pending {
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Action {
+    /// Draws a room, then places it at a free exit.
+    Reveal,
     Move {
         to: Cell,
     },
-    /// Several steps at once, as long as nothing stands in the way.
+    /// Draws a room, places it, and steps in at once.
+    Explore,
     Run {
         to: Cell,
     },
-    /// Draws a room without going in.
-    Reveal,
-    /// Draws a room and steps in.
-    Explore,
+    Heal {
+        seat: u8,
+    },
+    Swim {
+        to: Cell,
+    },
+    Squeeze {
+        to: Cell,
+    },
+    Clear {
+        at: Cell,
+    },
+    Rope,
+    Hide,
+    /// One more action, paid for with a check at the end of the turn.
+    Exert,
     Place {
         offer: u8,
         at: Cell,
         rotation: u8,
     },
-    PlaceLantern,
-    TakeLantern,
-    LightHearth,
-    Clear {
-        at: Cell,
+    /// The timberer opens a wall with a charge.
+    Blast {
+        side: Dir,
     },
-    Rescue {
-        seat: u8,
-    },
-    Rest,
-    Shore,
+    /// The whistler stuns a prowler until the end of the round.
     Whistle {
         prowler: u8,
     },
-    BurnOil,
-    Ascend,
     EndTurn,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub enum Defeat {
-    /// Nobody is left standing.
-    AllDown,
-    /// The last vigil ended and the pit closed.
-    PitClosed,
+pub enum Medal {
+    Gold,
+    Silver,
+    Bronze,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Outcome {
-    Victory { ascended: Vec<u8>, lost: Vec<u8> },
-    Defeat { cause: Defeat },
+    Victory {
+        medal: Medal,
+        out: Vec<u8>,
+        lost: Vec<u8>,
+    },
+    Defeat {
+        out: Vec<u8>,
+        lost: Vec<u8>,
+    },
 }
 
-/// What happened, in order. A client replays these on the previous state to animate the way to
-/// the next one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(tag = "type", rename_all = "camelCase")]
 #[ts(export)]
 pub enum Event {
-    TurnStarted { seat: u8 },
-    Moved { seat: u8, to: Cell },
+    RoundStarted {
+        round: u8,
+        first: u8,
+    },
+    TurnStarted {
+        seat: u8,
+    },
+    Moved {
+        seat: u8,
+        to: Cell,
+    },
+    Rolled {
+        seat: u8,
+        test: Test,
+        die: u8,
+        passed: bool,
+    },
+    BreathLost {
+        seat: u8,
+        breath: u8,
+        cause: Cause,
+    },
+    BreathGained {
+        seat: u8,
+        breath: u8,
+    },
+    Downed {
+        seat: u8,
+    },
+    Taken {
+        seat: u8,
+    },
+    Exerted {
+        seat: u8,
+    },
+    Hidden {
+        seat: u8,
+    },
     TileDrawn,
-    TilePlaced { tile: Tile },
-    LanternPlaced { at: Cell },
-    LanternTaken { at: Cell },
-    LanternSpent { at: Cell },
-    HearthLit { at: Cell },
-    Cleared { at: Cell },
-    Shored { at: Cell },
-    BreathGained { seat: u8, breath: u8 },
-    BreathLost { seat: u8, breath: u8, cause: Echo },
-    Downed { seat: u8 },
-    OilBurned { oil: u8 },
-    OilLost { oil: u8 },
-    Ascended { seat: u8 },
-    EchoDrawn { echo: Echo },
-    Drained,
-    Flooded { at: Cell },
-    Collapsed { at: Cell },
-    SporesReleased { at: Cell },
-    ProwlerSpawned { id: u8, at: Cell },
-    ProwlerMoved { id: u8, to: Cell },
-    ProwlerStruck { id: u8 },
-    ProwlerDazed { id: u8 },
-    ProwlerRecovered { id: u8 },
-    VigilPassed { vigil: u8 },
-    Ended { outcome: Outcome },
+    /// It would have closed the pit for good.
+    TileDiscarded {
+        room: Room,
+    },
+    TilePlaced {
+        tile: Tile,
+    },
+    /// The surveyor keeps it for later, face up.
+    TileKept {
+        room: Room,
+    },
+    Cleared {
+        at: Cell,
+    },
+    Roped {
+        at: Cell,
+    },
+    Blasted {
+        at: Cell,
+        side: Dir,
+    },
+    EchoDrawn {
+        card: Card,
+    },
+    Flooded {
+        at: Cell,
+    },
+    /// The die that says which faults come down.
+    Rumbled {
+        die: u8,
+    },
+    Collapsed {
+        at: Cell,
+    },
+    SporesReleased,
+    SporesSettled,
+    ProwlerSpawned {
+        prowler: Prowler,
+    },
+    ProwlerMoved {
+        id: u8,
+        to: Cell,
+    },
+    ProwlerLeft {
+        id: u8,
+    },
+    ProwlerDazed {
+        id: u8,
+    },
+    Ended {
+        outcome: Outcome,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
@@ -250,7 +366,7 @@ pub enum RuleError {
     Blocked(Block),
     #[error("the action does not exist in this position")]
     Impossible,
-    #[error("a game needs one to six players with distinct seats and roles")]
+    #[error("a team is four to six explorers with distinct roles")]
     BadSeats,
 }
 
@@ -261,76 +377,83 @@ pub struct Game {
     pub(crate) rng: ChaCha8Rng,
     pub(crate) tiles: Vec<Tile>,
     pub(crate) stack: Vec<Room>,
+    /// The room the surveyor keeps face up, to choose between two at each draw.
+    pub(crate) kept: Option<Room>,
     pub(crate) explorers: Vec<Explorer>,
     pub(crate) prowlers: Vec<Prowler>,
+    pub(crate) next_prowler: u8,
     pub(crate) turn: Turn,
     pub(crate) pending: Option<Pending>,
-    pub(crate) bag: Vec<Echo>,
-    pub(crate) drawn: Vec<Echo>,
-    /// The last echo drawn: it stays in view until the next one.
-    pub(crate) echo: Option<Echo>,
-    pub(crate) vigil: u8,
-    pub(crate) vigils: u8,
-    pub(crate) oil: u8,
-    pub(crate) lanterns: u8,
+    pub(crate) pile: Vec<Card>,
+    /// The last card drawn: it stays in view for the whole round.
+    pub(crate) card: Option<Card>,
+    /// Spores hang in the air until the next card.
+    pub(crate) spores: bool,
+    pub(crate) charges: u8,
     pub(crate) outcome: Option<Outcome>,
 }
 
 impl Game {
     pub fn new(seats: &[Seat], difficulty: Difficulty, seed: u64) -> Result<Self, RuleError> {
-        let distinct = |i: usize| {
-            seats[..i]
-                .iter()
-                .all(|s| s.id != seats[i].id && s.role != seats[i].role)
-        };
-        if seats.is_empty() || seats.len() > Role::ALL.len() || !(0..seats.len()).all(distinct) {
+        let distinct = |i: usize| seats[..i].iter().all(|s| s.role != seats[i].role);
+        if !team_sizes().contains(&seats.len()) || !(0..seats.len()).all(distinct) {
             return Err(RuleError::BadSeats);
         }
-
-        let level = rules().level(difficulty);
         let mut rng = ChaCha8Rng::seed_from_u64(seed);
-        let stack = build_stack(&rules().rooms, &mut rng);
-        let explorers = seats
+        let mut stack = build_stack(&rules().rooms, &mut rng);
+        let pile = build_pile(rules().level(difficulty), seats.len(), &mut rng);
+        let breath = rules().breath;
+        let explorers: Vec<Explorer> = seats
             .iter()
-            .map(|seat| Explorer {
-                seat: seat.id,
+            .zip(0..)
+            .map(|(seat, index)| Explorer {
+                seat: index,
+                player: seat.player,
                 name: seat.name.clone(),
                 role: seat.role,
                 pos: Cell::ORIGIN,
-                breath: level.breath,
-                max_breath: level.breath,
+                side: None,
+                breath,
+                max_breath: breath,
                 status: Status::Standing,
+                hidden: false,
+                hiding: 0,
             })
             .collect();
-
+        let has = |role| explorers.iter().any(|explorer| explorer.role == role);
+        let kept = has(Role::Surveyor).then(|| stack.remove(0));
+        let charges = if has(Role::Timberer) {
+            rules().talents.timberer_charges
+        } else {
+            0
+        };
         Ok(Self {
             rng,
             tiles: vec![Tile::lift()],
             stack,
+            kept,
             explorers,
             prowlers: Vec::new(),
-            turn: Turn::of(seats[0].id),
+            next_prowler: 0,
+            turn: Turn::of(1, 0, 0),
             pending: None,
-            bag: first_bag(level, seats.len()),
-            drawn: Vec::new(),
-            echo: None,
-            vigil: 1,
-            vigils: level.vigils + seats.len() as u8 / rules().players_per_extra_vigil,
-            oil: level.oil,
-            lanterns: level.lanterns,
+            pile,
+            card: None,
+            spores: false,
+            charges,
             outcome: None,
         })
     }
 
-    /// Whether `seat` may play `action` now, and what it costs.
+    /// Whether `player` may play `action` now, and what it costs.
     ///
     /// The list of options is the only authority on what is allowed: what the interface offers
     /// and what the rules accept cannot drift apart.
-    pub fn check(&self, seat: u8, action: Action) -> Result<u8, RuleError> {
+    pub fn check(&self, player: u8, action: Action) -> Result<u8, RuleError> {
         if self.outcome.is_some() {
             return Err(RuleError::Blocked(Block::GameOver));
         }
-        if seat != self.turn.seat {
+        if player != self.active_player() {
             return Err(RuleError::Blocked(Block::NotYourTurn));
         }
         let option = self
@@ -345,11 +468,13 @@ impl Game {
     }
 
     /// Plays `action` for the explorer whose turn it is.
-    pub fn apply(&mut self, seat: u8, action: Action) -> Result<Vec<Event>, RuleError> {
-        self.turn.actions -= self.check(seat, action)?;
+    pub fn apply(&mut self, player: u8, action: Action) -> Result<Vec<Event>, RuleError> {
+        self.turn.actions -= self.check(player, action)?;
         let mut events = Vec::new();
         self.perform(action, &mut events);
-        if self.outcome.is_none() && !self.current_is_standing() {
+        self.settle(&mut events);
+        // Whoever falls in the middle of their turn loses the rest of it.
+        if self.outcome.is_none() && !self.current().is_standing() {
             self.finish_turn(&mut events);
         }
         Ok(events)
@@ -359,12 +484,8 @@ impl Game {
         let seat = self.turn.seat;
         let here = self.current().pos;
         match action {
-            Action::Move { to } => {
-                self.explorer_mut(seat).pos = to;
-                events.push(Event::Moved { seat, to });
-                if self.prowlers.iter().any(|p| p.pos == to) {
-                    self.hurt(seat, rules().damage.prowl, Echo::Prowl, events);
-                }
+            Action::Move { to } | Action::Swim { to } | Action::Squeeze { to } => {
+                self.enter(seat, to, events);
             }
             Action::Run { to } => {
                 let path = self
@@ -372,52 +493,63 @@ impl Game {
                     .into_iter()
                     .find(|path| path.last() == Some(&to));
                 for to in path.unwrap_or_default() {
-                    self.explorer_mut(seat).pos = to;
-                    events.push(Event::Moved { seat, to });
+                    if self.current().is_standing() {
+                        self.enter(seat, to, events);
+                    }
                 }
             }
-            Action::Reveal => self.draw_rooms(here, false, events),
-            Action::Explore => self.draw_rooms(here, true, events),
+            Action::Reveal => self.draw_rooms(false, events),
+            Action::Explore => self.draw_rooms(true, events),
             Action::Place {
                 offer,
                 at,
                 rotation,
             } => self.place_room(offer, at, rotation, events),
-            Action::PlaceLantern => {
-                self.lanterns -= 1;
-                self.turn.lantern_placed = true;
-                self.tile_mut(here).lantern = true;
-                events.push(Event::LanternPlaced { at: here });
-            }
-            Action::TakeLantern => {
-                self.lanterns += 1;
-                self.tile_mut(here).lantern = false;
-                events.push(Event::LanternTaken { at: here });
-            }
-            Action::LightHearth => {
-                let tile = self.tile_mut(here);
-                tile.burning = true;
-                if std::mem::take(&mut tile.lantern) {
-                    self.lanterns += 1;
-                }
-                events.push(Event::HearthLit { at: here });
+            Action::Heal { seat } => {
+                let gain = if self.current().role == Role::Herbalist {
+                    rules().talents.herbalist_heal
+                } else {
+                    rules().heal
+                };
+                let explorer = self.explorer_mut(seat);
+                explorer.breath = (explorer.breath + gain).min(explorer.max_breath);
+                explorer.status = Status::Standing;
+                let breath = explorer.breath;
+                events.push(Event::BreathGained { seat, breath });
             }
             Action::Clear { at } => {
                 self.tile_mut(at).rubble = false;
                 events.push(Event::Cleared { at });
             }
-            Action::Rescue { seat: ally } => {
-                let gain = if self.current().role == Role::Herbalist {
-                    rules().talents.herbalist_rescue
-                } else {
-                    rules().gains.rescue
-                };
-                self.heal(ally, gain, events);
+            Action::Rope => {
+                if self.roll(seat, Test::Rope, events) {
+                    self.tile_mut(here).roped = true;
+                    events.push(Event::Roped { at: here });
+                }
             }
-            Action::Rest => self.heal(seat, rules().gains.rest, events),
-            Action::Shore => {
-                self.tile_mut(here).shored = true;
-                events.push(Event::Shored { at: here });
+            Action::Hide => {
+                self.turn.hid = true;
+                let explorer = self.explorer_mut(seat);
+                explorer.hiding += 1;
+                let surely = explorer.hiding >= rules().surely_hidden_after;
+                if surely || self.roll(seat, Test::Hide, events) {
+                    self.explorer_mut(seat).hidden = true;
+                    events.push(Event::Hidden { seat });
+                }
+            }
+            Action::Exert => {
+                self.turn.exerted = true;
+                self.turn.actions += 1;
+                events.push(Event::Exerted { seat });
+            }
+            Action::Blast { side } => {
+                self.charges -= 1;
+                self.tile_mut(here).blast(side);
+                let beyond = here.neighbour(side);
+                if let Some(tile) = self.tiles.iter_mut().find(|tile| tile.pos == beyond) {
+                    tile.blast(opposite(side));
+                }
+                events.push(Event::Blasted { at: here, side });
             }
             Action::Whistle { prowler } => {
                 if let Some(target) = self.prowlers.iter_mut().find(|p| p.id == prowler) {
@@ -425,140 +557,210 @@ impl Game {
                     events.push(Event::ProwlerDazed { id: prowler });
                 }
             }
-            Action::BurnOil => {
-                self.oil -= 1;
-                self.turn.oil_burned = true;
-                self.turn.actions += 1;
-                events.push(Event::OilBurned { oil: self.oil });
-            }
-            Action::Ascend => {
-                self.explorer_mut(seat).status = Status::Ascended;
-                events.push(Event::Ascended { seat });
-                self.settle(events);
-            }
             Action::EndTurn => self.finish_turn(events),
         }
     }
 
-    /// Lets the pit answer, then hands over to the next explorer still standing.
-    fn finish_turn(&mut self, events: &mut Vec<Event>) {
+    /// Brings `seat` into the room at `to`, with what waits for them there.
+    fn enter(&mut self, seat: u8, to: Cell, events: &mut Vec<Event>) {
+        let explorer = self.explorer_mut(seat);
+        explorer.side = to.side_towards(explorer.pos);
+        explorer.pos = to;
+        events.push(Event::Moved { seat, to });
+        if self.prowlers.iter().any(|prowler| prowler.pos == to) {
+            self.maul(to, events);
+        }
+        match self.tile(to).map(|tile| tile.feature) {
+            Some(Feature::Rough)
+                if self.explorer(seat).is_standing() && !self.roll(seat, Test::Rough, events) =>
+            {
+                self.hurt(seat, rules().damage.rough, Cause::Rough, events);
+            }
+            Some(Feature::Spores) if self.spores => {
+                self.hurt(seat, rules().damage.spores, Cause::Spores, events);
+            }
+            _ => {}
+        }
+    }
+
+    /// Rolls the die for `seat`.
+    pub(crate) fn roll(&mut self, seat: u8, test: Test, events: &mut Vec<Event>) -> bool {
+        let die = self.rng.random_range(1..=6);
+        let passed = die >= self.passes_from(self.explorer(seat).pos);
+        events.push(Event::Rolled {
+            seat,
+            test,
+            die,
+            passed,
+        });
+        passed
+    }
+
+    /// The lowest face that passes a check in the room at `pos`.
+    pub(crate) fn passes_from(&self, pos: Cell) -> u8 {
+        let lit = self
+            .explorers
+            .iter()
+            .any(|e| e.role == Role::Lamplighter && e.is_standing() && e.pos == pos);
+        if lit {
+            rules().talents.lamplighter_passes
+        } else {
+            rules().check_passes
+        }
+    }
+
+    /// Hands over to the next explorer of the round, or lets the pit answer.
+    pub(crate) fn finish_turn(&mut self, events: &mut Vec<Event>) {
+        let seat = self.turn.seat;
+        if self.turn.exerted
+            && self.current().is_standing()
+            && !self.is_out(seat)
+            && !self.roll(seat, Test::Exertion, events)
+        {
+            self.hurt(seat, rules().damage.exertion, Cause::Exertion, events);
+        }
+        if !self.turn.hid {
+            self.explorer_mut(seat).hiding = 0;
+        }
         self.settle(events);
         if self.outcome.is_some() {
             return;
         }
-        self.answer(events);
-        if self.outcome.is_some() {
+        let Turn { round, first, .. } = self.turn;
+        let count = self.explorers.len() as u8;
+        let played = (seat + count - first) % count + 1;
+        match self.next_standing(first, played) {
+            Some(seat) => self.start_turn(Turn::of(round, first, seat), events),
+            None => self.finish_round(events),
+        }
+    }
+
+    /// The first explorer on their feet, going around the table from `first` after `played` seats.
+    pub(crate) fn next_standing(&self, first: u8, played: u8) -> Option<u8> {
+        let count = self.explorers.len() as u8;
+        (played..count)
+            .map(|step| (first + step) % count)
+            .find(|&seat| self.explorer(seat).is_standing())
+    }
+
+    pub(crate) fn start_turn(&mut self, turn: Turn, events: &mut Vec<Event>) {
+        events.push(Event::TurnStarted { seat: turn.seat });
+        self.turn = turn;
+    }
+
+    /// Ends the game once nobody is on their feet in the pit: the others are out, or lost.
+    pub(crate) fn settle(&mut self, events: &mut Vec<Event>) {
+        let playing = |e: &Explorer| e.is_standing() && !self.is_out(e.seat);
+        if self.outcome.is_some() || self.pending.is_some() || self.explorers.iter().any(playing) {
             return;
         }
-        let from = self.index_of(self.turn.seat);
-        let count = self.explorers.len();
-        let next = (1..=count)
-            .map(|step| &self.explorers[(from + step) % count])
-            .find(|explorer| explorer.status == Status::Standing)
-            .map(|explorer| explorer.seat);
-        // `settle` has ended the game when nobody stands, so there is always a next one.
-        if let Some(seat) = next {
-            self.turn = Turn::of(seat);
-            events.push(Event::TurnStarted { seat });
-        }
-    }
-
-    /// Ends the game when no explorer is left to play.
-    pub(crate) fn settle(&mut self, events: &mut Vec<Event>) {
-        if self.outcome.is_none()
-            && self
-                .explorers
-                .iter()
-                .all(|explorer| explorer.status != Status::Standing)
-        {
-            self.end(Defeat::AllDown, events);
-        }
-    }
-
-    /// Closes the game: a victory if anybody made it out, `cause` otherwise.
-    pub(crate) fn end(&mut self, cause: Defeat, events: &mut Vec<Event>) {
-        let (ascended, lost): (Vec<_>, Vec<_>) = self
+        let (out, lost): (Vec<u8>, Vec<u8>) = self
             .explorers
             .iter()
-            .partition(|explorer| explorer.status == Status::Ascended);
-        let seats = |list: Vec<&Explorer>| list.iter().map(|e| e.seat).collect();
-        let outcome = if ascended.is_empty() {
-            Outcome::Defeat { cause }
-        } else {
-            Outcome::Victory {
-                ascended: seats(ascended),
-                lost: seats(lost),
-            }
+            .map(|explorer| explorer.seat)
+            .partition(|&seat| self.is_out(seat));
+        let outcome = match lost.len() {
+            left if left >= rules().lost_for_defeat => Outcome::Defeat { out, lost },
+            left => Outcome::Victory {
+                medal: [Medal::Gold, Medal::Silver, Medal::Bronze][left.min(2)],
+                out,
+                lost,
+            },
         };
         self.outcome = Some(outcome.clone());
         events.push(Event::Ended { outcome });
     }
 
-    /// The sides of the room at `from` that open on the unknown.
-    pub(crate) fn free_exits(&self, from: Cell) -> Vec<Dir> {
+    /// Whether `seat` is on the way out, where nothing can happen to them any more.
+    pub(crate) fn is_out(&self, seat: u8) -> bool {
+        let explorer = self.explorer(seat);
+        explorer.status != Status::Taken
+            && self
+                .tile(explorer.pos)
+                .is_some_and(|tile| tile.feature == Feature::Skylight)
+    }
+
+    /// The sides of the room at `from` that open on the unknown, rope or no rope.
+    pub(crate) fn exits(&self, from: Cell) -> Vec<Dir> {
         let open = |dir: &Dir| self.tile(from.neighbour(*dir)).is_none();
         self.tile(from)
             .map(|tile| tile.openings.iter().filter(open).collect())
             .unwrap_or_default()
     }
 
-    /// The choice to step in is made before the draw, where the room goes after it.
-    fn draw_rooms(&mut self, from: Cell, enter: bool, events: &mut Vec<Event>) {
-        let exits = self.free_exits(from);
-        let spots = |rotations: &dyn Fn(Cell, Dir) -> Vec<u8>| -> Vec<Spot> {
-            exits
-                .iter()
-                .map(|&dir| Spot {
-                    at: from.neighbour(dir),
-                    rotations: rotations(from.neighbour(dir), opposite(dir)),
-                })
-                .filter(|spot| !spot.rotations.is_empty())
-                .collect()
+    /// Those the explorer whose turn it is can get to.
+    pub(crate) fn free_exits(&self) -> Vec<Dir> {
+        let Explorer { pos, side, .. } = *self.current();
+        let Some(here) = self.tile(pos) else {
+            return Vec::new();
         };
-        let wanted = if self.current().role == Role::Surveyor {
-            rules().talents.surveyor_rooms
-        } else {
-            1
-        };
-        let mut offers = Vec::new();
-        // A room that would seal the pit stays in the stack: the team can always go on.
-        let mut next = 0;
-        while offers.len() < wanted && next < self.stack.len() {
-            let room = self.stack.remove(next);
-            let spots = spots(&|at, side| self.rotations_for(room, at, side));
-            if spots.is_empty() {
-                self.stack.insert(next, room);
-                next += 1;
-            } else {
-                offers.push(TileOffer { room, spots });
-            }
-        }
-        if offers.is_empty() {
-            // Every room left would seal the pit: take the first one as it comes.
-            let room = self.stack.remove(0);
-            let spots = spots(&|_, side| connecting_rotations(room.openings, side));
-            offers.push(TileOffer { room, spots });
-        }
-        self.pending = Some(Pending { enter, offers });
-        events.push(Event::TileDrawn);
+        let mut exits = self.exits(pos);
+        exits.retain(|&dir| here.lets_through(side, dir));
+        exits
     }
 
-    /// Orientations that connect to `side` and leave the pit at least one unexplored exit,
-    /// unless this is the last room, or the way out itself.
-    fn rotations_for(&self, room: Room, at: Cell, side: Dir) -> Vec<u8> {
-        let last = self.stack.is_empty() || room.feature == Feature::Skylight;
-        connecting_rotations(room.openings, side)
-            .into_iter()
-            .filter(|&turns| {
-                let placed = Tile::new(at, room, turns);
-                last || self.has_exit(&placed, at)
-                    || self.tiles.iter().any(|tile| self.has_exit(tile, at))
+    /// The choice to step in is made before the draw, where the room goes after it.
+    fn draw_rooms(&mut self, enter: bool, events: &mut Vec<Event>) {
+        events.push(Event::TileDrawn);
+        let surveyor = self.current().role == Role::Surveyor;
+        let exits = self.free_exits();
+        loop {
+            let drawn = (!self.stack.is_empty()).then(|| self.stack.remove(0));
+            let kept = if surveyor { self.kept.take() } else { None };
+            let (offers, left): (Vec<_>, Vec<_>) = drawn
+                .into_iter()
+                .chain(kept)
+                .map(|room| {
+                    let spots = self.spots_for(room, &exits);
+                    TileOffer { room, spots }
+                })
+                .partition(|offer| !offer.spots.is_empty());
+            if !offers.is_empty() {
+                if let Some(offer) = left.first() {
+                    self.keep(offer.room, events);
+                }
+                self.pending = Some(Pending { enter, offers });
+                return;
+            }
+            self.kept = kept.or(self.kept);
+            // A room that would close the pit for good is thrown away, and the next one drawn.
+            match drawn {
+                Some(room) => events.push(Event::TileDiscarded { room }),
+                None => return,
+            }
+        }
+    }
+
+    fn keep(&mut self, room: Room, events: &mut Vec<Event>) {
+        self.kept = Some(room);
+        events.push(Event::TileKept { room });
+    }
+
+    /// Where `room` can go among `exits` of the current room, and how. It always leaves the pit an
+    /// unexplored exit, unless it is the way out or the way out is found.
+    fn spots_for(&self, room: Room, exits: &[Dir]) -> Vec<Spot> {
+        let found = |tile: &Tile| tile.feature == Feature::Skylight;
+        let may_close = room.feature == Feature::Skylight || self.tiles.iter().any(found);
+        let from = self.current().pos;
+        exits
+            .iter()
+            .map(|&dir| {
+                let at = from.neighbour(dir);
+                let mut rotations = room.turns_towards(opposite(dir));
+                rotations.retain(|&turns| {
+                    let placed = Tile::new(at, room, turns);
+                    may_close
+                        || self.leads_on(&placed, at)
+                        || self.tiles.iter().any(|tile| self.leads_on(tile, at))
+                });
+                Spot { at, rotations }
             })
+            .filter(|spot| !spot.rotations.is_empty())
             .collect()
     }
 
     /// Whether `tile` opens on a place that is neither explored nor `filled`.
-    fn has_exit(&self, tile: &Tile, filled: Cell) -> bool {
+    fn leads_on(&self, tile: &Tile, filled: Cell) -> bool {
         tile.openings.iter().any(|dir| {
             let beyond = tile.pos.neighbour(dir);
             beyond != filled && self.tile(beyond).is_none()
@@ -569,69 +771,92 @@ impl Game {
         let Some(pending) = self.pending.take() else {
             return;
         };
-        for (index, offer) in pending.offers.into_iter().enumerate() {
-            if index == usize::from(chosen) {
+        for (offer, index) in pending.offers.into_iter().zip(0..) {
+            if index == chosen {
                 let tile = Tile::new(at, offer.room, rotation);
                 self.tiles.push(tile.clone());
                 events.push(Event::TilePlaced { tile });
             } else {
-                self.put_back(offer.room);
+                self.keep(offer.room, events);
             }
         }
         if pending.enter {
-            let seat = self.turn.seat;
-            self.explorer_mut(seat).pos = at;
-            events.push(Event::Moved { seat, to: at });
+            self.enter(self.turn.seat, at, events);
         }
     }
 
-    /// Puts a room that was not chosen deep in the stack, but above the last ones: whoever plays,
-    /// the way out is still among them.
-    fn put_back(&mut self, room: Room) {
-        let last = rules().rooms.skylight_among_last;
-        let at = match self.stack.len().checked_sub(last) {
-            Some(above) if room.feature != Feature::Skylight => above,
-            _ => self.stack.len(),
-        };
-        self.stack.insert(at, room);
-    }
-
     /// The runs worth their cost: the steps to each room further than walking would take the
-    /// explorer. Water, rubble and prowlers are in the way of a run.
+    /// explorer. A run keeps away from what hurts when there is another way, and from prowlers
+    /// whatever happens.
     pub(crate) fn runs(&self) -> Vec<Vec<Cell>> {
         let me = self.current();
-        let clear = |tile: &Tile| {
-            !tile.rubble
-                && (!tile.flooded || me.role == Role::Dowser)
-                && self.prowlers.iter().all(|prowler| prowler.pos != tile.pos)
+        let hurts = |tile: &Tile| match tile.feature {
+            Feature::Rough => true,
+            Feature::Spores => self.spores && me.role != Role::Herbalist,
+            _ => false,
         };
+        let mut runs = self.runs_through(&|tile| !hurts(tile));
+        for path in self.runs_through(&|_| true) {
+            if runs.iter().all(|known| known.last() != path.last()) {
+                runs.push(path);
+            }
+        }
+        runs
+    }
+
+    fn runs_through(&self, accepts: &dyn Fn(&Tile) -> bool) -> Vec<Vec<Cell>> {
         let costs = &rules().costs;
-        let mut seen = vec![me.pos];
-        let mut paths: Vec<Vec<Cell>> = vec![Vec::new()];
+        let Explorer { pos, side, .. } = *self.current();
+        let mut seen = vec![pos];
+        let mut paths: Vec<(Vec<Cell>, Option<Dir>)> = vec![(Vec::new(), side)];
         let mut runs = Vec::new();
         for steps in 1..=rules().run_steps {
             let mut longer = Vec::new();
-            for path in &paths {
-                for tile in self.connected(*path.last().unwrap_or(&me.pos)) {
-                    if clear(tile) && !seen.contains(&tile.pos) {
+            for (path, side) in &paths {
+                let from = *path.last().unwrap_or(&pos);
+                for tile in self.ways_from(from, *side) {
+                    let walkable = !tile.rubble
+                        && !tile.flooded
+                        && tile.feature != Feature::Squeeze
+                        && self.prowlers.iter().all(|prowler| prowler.pos != tile.pos);
+                    if walkable && accepts(tile) && !seen.contains(&tile.pos) {
                         seen.push(tile.pos);
-                        longer.push([path.as_slice(), &[tile.pos]].concat());
+                        let path = [path.as_slice(), &[tile.pos]].concat();
+                        longer.push((path, tile.pos.side_towards(from)));
                     }
                 }
             }
             if steps * costs.step > costs.run {
-                runs.extend(longer.iter().cloned());
+                runs.extend(longer.iter().map(|(path, _)| path.clone()));
             }
             paths = longer;
         }
         runs
     }
 
-    pub(crate) fn hurt(&mut self, seat: u8, amount: u8, cause: Echo, events: &mut Vec<Event>) {
-        let explorer = self.explorer_mut(seat);
-        if explorer.status != Status::Standing {
+    /// The rooms an explorer who came into `from` by `side` can leave for, whatever is in there.
+    pub(crate) fn ways_from(&self, from: Cell, side: Option<Dir>) -> Vec<&Tile> {
+        let Some(here) = self.tile(from) else {
+            return Vec::new();
+        };
+        let mut ways = self.connected(from);
+        ways.retain(|tile| {
+            from.side_towards(tile.pos)
+                .is_some_and(|dir| here.lets_through(side, dir))
+        });
+        ways
+    }
+
+    pub(crate) fn hurt(&mut self, seat: u8, amount: u8, cause: Cause, events: &mut Vec<Event>) {
+        let role = self.explorer(seat).role;
+        let spared = matches!(
+            (cause, role),
+            (Cause::Flood, Role::Dowser) | (Cause::Spores, Role::Herbalist)
+        );
+        if spared || self.is_out(seat) || !self.explorer(seat).is_standing() {
             return;
         }
+        let explorer = self.explorer_mut(seat);
         explorer.breath = explorer.breath.saturating_sub(amount);
         let breath = explorer.breath;
         events.push(Event::BreathLost {
@@ -641,25 +866,23 @@ impl Game {
         });
         if breath == 0 {
             explorer.status = Status::Down;
+            explorer.hidden = false;
+            explorer.hiding = 0;
             events.push(Event::Downed { seat });
         }
-    }
-
-    fn heal(&mut self, seat: u8, gain: u8, events: &mut Vec<Event>) {
-        let explorer = self.explorer_mut(seat);
-        explorer.breath = (explorer.breath + gain).min(explorer.max_breath);
-        explorer.status = Status::Standing;
-        let breath = explorer.breath;
-        events.push(Event::BreathGained { seat, breath });
     }
 
     pub fn outcome(&self) -> Option<&Outcome> {
         self.outcome.as_ref()
     }
 
-    /// The seat whose turn it is.
-    pub fn active_seat(&self) -> u8 {
-        self.turn.seat
+    /// The player whose explorer acts.
+    pub fn active_player(&self) -> u8 {
+        self.current().player
+    }
+
+    pub fn turn(&self) -> &Turn {
+        &self.turn
     }
 
     /// Whether a drawn room is waiting to be placed before anything else.
@@ -668,23 +891,15 @@ impl Game {
     }
 
     pub(crate) fn current(&self) -> &Explorer {
-        &self.explorers[self.index_of(self.turn.seat)]
+        self.explorer(self.turn.seat)
     }
 
-    fn current_is_standing(&self) -> bool {
-        self.current().status == Status::Standing
+    pub(crate) fn explorer(&self, seat: u8) -> &Explorer {
+        &self.explorers[usize::from(seat)]
     }
 
-    fn index_of(&self, seat: u8) -> usize {
-        self.explorers
-            .iter()
-            .position(|explorer| explorer.seat == seat)
-            .expect("seats come from the explorers themselves")
-    }
-
-    fn explorer_mut(&mut self, seat: u8) -> &mut Explorer {
-        let index = self.index_of(seat);
-        &mut self.explorers[index]
+    pub(crate) fn explorer_mut(&mut self, seat: u8) -> &mut Explorer {
+        &mut self.explorers[usize::from(seat)]
     }
 
     pub(crate) fn tile(&self, pos: Cell) -> Option<&Tile> {
@@ -698,7 +913,7 @@ impl Game {
             .expect("callers only name tiles of the board")
     }
 
-    /// Rooms reachable in one step from `pos`, rubble included.
+    /// Rooms that share an open side with the one at `pos`, whatever is in the way.
     pub(crate) fn connected(&self, pos: Cell) -> Vec<&Tile> {
         let Some(from) = self.tile(pos) else {
             return Vec::new();
@@ -713,25 +928,36 @@ impl Game {
     }
 }
 
-fn connecting_rotations(openings: Openings, side: Dir) -> Vec<u8> {
-    (0..SIDES)
-        .filter(|&turns| openings.rotated(turns).has(side))
-        .collect()
+impl Explorer {
+    pub(crate) fn is_standing(&self) -> bool {
+        self.status == Status::Standing
+    }
 }
 
-fn first_bag(level: &Level, players: usize) -> Vec<Echo> {
-    let bag = &rules().bag;
-    // Everybody has to walk back: a larger team gets more turns, all of them quiet.
-    let silences = level.silences + players / 2;
-    [
-        (Echo::Silence, silences),
-        (Echo::Flood, bag.flood),
-        (Echo::Tremor, bag.tremor),
-        (Echo::Spores, bag.spores),
-        (Echo::Prowl, level.prowls),
-        (Echo::Draft, bag.draft),
-    ]
-    .into_iter()
-    .flat_map(|(echo, count)| std::iter::repeat_n(echo, count))
-    .collect()
+impl Turn {
+    pub(crate) fn of(round: u8, first: u8, seat: u8) -> Self {
+        Self {
+            round,
+            first,
+            seat,
+            actions: rules().actions_per_turn,
+            exerted: false,
+            hid: false,
+        }
+    }
+}
+
+/// Shuffles the dangers of the difficulty and keeps as many as the size of the team allows time.
+fn build_pile(level: &Level, team: usize, rng: &mut impl RngExt) -> Vec<Card> {
+    let mut pile: Vec<Card> = Echo::DRAWN
+        .into_iter()
+        .flat_map(|echo| {
+            let copies = move |count, twice| std::iter::repeat_n(Card { echo, twice }, count);
+            let once = level.each.get(&echo).copied().unwrap_or(0);
+            copies(once, false).chain(copies(level.twice, true))
+        })
+        .collect();
+    pile.shuffle(rng);
+    pile.truncate(level.cards[team - rules().explorers.min]);
+    pile
 }

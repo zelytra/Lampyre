@@ -7,41 +7,48 @@ import { applyEvent } from './playback';
 const steps = transcript as unknown as { events: Event[]; view: GameView | null }[];
 
 /** What is drawn. The rest (options, threats, pending room) only comes with the view. */
-const board = ({ tiles, explorers, prowlers, oil, lanterns, echo, vigil, outcome }: GameView) => ({
-  tiles,
-  explorers,
-  prowlers,
-  oil,
-  lanterns,
-  echo,
-  vigil,
-  outcome,
+const board = (view: GameView) => ({
+  tiles: view.tiles,
+  // How many rounds in a row somebody has hidden is the server's business.
+  explorers: view.explorers.map((explorer) => ({ ...explorer, hiding: 0 })),
+  prowlers: view.prowlers,
+  kept: view.kept,
+  card: view.card,
+  cardsLeft: view.cardsLeft,
+  spores: view.spores,
+  charges: view.charges,
+  round: view.turn.round,
+  first: view.turn.first,
+  seat: view.turn.seat,
+  outcome: view.outcome,
 });
 
 test('the recorded game shows every kind of event', () => {
   const seen = new Set(steps.flatMap(({ events }) => events.map(({ type }) => type)));
   for (const type of [
+    'roundStarted',
+    'turnStarted',
     'moved',
-    'tilePlaced',
-    'lanternPlaced',
-    'lanternSpent',
-    'hearthLit',
-    'cleared',
-    'shored',
-    'breathGained',
+    'rolled',
     'breathLost',
+    'breathGained',
     'downed',
-    'oilBurned',
-    'oilLost',
-    'drained',
+    'exerted',
+    'hidden',
+    'tilePlaced',
+    'tileKept',
+    'cleared',
+    'roped',
+    'blasted',
+    'echoDrawn',
     'flooded',
+    'rumbled',
     'collapsed',
     'sporesReleased',
+    'sporesSettled',
     'prowlerSpawned',
     'prowlerMoved',
     'prowlerDazed',
-    'prowlerRecovered',
-    'vigilPassed',
     'ended',
   ]) {
     expect(seen).toContain(type);

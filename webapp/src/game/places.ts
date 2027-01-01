@@ -1,6 +1,6 @@
+import type { Cell } from '../protocol/Cell';
 import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
-import type { Cell } from '../protocol/Cell';
 
 /** The room an event happens in, which is also what the camera looks at. */
 export function placeOfEvent(event: Event, view: GameView): Cell | null {
@@ -10,17 +10,13 @@ export function placeOfEvent(event: Event, view: GameView): Cell | null {
       return event.to;
     case 'tilePlaced':
       return event.tile.pos;
-    case 'turnStarted':
-    case 'breathLost':
-    case 'breathGained':
-    case 'downed':
-    case 'ascended':
-      return view.explorers.find(({ seat }) => seat === event.seat)?.pos ?? null;
-    case 'prowlerStruck':
+    case 'prowlerSpawned':
+      return event.prowler.pos;
     case 'prowlerDazed':
-    case 'prowlerRecovered':
       return view.prowlers.find(({ id }) => id === event.id)?.pos ?? null;
     default:
-      return 'at' in event ? event.at : null;
+      if ('at' in event) return event.at;
+      if ('seat' in event) return view.explorers.find(({ seat }) => seat === event.seat)!.pos;
+      return null;
   }
 }

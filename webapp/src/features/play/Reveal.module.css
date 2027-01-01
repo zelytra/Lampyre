@@ -1,0 +1,55 @@
+.reveal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: var(--space-2);
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-4);
+  background: radial-gradient(closest-side, rgb(8 13 16 / 84%), rgb(8 13 16 / 0%));
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+}
+
+.round {
+  color: var(--flame);
+  font-family: var(--font-title);
+  font-size: clamp(3rem, 11vw, 5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  animation: surge var(--motion-duration-long) var(--motion-ease);
+}
+
+.why {
+  color: var(--mist);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+/* Only once the die has stopped. */
+.result {
+  color: var(--moss);
+  font-size: 1.6rem;
+  animation: settle 850ms var(--motion-ease);
+}
+
+.reveal[data-passed='false'] .result {
+  color: var(--danger);
+}
+
+@keyframes surge {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes settle {
+  0%,
+  75% {
+    opacity: 0;
+  }
+}

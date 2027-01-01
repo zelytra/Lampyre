@@ -2,5 +2,6 @@
 import type { Difficulty } from "./Difficulty";
 import type { Phase } from "./Phase";
 import type { Player } from "./Player";
+import type { RolesEach } from "./RolesEach";
 
-export type Lobby = { code: string, phase: Phase, difficulty: Difficulty, host: number, players: Array<Player>, };
+export type Lobby = { code: string, phase: Phase, difficulty: Difficulty, host: number, players: Array<Player>, rolesEach: RolesEach, };

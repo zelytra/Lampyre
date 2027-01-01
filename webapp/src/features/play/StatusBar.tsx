@@ -1,24 +1,23 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { skylightFound } from '../../game/selectors';
 import type { GameView } from '../../protocol/GameView';
 import styles from './StatusBar.module.css';
 
-/** What the whole team shares: the goal, the time left and the reserves. */
+/** Cards left from which the team has to hurry out. */
+const LATE = 4;
+
+/** What the whole team shares: the goal and the time left. */
 export function StatusBar({ view, children }: { view: GameView; children: ReactNode }) {
   const { t } = useTranslation();
-  const found = view.tiles.some(({ feature }) => feature === 'skylight');
-  const lastVigil = view.vigil === view.vigils;
   const figures = [
-    { label: t('board.exit'), value: t(found ? 'board.found' : 'board.hidden') },
-    {
-      label: t('board.vigil'),
-      value: t('board.outOf', { value: view.vigil, total: view.vigils }),
-      urgent: lastVigil,
-    },
-    { label: t('board.echoes'), value: view.echoesLeft, urgent: lastVigil && view.echoesLeft <= 6 },
-    { label: t('board.oil'), value: view.oil },
-    { label: t('board.lanterns'), value: view.lanterns },
+    { label: t('board.round'), value: view.turn.round },
+    { label: t('board.exit'), value: t(skylightFound(view) ? 'board.found' : 'board.hidden') },
+    { label: t('board.cards'), value: view.cardsLeft, urgent: view.cardsLeft <= LATE },
   ];
+  if (view.explorers.some(({ role }) => role === 'timberer')) {
+    figures.push({ label: t('board.charges'), value: view.charges });
+  }
   return (
     <header className={styles.bar}>
       <dl className={styles.figures}>

@@ -12,6 +12,6 @@ test('a picture is found by its place, whatever its format', () => {
 });
 
 test('a place without a picture, or with a misnamed one, has none', () => {
-  expect(findArt(files, 'echo/silence')).toBeUndefined();
+  expect(findArt(files, 'echo/dark')).toBeUndefined();
   expect(findArt(files, 'echo/prowl')).toBeUndefined();
 });

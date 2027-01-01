@@ -1,23 +1,23 @@
 # Lampyre
 
 **A cooperative cave exploration game for 1 to 6 players, in 3D, in the browser.** The lift
-cable has snapped, the lamps are low on oil, and the pit answers every turn. Explore it room by room,
-find the other way out among the last of its 64 rooms, and get everyone up before the pit closes.
+cable has snapped, the lamps are about to die, and the pit answers every round. Explore it room by
+room, find the other way out among the last of its 65 rooms, and get everyone there before dark.
 
 ![The 3D board: lit mushroom grottos, a fault, a basin and galleries between basalt walls](docs/assets/board.jpg)
 
 - **Play together from a link.** Create an expedition, send the invitation, and everyone joins from
   their own screen. No account, nothing to install.
-- **A game that explains itself.** Each turn shows what you may do, what it costs and, when
-  something is not allowed, why. A hint is there for whoever wants one.
+- **A game that explains itself.** Each turn shows what you may do, what it costs, which face
+  of the die it needs and, when something is not allowed, why. A hint is there for whoever wants one.
 - **A living board.** Rooms, crew, water, rockfalls and prowlers are drawn and animated in 3D,
   entirely from code: the repository ships no model and no texture.
 - **French and English**, on a phone as on a desktop.
 
 The rules are in [docs/RULES.md](docs/RULES.md), in French like the game's first language.
 
-> Lampyre is an original game: its name, rules text, characters, rooms and visuals were made for
-> this repository. It is not affiliated with any published board game.
+> The name, the texts, the characters and the visuals of Lampyre were made for this repository. Its
+> mechanics follow the rules its owner chose for it.
 
 ## Run it
 

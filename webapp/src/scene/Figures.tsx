@@ -1,8 +1,10 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import { type Group, MathUtils, type Mesh } from 'three';
+import { useExplorerName } from '../features/play/useExplorerName';
 import { sameCell } from '../game/grid';
 import type { Explorer } from '../protocol/Explorer';
+import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { standingSpot, toWorld } from './layout';
@@ -11,21 +13,26 @@ import { NameTag } from './NameTag';
 import { Outfit } from './Outfit';
 import { GLOW } from './palette';
 
+const FIGURE = 1.15;
+
 interface ExplorerFigureProps {
   explorer: Explorer;
+  name: string;
   spot: [number, number];
   active: boolean;
+  /** In a crowd the plates would cover each other: only whoever plays keeps theirs. */
+  tagged: boolean;
 }
 
-function ExplorerFigure({ explorer, spot, active }: ExplorerFigureProps) {
+function ExplorerFigure({ explorer, name, spot, active, tagged }: ExplorerFigureProps) {
   const figure = useRef<Group>(null);
   const body = useRef<Group>(null);
   const halo = useRef<Mesh>(null);
   const stride = useRef(0);
   const color = ROLE_COLOR[explorer.role];
   const down = explorer.status === 'down';
-  const ascended = explorer.status === 'ascended';
-  const [x, y, z] = toWorld(explorer.pos, ascended ? 7 : 0);
+  const taken = explorer.status === 'taken';
+  const [x, y, z] = toWorld(explorer.pos, taken ? -3 : 0);
   const target = [x + spot[0], y, z + spot[1]];
   const start = useRef(target);
 
@@ -37,9 +44,9 @@ function ExplorerFigure({ explorer, spot, active }: ExplorerFigureProps) {
       const heading = Math.atan2(target[0] - position.x, target[2] - position.z);
       body.current.rotation.y = MathUtils.damp(body.current.rotation.y, heading, 10, delta);
     }
-    glide(position, target, ascended ? 1.1 : 5, delta);
-    figure.current.visible = position.y < 6;
-    const walking = left > 0.05 && !ascended && !down;
+    glide(position, target, taken ? 1.6 : 5, delta);
+    figure.current.visible = position.y > -2;
+    const walking = left > 0.05 && !taken && !down;
     stride.current = MathUtils.damp(stride.current, walking ? 1 : 0, 9, delta);
     const step = Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.06 * stride.current;
     body.current.position.y = MathUtils.damp(
@@ -49,6 +56,9 @@ function ExplorerFigure({ explorer, spot, active }: ExplorerFigureProps) {
       delta,
     );
     body.current.rotation.z = MathUtils.damp(body.current.rotation.z, down ? 1.5 : 0, 6, delta);
+    // Crouched and lamp off for as long as they hide.
+    const height = explorer.hidden ? 0.62 : 1;
+    body.current.scale.y = MathUtils.damp(body.current.scale.y, FIGURE * height, 8, delta);
     halo.current?.scale.setScalar(active ? 1.15 + Math.sin(clock.elapsedTime * 4) * 0.12 : 1);
   });
 
@@ -58,25 +68,29 @@ function ExplorerFigure({ explorer, spot, active }: ExplorerFigureProps) {
         <ringGeometry args={[0.21, active ? 0.28 : 0.24, 28]} />
         <meshBasicMaterial color={color} transparent opacity={active ? 0.95 : 0.5} />
       </mesh>
-      <group ref={body} scale={1.15}>
-        <Outfit role={explorer.role} stride={stride} lit={!down} />
+      <group ref={body} scale={FIGURE}>
+        <Outfit role={explorer.role} stride={stride} lit={!down && !explorer.hidden} />
       </group>
-      {!ascended && <NameTag name={explorer.name} color={down ? '#ff7a70' : '#f1efe6'} />}
+      {tagged && !taken && <NameTag name={name} color={down ? '#ff7a70' : '#f1efe6'} />}
     </group>
   );
 }
 
-export function Explorers({ explorers, active }: { explorers: Explorer[]; active: number }) {
+export function Explorers({ view }: { view: GameView }) {
+  const { explorers, turn } = view;
+  const nameOf = useExplorerName(view);
   return explorers.map((explorer) => {
     const together = explorers.filter(
-      (other) => sameCell(other.pos, explorer.pos) && other.status !== 'ascended',
+      (other) => sameCell(other.pos, explorer.pos) && other.status !== 'taken',
     );
     return (
       <ExplorerFigure
         key={explorer.seat}
         explorer={explorer}
+        name={nameOf(explorer.seat)}
         spot={standingSpot(Math.max(together.indexOf(explorer), 0), together.length)}
-        active={explorer.seat === active}
+        active={explorer.seat === turn.seat}
+        tagged={explorer.seat === turn.seat || together.length === 1}
       />
     );
   });

@@ -69,6 +69,13 @@
   opacity: 0.55;
 }
 
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 9rem;
+}
+
 .who {
   display: grid;
   flex: 1;

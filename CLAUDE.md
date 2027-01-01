@@ -2,9 +2,9 @@
 
 **Lampyre** is a cooperative cave exploration board game played in 3D in the browser. The repository
 is called `not-subterra`; the game, the packages, the images and the chart are called `lampyre`. Its
-names, texts, rules and 3D shapes are original: never bring in material from a published game. The
-one exception is the pictures the owner supplies, used as they are and kept out of git: see
-[art](webapp/src/art/README.md).
+mechanics follow the document the owner supplied, and its names, texts and 3D shapes are its own:
+never bring in those of a published game. The one exception is the pictures the owner supplies, used
+as they are and kept out of git: see [art](webapp/src/art/README.md).
 
 This file holds what the code does not say. Where a document contradicts the code, the code wins;
 fix the document in the same change.

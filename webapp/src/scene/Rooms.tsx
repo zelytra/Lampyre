@@ -52,7 +52,7 @@ function Stone({ openings, feature, seed, held = false }: StoneProps) {
 }
 
 /** A room of the board. It rises out of the dark when it is found. */
-const Room = memo(function Room({ tile }: { tile: Tile }) {
+const Room = memo(function Room({ tile, toxic }: { tile: Tile; toxic: boolean }) {
   const group = useRef<Group>(null);
   const seed = seedOf(tile.pos);
   const [x, , z] = toWorld(tile.pos);
@@ -63,14 +63,16 @@ const Room = memo(function Room({ tile }: { tile: Tile }) {
   return (
     <group ref={group} position={[x, tile.feature === 'lift' ? 0 : -1.6, z]}>
       <Stone openings={tile.openings} feature={tile.feature} seed={seed} />
-      <FeatureDecor feature={tile.feature} seed={seed} tile={tile} />
-      <StateDecor tile={tile} seed={seed} />
+      <FeatureDecor room={tile} seed={seed} />
+      <StateDecor tile={tile} seed={seed} toxic={toxic} />
     </group>
   );
 });
 
-export function Rooms({ tiles }: { tiles: Tile[] }) {
-  return tiles.map((tile) => <Room key={cellKey(tile.pos)} tile={tile} />);
+export function Rooms({ tiles, spores }: { tiles: Tile[]; spores: boolean }) {
+  return tiles.map((tile) => (
+    <Room key={cellKey(tile.pos)} tile={tile} toxic={spores && tile.feature === 'spores'} />
+  ));
 }
 
 interface PendingRoomProps {
@@ -109,7 +111,8 @@ export function PendingRoom({ pending, offer, at, turns, onTurn }: PendingRoomPr
       }}
     >
       <Stone openings={room.openings} feature={room.feature} seed={seed} held />
-      <FeatureDecor feature={room.feature} seed={seed} />
+      {/* Before it is turned, a room that goes down goes down to the east. */}
+      <FeatureDecor room={{ ...room, slope: 0 }} seed={seed} />
     </group>
   );
 }

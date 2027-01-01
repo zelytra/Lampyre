@@ -23,7 +23,7 @@
   "failure": {
     "badName": "Pick a name of 1 to 20 characters.",
     "unknownSession": "No expedition has this code. Check it, or start your own.",
-    "sessionFull": "This expedition already has six explorers.",
+    "sessionFull": "This expedition already has six players.",
     "gameRunning": "This expedition has already gone down. Wait for its next game.",
     "serverFull": "Too many expeditions are under way. Try again in a few minutes.",
     "network": "The server is not answering. Check your connection, then try again."
@@ -39,13 +39,16 @@
     "inviteHint": "Send this link, or read the code aloud.",
     "copy": "Copy the link",
     "copied": "Link copied",
-    "crew_one": "{{count}} explorer",
-    "crew_other": "{{count}} explorers",
+    "crew_one": "{{count}} player",
+    "crew_other": "{{count}} players",
     "host": "Expedition leader",
     "you": "you",
     "away": "away",
     "remove": "Remove {{name}}",
-    "roles": "Choose your role",
+    "role": "Choose your explorer",
+    "roles": "Choose your explorers",
+    "each": "A team has 4 to 6 explorers: with {{players}} players, each leads {{count}}.",
+    "alone": "Alone, you lead the whole team: {{min}} to {{max}} explorers.",
     "takenBy": "Taken by {{name}}",
     "difficulty": "Difficulty",
     "start": "Go down",
@@ -53,76 +56,134 @@
     "leave": "Leave"
   },
   "difficulty": {
-    "calm": { "name": "Calm", "about": "6 breaths, light and oil. To learn." },
+    "calm": {
+      "name": "Calm",
+      "about": "The most time, and no double card. To learn."
+    },
     "steady": {
       "name": "Steady",
-      "about": "6 breaths, fewer supplies and silences. The intended experience."
+      "about": "Less time, and some cards strike twice."
     },
-    "ruthless": { "name": "Ruthless", "about": "5 breaths, little oil, and plenty of prowlers." }
+    "ruthless": {
+      "name": "Ruthless",
+      "about": "Very little time. Prowlers and double cards come up more often."
+    }
   },
   "role": {
     "lamplighter": {
       "name": "Lamplighter",
-      "about": "Her first lantern of each turn is free."
+      "about": "In her room, a roll of the die passes on a 3 instead of a 4."
     },
     "surveyor": {
       "name": "Surveyor",
-      "about": "Draws two rooms instead of one, and picks."
+      "about": "Keeps a room in reserve, and clears rubble for 1 action, even through a wall."
     },
     "dowser": {
       "name": "Dowser",
-      "about": "Water does not slow her and floods do not hurt her."
+      "about": "Swims for 1 action, and floods do not hurt her."
     },
     "timberer": {
       "name": "Timberer",
-      "about": "Clears rubble for 1 action, and shores up faults for good."
+      "about": "Carries 3 charges, to open a way through a wall."
     },
     "herbalist": {
       "name": "Herbalist",
-      "about": "Rescues for 3 breaths, and does not fear spores."
+      "about": "Gives back 2 breaths instead of one, and does not fear spores."
     },
     "whistler": {
       "name": "Whistler",
-      "about": "Dazes a prowler up to 3 rooms away."
+      "about": "Dazes a prowler within 3 rooms: it does not move again this round."
     }
   },
   "feature": {
-    "lift": { "name": "Lift", "about": "Always safe, but its cable has snapped." },
-    "gallery": { "name": "Gallery", "about": "Nothing to fear from the room itself." },
-    "basin": { "name": "Basin", "about": "A flood fills it." },
-    "fault": { "name": "Fault", "about": "A tremor makes it collapse." },
+    "lift": {
+      "name": "Lift",
+      "about": "Where you start. Its cable has snapped."
+    },
+    "gallery": {
+      "name": "Gallery",
+      "about": "Nothing to fear from the room itself."
+    },
+    "basin": {
+      "name": "Basin",
+      "about": "A flood fills it for good. From then on, you have to swim to get in."
+    },
     "spores": {
       "name": "Mushroom grotto",
-      "about": "Its spores reach the connected rooms too."
+      "about": "When spores are in the air, being there or going in costs 2 breaths."
     },
-    "den": { "name": "Den", "about": "A prowler may come out of it." },
-    "hearth": { "name": "Hearth", "about": "Once relit, it is always safe." },
-    "skylight": { "name": "Skylight", "about": "The way out. Always safe." }
+    "fault": {
+      "name": "Fault",
+      "about": "A cave-in can bury it."
+    },
+    "den": {
+      "name": "Den",
+      "about": "A prowler can come out of it."
+    },
+    "squeeze": {
+      "name": "Squeeze",
+      "about": "You cannot walk in: you have to squeeze through, for 2 actions."
+    },
+    "ledge": {
+      "name": "Ledge",
+      "about": "Nobody gets across without a rope set here."
+    },
+    "slide": {
+      "name": "Slide",
+      "about": "You go down freely. To climb back up, a rope has to be set here."
+    },
+    "rough": {
+      "name": "Boulder field",
+      "about": "Going in, a failed roll of the die costs 1 breath."
+    },
+    "skylight": {
+      "name": "Skylight",
+      "about": "The way out. Nothing can reach you there."
+    }
   },
   "echo": {
-    "silence": { "name": "Silence", "about": "The waters recede." },
-    "flood": { "name": "Flood", "about": "Nearby basins fill up." },
-    "tremor": { "name": "Tremor", "about": "Nearby faults collapse." },
-    "spores": { "name": "Spores", "about": "Nearby mushroom grottos burst." },
-    "prowl": { "name": "Prowl", "about": "Prowlers come out and move." },
-    "draft": { "name": "Draft", "about": "It takes your oil, or your breath." }
+    "tremor": {
+      "name": "Tremor",
+      "about": "Everybody rolls the die. A failed roll costs 1 breath."
+    },
+    "flood": {
+      "name": "Flood",
+      "about": "Every basin fills up. Being in one costs 1 breath."
+    },
+    "spores": {
+      "name": "Spores",
+      "about": "Being in a mushroom grotto, or going in, costs 2 breaths until the next card."
+    },
+    "caveIn": {
+      "name": "Cave-in",
+      "about": "A die says which faults come down. Being in one costs 3 breaths."
+    },
+    "prowl": {
+      "name": "Prowl",
+      "about": "The prowlers move one room, then one more comes out of a den."
+    },
+    "dark": {
+      "name": "Pitch dark",
+      "about": "The lamps are dead. Each round, away from the way out, a failed roll and the pit takes you."
+    }
   },
   "action": {
     "move": "Move: {{room}}",
+    "swim": "Swim: {{room}}",
+    "squeeze": "Squeeze in: {{room}}",
     "run": "Run: {{room}}",
     "reveal": "Reveal",
     "explore": "Explore",
     "place": "Place the room",
-    "placeLantern": "Place a lantern",
-    "takeLantern": "Take the lantern back",
-    "lightHearth": "Light the hearth",
+    "heal": "Heal {{name}}",
+    "healSelf": "Catch your breath",
     "clear": "Clear: {{room}}",
-    "rescue": "Rescue {{name}}",
-    "rest": "Rest",
-    "shore": "Shore up the fault",
-    "whistle": "Whistle at the prowler",
-    "burnOil": "Burn oil (+1 action)",
-    "ascend": "Go up",
+    "clearHere": "Clear the room",
+    "rope": "Set a rope",
+    "hide": "Hide",
+    "exert": "Push yourself: 1 more action",
+    "blast": "Blast the {{side}} wall",
+    "whistle": "Whistle at the prowler: {{way}}",
     "endTurn": "End the turn"
   },
   "side": {
@@ -134,27 +195,18 @@
   "block": {
     "gameOver": "The game is over",
     "notYourTurn": "It is not your turn",
-    "placeRoomFirst": "Place the room you found first",
     "notEnoughActions": "Not enough actions left",
     "rubble": "Rubble blocks the room",
+    "noRope": "A rope has to be set here first",
+    "alreadyRoped": "There is a rope already",
     "stackEmpty": "There is no room left to find",
-    "noFreeExit": "This room has no exit left to the unknown",
-    "alreadyBright": "The room is already lit",
-    "roomFlooded": "The room is flooded",
-    "prowlerHere": "There is a prowler in the room",
-    "noLanternLeft": "The lantern reserve is empty",
-    "noLanternHere": "There is no lantern here",
-    "notOnHearth": "You are not on a hearth",
-    "hearthAlreadyLit": "This hearth is already burning",
-    "notOnSkylight": "You are not under the skylight",
-    "fullBreath": "Breath is already full",
-    "roomTooDark": "You need a lit room",
-    "noOilLeft": "There is no oil left",
-    "oilAlreadyBurned": "One dose of oil per turn",
-    "notOnFault": "You are not on a fault",
-    "alreadyShored": "This fault is already shored up",
-    "prowlerTooFar": "The prowler is too far away",
-    "prowlerAlreadyDazed": "It is already dazed"
+    "noFreeExit": "This room has no exit to the unknown left",
+    "fullBreath": "Breath already full",
+    "alreadyHidden": "Already out of sight",
+    "alreadyExerted": "Only once a turn",
+    "noChargeLeft": "No charge left",
+    "prowlerTooFar": "The prowler is too far",
+    "prowlerAlreadyDazed": "It is dazed already"
   },
   "refusal": {
     "impossible": "This action is no longer possible.",
@@ -167,44 +219,51 @@
   "advice": {
     "title": "Advice",
     "follow": "Follow",
-    "chooseRoom": "Place the room so that it keeps exits open.",
-    "ascend": "You are under the skylight: go up.",
-    "lightHearth": "You are out of breath on a hearth. Light it: you will be safe there.",
-    "rescueAlly": "A teammate is down here. Get them up.",
+    "chooseRoom": "Place the room so that ways stay open.",
+    "reachSkylight": "The way out is found. Get there.",
+    "waitOutside": "You are on the way out, out of danger. Wait for the others.",
+    "healAlly": "A teammate here is short of breath. Heal them.",
     "reachAlly": "A teammate is down. Go to them.",
-    "catchBreath": "You are out of breath and this room is lit. Rest.",
-    "reachSkylight": "The way out is found. Get to it.",
+    "catchBreath": "You have little breath left. Catch it.",
     "exploreFurther": "The way out is still to be found. Explore further.",
-    "reachUnexplored": "Reach a room that still opens on the unknown.",
-    "clearTheWay": "Rubble bars the way. Clear it.",
+    "lookFirst": "Reveal the room before you go in, it is safer.",
+    "reachUnexplored": "Get to a room that still has an exit to the unknown.",
+    "clearTheWay": "Rubble is in the way. Clear it.",
+    "setRope": "A rope would open the way. Set it.",
     "dazeProwler": "A prowler is very close. Whistle to daze it.",
-    "shieldRoom": "This room is threatened. Protect it before ending your turn.",
-    "leaveDanger": "Do not end your turn here: find shelter.",
+    "hide": "A prowler is coming for you. Hide.",
+    "pushOn": "One more action makes all the difference here. Push yourself.",
     "endTurn": "Nothing more worth doing. End your turn."
   },
   "turn": {
     "yours": "Your turn",
-    "theirs": "{{name}}'s turn",
-    "pit": "The pit answers",
+    "yoursAs": "You play: {{name}}",
+    "theirs": "{{name}} plays",
+    "hunt": "The prowlers move",
+    "danger": "The pit answers",
+    "round": "Round {{round}}",
+    "steps": {
+      "act": "Actions",
+      "hunt": "Prowlers",
+      "danger": "Danger"
+    },
     "actions_one": "{{count}} action left",
     "actions_other": "{{count}} actions left",
     "cost_zero": "free",
     "cost_one": "{{count}} action",
     "cost_other": "{{count}} actions",
-    "unknown": "Towards the unknown",
-    "steps": {
-      "act": "Act",
-      "end": "End your turn",
-      "answer": "The pit answers"
-    },
+    "unknown": "Into the unknown",
     "around": "Around you",
-    "here": "On the spot",
-    "burning": "It burns: nothing can strike here any more.",
-    "prowlerAhead": "A prowler is there: -1 breath",
-    "safe": "No room nearby threatens you.",
-    "danger": "What threatens you here: {{echoes}}.",
-    "safeTheirs": "No room nearby threatens {{name}}.",
-    "dangerTheirs": "What threatens {{name}} here: {{echoes}}.",
+    "here": "Here",
+    "breaks": "Comes down if the die shows",
+    "check": "Die: {{check}} or more",
+    "sure": "Cannot fail this time",
+    "safe": "Only a tremor can reach you here.",
+    "dangerHere": "Card to fear here: {{echo}}.",
+    "hunted": "A prowler gets here at the end of the round.",
+    "exerted": "You pushed yourself: a roll awaits you at the end of the turn, {{check}} or more.",
+    "darkNext": "The pile is empty: at the end of the round, the lamps die.",
+    "dark": "The lamps are dead: at the end of each round, away from the way out, the die decides your fate.",
     "skip": "Skip the turn of {{name}}, who is away"
   },
   "unknown": {
@@ -228,77 +287,109 @@
     "exit": "Way out",
     "hidden": "hidden",
     "found": "found",
-    "card": "Event in play: {{echo}}",
-    "vigil": "Vigil",
-    "echoes": "Echoes left",
-    "oil": "Oil",
-    "lanterns": "Lanterns",
+    "round": "Round",
+    "cards": "Before dark",
+    "charges": "Charges",
+    "card": "Event in force: {{echo}}",
+    "double": "×2",
+    "twice": "Twice in a row.",
     "stack": "Rooms to find: {{left}} of {{total}}",
-    "exitNear": "The way out is near",
+    "exitNear": "The way out is close",
+    "kept": "In reserve: {{feature}}",
     "outOf": "{{value}} / {{total}}",
-    "crew": "Crew",
-    "breath": "{{breath}} breaths out of {{max}}",
+    "crew": "Turn order",
+    "breath": "{{breath}} breaths of {{max}}",
+    "first": "opens the round",
     "down": "down",
-    "ascended": "out",
+    "taken": "taken",
+    "out": "on the way out",
+    "concealed": "hidden",
     "journal": "Journal",
     "help": "Help",
-    "recenter": "Recenter the view",
+    "recenter": "Recentre the view",
     "noWebgl": "Your browser cannot draw 3D. Turn WebGL on or try another browser: you can still play with the buttons."
   },
   "journal": {
-    "turnStarted": "{{name}}'s turn.",
+    "roundStarted": "Round {{round}}",
+    "turnStarted": "{{name}} plays.",
     "moved": "{{name}} moves.",
-    "tilePlaced": "New room: {{feature}}.",
-    "lanternPlaced": "A lantern is placed.",
-    "lanternTaken": "A lantern is taken back.",
-    "lanternSpent": "A lantern goes out and shields the room.",
-    "hearthLit": "A hearth blazes up. This room is safe from now on.",
-    "cleared": "The rubble is cleared.",
-    "shored": "The fault is shored up.",
+    "rolledPassed": "{{name}} rolls {{die}}: passed.",
+    "rolledFailed": "{{name}} rolls {{die}}: failed.",
+    "breathLost": "{{name}} loses breath: {{cause}}.",
     "breathGained": "{{name}} catches their breath.",
-    "breathLost": "{{name}} loses breath.",
     "downed": "{{name}} is down.",
-    "ascended": "{{name}} reaches the surface.",
-    "oilBurned": "A dose of oil is burned.",
-    "oilLost": "A draft takes a dose of oil.",
-    "echoDrawn": "Echo: {{echo}}.",
-    "drained": "The waters recede.",
+    "taken": "The pit takes {{name}}.",
+    "exerted": "{{name}} pushes on.",
+    "hidden": "{{name}} hides.",
+    "tileDiscarded": "A dead end is thrown away: {{feature}}.",
+    "tilePlaced": "New room: {{feature}}.",
+    "tileKept": "Room kept in reserve: {{feature}}.",
+    "cleared": "The rubble is cleared.",
+    "roped": "A rope is set.",
+    "blasted": "A wall is blown open.",
+    "echoDrawn": "Card: {{echo}}.",
     "flooded": "A basin is flooded.",
-    "collapsed": "A fault collapses.",
-    "sporesReleased": "A cloud of spores spreads.",
+    "rumbled": "The die of the faults shows {{die}}.",
+    "collapsed": "A fault comes down.",
+    "sporesReleased": "The air of the mushroom grottos turns toxic.",
+    "sporesSettled": "The spores settle.",
     "prowlerSpawned": "A prowler comes out of its den.",
     "prowlerMoved": "A prowler moves.",
-    "prowlerStruck": "A prowler strikes.",
-    "prowlerDazed": "A prowler is dazed.",
-    "prowlerRecovered": "A prowler comes to its senses.",
-    "vigilPassed": "Vigil {{vigil}}. The pit tightens."
+    "prowlerLeft": "A prowler loses the scent and leaves.",
+    "prowlerDazed": "A prowler is dazed."
   },
   "end": {
-    "whole": "Everybody made it out",
-    "wholeAbout": "You found the skylight, and nobody is missing.",
-    "partial": "A bitter way up",
-    "partialAbout": "The way out was found, but {{names}} did not make it.",
-    "partialAbout_many": "The way out was found, but {{names}} did not make it.",
-    "allDown": "The pit took you",
-    "allDownAbout": "Nobody is left standing. Next time, light the rooms you stop in.",
-    "pitClosed": "The pit closed",
-    "pitClosedAbout": "The last vigil is over. Next time, split up sooner to explore.",
+    "gold": "Everybody is out",
+    "goldAbout": "Gold medal. Nobody is missing.",
+    "silver": "One lamp is missing",
+    "silverAbout": "Silver medal. {{names}} did not make it out.",
+    "bronze": "Two lamps are missing",
+    "bronzeAbout": "Bronze medal. {{names}} did not make it out.",
+    "defeat": "The pit has taken you",
+    "defeatAbout": "{{names}} did not make it out. With three missing or more, the game is lost.",
     "again": "Go again",
     "waiting": "The expedition leader can start another descent.",
     "home": "Home"
   },
   "help": {
     "title": "How to play",
-    "goal": "The lift cable has snapped. Another way out, the skylight, hides among the last 5 rooms of the pit. Find it, and all go up.",
+    "goal": "The lift cable has snapped. Another way out, the skylight, hides among the last 6 rooms of the pit. Find it, and all get there. One missing earns silver, two bronze, three is a defeat.",
+    "roundTitle": "A round",
+    "round": "Each explorer plays in turn. Then the prowlers move, and a danger card is drawn: it stays in view for the whole next round. Last, another explorer opens the round.",
     "turnTitle": "Your turn",
-    "turn": "You have 2 actions. Exploring draws a room and takes you in, revealing draws it while you stay put. You then place it at the exit you like. Moving is one step, and running is 3 for 2 actions, when nothing bars the way. Greyed-out actions say why they are.",
-    "lightTitle": "Light protects",
-    "light": "A lit room resists the pit: its lantern goes out instead, and returns to the reserve.",
-    "echoTitle": "The pit answers",
-    "echo": "At the end of your turn, an echo card is drawn. It strikes the rooms within 2 of you, and stays in view until the next one. Threatened rooms are circled in red.",
-    "echoesTitle": "The echoes",
-    "timeTitle": "Time is short",
-    "time": "When the deck of echoes is empty, a vigil passes. After the last one, the pit closes.",
-    "controls": "Press a golden room to move, a pale one to run, a green one to reveal or explore. Drag to turn the view, pinch or use the wheel to zoom."
+    "turn": "You have 2 actions. Exploring draws a room and takes you into it, revealing draws it while you stay put. You then place it on the exit of your choice. Running, healing, swimming, squeezing in, clearing, setting a rope and hiding take 2 actions. Once a turn, you can push yourself for one more action. Greyed-out actions say why they are.",
+    "dieTitle": "The die",
+    "die": "A roll passes on 4 or more. Hiding cannot fail on the third round in a row.",
+    "prowlersTitle": "The prowlers",
+    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Sharing their room brings you down. A teammate can get you back up by healing you.",
+    "echoesTitle": "The dangers",
+    "controls": "Press a golden square to walk, a pale one to run, a green one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
+  },
+  "risk": {
+    "prowlerAhead": "A prowler is there: it would bring you down",
+    "sporesAhead": "The air is toxic there: 2 breaths lost",
+    "roughAhead": "1 breath lost if the roll fails",
+    "exertion": "At the end of the turn, 1 breath lost if the roll fails"
+  },
+  "die": {
+    "exertion": "After the effort",
+    "rope": "The rope",
+    "hide": "Hiding",
+    "rough": "In the boulders",
+    "tremor": "The tremor",
+    "dark": "In the dark",
+    "passed": "Passed",
+    "failed": "Failed",
+    "face": "Die: {{die}}",
+    "rumbled": "These faults come down"
+  },
+  "cause": {
+    "tremor": "tremor",
+    "flood": "flood",
+    "spores": "spores",
+    "caveIn": "cave-in",
+    "prowler": "prowler",
+    "rough": "boulders",
+    "exertion": "effort"
   }
 }

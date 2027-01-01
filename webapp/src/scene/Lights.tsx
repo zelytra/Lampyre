@@ -13,25 +13,28 @@ interface Source {
 }
 
 /**
- * Eight lanterns at most on the board, four hearths, the lift, the skylight and one headlamp. The lights are
- * mounted once and for all: adding one to a scene makes every material recompile, which shows.
+ * Six headlamps at most, the lift and the skylight. The lights are mounted once and for all: adding
+ * one to a scene makes every material recompile, which shows.
  */
-const POOL = Array.from({ length: 15 }, (_, index) => index);
+const POOL = Array.from({ length: 8 }, (_, index) => index);
+
+/** Once the lamps are dead, whoever plays keeps an ember to be found by. */
+const isDark = (view: GameView) => view.card?.echo === 'dark';
 
 function sourcesOf(view: GameView): Source[] {
   const sources: Source[] = [];
-  const me = activeExplorer(view);
-  if (me && me.status !== 'ascended') {
-    sources.push({ at: toWorld(me.pos, 1.5), color: '#ffe2b0', power: 7 });
+  const dark = isDark(view);
+  for (const { seat, pos, status, hidden } of view.explorers) {
+    const active = seat === view.turn.seat;
+    if (status !== 'standing' || hidden || (dark && !active)) continue;
+    if (dark) sources.push({ at: toWorld(pos, 1.5), color: '#ff7a5c', power: 3.5 });
+    else sources.push({ at: toWorld(pos, 1.5), color: '#ffe2b0', power: active ? 9 : 4.5 });
   }
-  for (const tile of view.tiles) {
-    if (tile.burning) sources.push({ at: toWorld(tile.pos, 1.3), color: '#ff9440', power: 16 });
-    else if (tile.feature === 'lift') {
-      sources.push({ at: toWorld(tile.pos, 1.4), color: GLOW.flame, power: 7 });
-    } else if (tile.feature === 'skylight') {
-      sources.push({ at: toWorld(tile.pos, 2), color: GLOW.daylight, power: 20 });
-    } else if (tile.lantern) {
-      sources.push({ at: toWorld(tile.pos, 1.1), color: GLOW.flame, power: 9 });
+  for (const { feature, pos } of view.tiles) {
+    if (feature === 'lift' && !dark) {
+      sources.push({ at: toWorld(pos, 1.4), color: GLOW.flame, power: 7 });
+    } else if (feature === 'skylight') {
+      sources.push({ at: toWorld(pos, 2), color: GLOW.daylight, power: 20 });
     }
   }
   return sources;
@@ -56,13 +59,13 @@ export function Lights({ view }: { view: GameView }) {
   });
   return (
     <>
-      <hemisphereLight args={['#7fa3b5', '#1a1512', 0.75]} />
+      <hemisphereLight args={['#7fa3b5', '#1a1512']} intensity={isDark(view) ? 0.55 : 0.75} />
       {/* It follows whoever plays: the board outgrows what one shadow map can cover. */}
       <group position={me ? toWorld(me.pos) : [0, 0, 0]}>
         <directionalLight
           position={[6, 14, 4]}
           target={target}
-          intensity={0.85}
+          intensity={isDark(view) ? 0.5 : 0.85}
           color="#a9c8dc"
           castShadow
           shadow-mapSize={[2048, 2048]}

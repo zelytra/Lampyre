@@ -14,13 +14,14 @@ import { EchoCard } from './EchoCard';
 import { EndScreen } from './EndScreen';
 import { Journal } from './Journal';
 import styles from './PlayScreen.module.css';
+import { Reveal } from './Reveal';
 import { RoomPanel } from './RoomPanel';
 import { RoomStack } from './RoomStack';
 import { StatusBar } from './StatusBar';
 import { TurnPanel } from './TurnPanel';
 import { UnknownChoice } from './UnknownChoice';
+import { useExplorerName } from './useExplorerName';
 import { useRoomChoice, wrap } from './useRoomChoice';
-import { VigilReveal } from './VigilReveal';
 
 const HELP_SEEN = 'lampyre:help-seen';
 
@@ -35,10 +36,11 @@ export default function PlayScreen() {
   const [pressed, setPressed] = useState<Cell | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const active = view && activeExplorer(view);
-  const mine = active?.seat === seat;
+  const mine = active?.player === seat;
   const pending = view?.pending ?? null;
   const choice = useRoomChoice(pending, view?.advice ?? null, pressed, mine ? null : held);
   const { offer, at, turns } = choice;
+  const nameOf = useExplorerName(view ?? { explorers: [] });
 
   // A new turn is read from the top of the panel, wherever the last one was scrolled to.
   useEffect(() => {
@@ -90,9 +92,9 @@ export default function PlayScreen() {
             />
           </BoardBoundary>
         </div>
-        <EchoCard view={view} cue={cue} journal={journal} />
+        <EchoCard view={view} cue={cue} />
         <RoomStack view={view} />
-        <VigilReveal cue={cue} />
+        <Reveal view={view} cue={cue} />
         {asked && playable && !view.pending && (
           <UnknownChoice
             view={view}
@@ -110,7 +112,7 @@ export default function PlayScreen() {
               from={active.pos}
               choice={choice}
               playable={playable}
-              player={active.name}
+              player={nameOf(active.seat)}
               onPlace={play}
             />
           ) : (
@@ -127,7 +129,8 @@ export default function PlayScreen() {
         </main>
         <aside className={styles.side}>
           <Crew view={view} lobby={lobby} you={seat} />
-          <Journal entries={journal} view={view} />
+          {/* What is on stage is told once it is over: the die has to stop first. */}
+          <Journal entries={cue ? journal.slice(0, -1) : journal} view={view} />
         </aside>
       </div>
 

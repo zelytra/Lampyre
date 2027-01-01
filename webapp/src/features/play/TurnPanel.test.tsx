@@ -1,14 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ActionOption } from '../../protocol/ActionOption';
-import { lobby, tile, view } from '../../test/views';
+import type { Event } from '../../protocol/Event';
+import { explorer, lobby, option, tile, view } from '../../test/views';
 import { TurnPanel } from './TurnPanel';
 
+const HERE = { x: 0, y: 0 };
 const EAST = { x: 1, y: 0 };
-const options: ActionOption[] = [
-  { action: { type: 'move', to: EAST }, cost: 1, blocked: null, risk: 'prowlerAhead' },
-  { action: { type: 'lightHearth' }, cost: 2, blocked: 'notOnHearth', risk: null },
-  { action: { type: 'endTurn' }, cost: 0, blocked: null, risk: null },
+const END = option({ type: 'endTurn' });
+const options = [
+  option({ type: 'move', to: EAST }, { cost: 1, risk: 'prowlerAhead' }),
+  option({ type: 'rope' }, { cost: 2, blocked: 'alreadyRoped', check: 4 }),
+  END,
 ];
 const tiles = [tile(), tile({ pos: EAST, feature: 'den' })];
 
@@ -34,18 +36,29 @@ test('an allowed action says its cost and its risk, and is played', async () => 
   const { onAct } = show();
   const move = screen.getByRole('button', { name: /Avancer\s: Tanière, est/ });
   expect(move).toHaveTextContent('1 action');
-  expect(move).toHaveTextContent('Un rôdeur est là');
+  expect(move).toHaveTextContent('il te mettrait à terre');
   await userEvent.click(move);
   expect(onAct).toHaveBeenCalledWith({ type: 'move', to: EAST });
 });
 
 test('a refused action says why, and does nothing', async () => {
   const { onAct } = show();
-  const light = screen.getByRole('button', { name: /Allumer le foyer/ });
-  expect(light).toHaveTextContent("Tu n'es pas sur un foyer");
-  expect(light).toHaveAttribute('aria-disabled', 'true');
-  await userEvent.click(light);
+  const rope = screen.getByRole('button', { name: /Fixer une corde/ });
+  expect(rope).toHaveTextContent('Une corde est déjà fixée');
+  expect(rope).toHaveAttribute('aria-disabled', 'true');
+  await userEvent.click(rope);
   expect(onAct).not.toHaveBeenCalled();
+});
+
+test('an action that calls for a roll says the face it needs', () => {
+  const hide = (check: number | null) => option({ type: 'hide' }, { cost: 2, check });
+  show({ view: view({ options: [hide(3), END] }) });
+  expect(screen.getByRole('button', { name: /Se cacher/ })).toHaveTextContent('Dé : 3 ou plus');
+});
+
+test('hiding that cannot fail says so', () => {
+  show({ view: view({ options: [option({ type: 'hide' }, { cost: 2 }), END] }) });
+  expect(screen.getByRole('button', { name: /Se cacher/ })).toHaveTextContent('Réussite assurée');
 });
 
 test('the advice is explained and can be followed', async () => {
@@ -57,22 +70,73 @@ test('the advice is explained and can be followed', async () => {
 });
 
 test('the turn of another shows what they risk, and no button that is not ours', () => {
-  const threats = [{ echo: 'tremor', at: { x: 0, y: 0 }, shielded: false } as const];
-  show({ mine: false, view: view({ tiles, options, threats: [...threats] }) });
+  const threats = [{ echo: 'flood' as const, at: HERE, certain: false, seats: [0] }];
+  show({ mine: false, view: view({ tiles, options, threats }) });
   expect(screen.getByRole('heading', { name: 'Au tour de Ada' })).toBeInTheDocument();
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
-  expect(screen.getByText(/menace Ada ici\s: Secousse/)).toBeInTheDocument();
+  expect(screen.getByText(/Carte à craindre ici\s: Crue/)).toBeInTheDocument();
   expect(document.body).not.toHaveTextContent('%');
 });
 
-test('a hearth that burns no longer asks to be lit', () => {
-  show({ view: view({ tiles: [tile({ feature: 'hearth', burning: true })], options }) });
-  expect(screen.getByText(/Il brûle/)).toBeInTheDocument();
-  expect(screen.queryByText(/Une fois rallumé/)).not.toBeInTheDocument();
+test('a prowler on its way is told apart from a card that may be drawn', () => {
+  const threats = [{ echo: 'prowl' as const, at: HERE, certain: true, seats: [0] }];
+  show({ view: view({ threats }) });
+  expect(screen.getByText(/Un rôdeur arrive ici/)).toBeInTheDocument();
+  expect(screen.queryByText(/Carte à craindre/)).not.toBeInTheDocument();
+});
+
+test('a player who leads several explorers is told which one plays', () => {
+  const explorers = [explorer(), explorer({ seat: 1, role: 'dowser' })];
+  show({ view: view({ explorers, options }) });
+  expect(screen.getByRole('heading', { name: /À toi\s: Siffleur/ })).toBeInTheDocument();
+});
+
+test('healing oneself and healing a teammate are told apart', () => {
+  const explorers = [
+    explorer({ breath: 1 }),
+    explorer({ seat: 1, player: 1, name: 'Bob', role: 'dowser', breath: 1 }),
+  ];
+  const heals = [0, 1].map((seat) => option({ type: 'heal', seat }, { cost: 2 }));
+  show({ view: view({ explorers, options: [...heals, END] }) });
+  expect(screen.getByRole('button', { name: /Reprendre son souffle/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Soigner Bob/ })).toBeEnabled();
+});
+
+test('a fault shows the faces that bring it down', () => {
+  const fault = tile({ feature: 'fault', breaks: [3, 4] });
+  show({ view: view({ tiles: [fault], options }) });
+  const faces = screen.getByText(/S'effondre si le dé donne/);
+  expect(within(faces).getByRole('img', { name: '3' })).toBeInTheDocument();
+  expect(within(faces).getByRole('img', { name: '4' })).toBeInTheDocument();
+});
+
+test('the phases of the round are told as they come', () => {
+  const play = (...events: Event[]) => events.map((event, id) => ({ id, event }));
+  const moves: Event = { type: 'prowlerMoved', id: 0, to: EAST };
+  const card: Event = { type: 'echoDrawn', card: { echo: 'flood', twice: false } };
+  const step = () =>
+    screen.getAllByRole('listitem').find((item) => item.getAttribute('aria-current') === 'step');
+  show();
+  expect(step()).toHaveTextContent('Actions');
+  document.body.replaceChildren();
+  show({ busy: true, journal: play(moves) });
+  expect(step()).toHaveTextContent('Rôdeurs');
+  expect(screen.getByRole('heading', { name: 'Les rôdeurs avancent' })).toBeInTheDocument();
+  document.body.replaceChildren();
+  show({ busy: true, journal: play(moves, card) });
+  expect(step()).toHaveTextContent('Danger');
+});
+
+test('whoever pushed on is told about the roll that waits, and the empty pile about the dark', () => {
+  const turn = { ...view().turn, exerted: true };
+  const end = option({ type: 'endTurn' }, { check: 4 });
+  show({ view: view({ turn, cardsLeft: 0, options: [end] }) });
+  expect(screen.getByText(/un jet de dé t'attend.*4 ou plus/)).toBeInTheDocument();
+  expect(screen.getByText(/les lampes meurent/)).toBeInTheDocument();
 });
 
 test('the turn of an absent player can be skipped', async () => {
-  const players = [{ seat: 0, name: 'Ada', role: 'whistler', connected: false } as const];
+  const players = [{ ...lobby().players[0], connected: false }];
   const { onSkip } = show({ mine: false, lobby: lobby({ players }) });
   await userEvent.click(screen.getByRole('button', { name: /Passer le tour de Ada/ }));
   expect(onSkip).toHaveBeenCalled();
@@ -80,20 +144,20 @@ test('the turn of an absent player can be skipped', async () => {
 
 test('a room further away is told by the way that leads to it', () => {
   const to = { x: 2, y: -1 };
-  const run: ActionOption = { action: { type: 'run', to }, cost: 2, blocked: null, risk: null };
   const far = tile({ pos: to, feature: 'basin' });
-  show({ view: view({ tiles: [tile(), far], options: [run] }) });
+  show({ view: view({ tiles: [tile(), far], options: [option({ type: 'run', to })] }) });
   expect(screen.getByRole('button', { name: /Courir\s: Bassin, 2 est, 1 nord/ })).toBeEnabled();
 });
 
+test('a prowler to whistle at is told by the way that leads to it', () => {
+  const prowlers = [{ id: 4, pos: { x: -2, y: 0 }, dazed: false }];
+  show({ view: view({ prowlers, options: [option({ type: 'whistle', prowler: 4 })] }) });
+  expect(screen.getByRole('button', { name: /Siffler le rôdeur\s: 2 ouest/ })).toBeEnabled();
+});
+
 test('looking into the unknown and going in are two choices, whatever the exit', async () => {
-  const unknown = (type: 'explore' | 'reveal'): ActionOption => ({
-    action: { type },
-    cost: 1,
-    blocked: null,
-    risk: null,
-  });
-  const { onAct } = show({ view: view({ options: [unknown('explore'), unknown('reveal')] }) });
+  const unknown = [option({ type: 'explore' }), option({ type: 'reveal' })];
+  const { onAct } = show({ view: view({ options: unknown }) });
   expect(screen.getByRole('button', { name: /^Explorer/ })).toBeEnabled();
   await userEvent.click(screen.getByRole('button', { name: /^Révéler/ }));
   expect(onAct).toHaveBeenCalledWith({ type: 'reveal' });

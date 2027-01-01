@@ -144,10 +144,6 @@
   clip-path: inset(50%);
 }
 
-.card[data-echo='silence'] {
-  --tint: var(--moss);
-}
-
 .card[data-echo='flood'] {
   --tint: #58cfe0;
 }
@@ -162,6 +158,27 @@
 
 .card[data-echo='prowl'] {
   --tint: var(--danger);
+}
+
+.card[data-echo='caveIn'] {
+  --tint: #d9b77c;
+}
+
+.card[data-echo='dark'] {
+  --tint: #9fb0ff;
+}
+
+.twice {
+  position: absolute;
+  top: 3cqw;
+  right: 3cqw;
+  padding: 0 0.35em;
+  border-radius: 4px;
+  background: var(--tint);
+  color: var(--slate);
+  font-size: max(0.95rem, 13cqw);
+  font-weight: 700;
+  line-height: 1.25;
 }
 
 @keyframes deal {

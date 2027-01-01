@@ -2,19 +2,13 @@ import type { Echo } from '../../protocol/Echo';
 
 /** Line drawings of our own, for the echoes that have no supplied picture. */
 const LINES: Record<Echo, string[]> = {
-  silence: [
-    'M6 40h52',
-    'M14 45h36',
-    'M32 8v9',
-    'M32 17c-5 7-7 10-7 14a7 7 0 0 0 14 0c0-4-2-7-7-14z',
-  ],
   flood: [
     'M4 24c5-6 9-6 14 0s9 6 14 0 9-6 14 0 9 6 14 0',
     'M4 34c5-6 9-6 14 0s9 6 14 0 9-6 14 0 9 6 14 0',
     'M4 44c5-6 9-6 14 0s9 6 14 0 9-6 14 0 9 6 14 0',
     'M32 4v12m-5-5 5 5 5-5',
   ],
-  tremor: ['M4 10h56', 'M34 10l-7 9 8 6-9 8 5 11', 'M10 44l5-9 8 3 2 6z', 'M40 44l3-12 10 2 5 10z'],
+  tremor: ['M4 30h10l5-14 7 26 7-32 7 28 5-12h15', 'M10 46h8M28 47h10M48 46h8'],
   spores: [
     'M14 30c0-12 8-18 18-18s18 6 18 18z',
     'M27 30v14h10V30',
@@ -25,7 +19,14 @@ const LINES: Record<Echo, string[]> = {
     'M32 18a5 5 0 1 0 .1 0z',
     'M18 28 8 46M25 31l-4 15M39 31l4 15M46 28l10 18',
   ],
-  draft: ['M4 16h34a6 6 0 1 0-6-6', 'M4 26h46a7 7 0 1 1-7 7', 'M4 36h24a5 5 0 1 1-5 5'],
+  caveIn: ['M4 10h56', 'M34 10l-7 9 8 6-9 8 5 11', 'M10 44l5-9 8 3 2 6z', 'M40 44l3-12 10 2 5 10z'],
+  dark: [
+    'M26 20h12l4 20H22z',
+    'M28 20v-5a4 4 0 0 1 8 0v5',
+    'M22 46h20',
+    'M8 8l48 36',
+    'M6 26h6M52 26h6',
+  ],
 };
 
 export function EchoDrawing({ echo, className }: { echo: Echo; className?: string }) {

@@ -6,4 +6,16 @@ import type { Openings } from "./Openings";
 /**
  * A room on the board.
  */
-export type Tile = { pos: Cell, feature: Feature, openings: Openings, lantern: boolean, flooded: boolean, rubble: boolean, shored: boolean, burning: boolean, };
+export type Tile = { pos: Cell, feature: Feature, 
+/**
+ * Every open side, those opened by a charge included.
+ */
+openings: Openings, 
+/**
+ * The sides opened by a charge.
+ */
+blasted: Openings, 
+/**
+ * The side a ledge or a slide goes down to.
+ */
+slope: number | null, breaks: [number, number] | null, flooded: boolean, rubble: boolean, roped: boolean, };

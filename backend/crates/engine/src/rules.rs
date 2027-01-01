@@ -1,10 +1,11 @@
 //! The numbers of the game, kept in `rules.json` so that tuning one never touches the code.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use serde::Deserialize;
 
-use crate::game::Difficulty;
+use crate::game::{Difficulty, Echo};
 use crate::grid::{Dir, SIDES};
 use crate::tile::{Feature, Openings};
 
@@ -21,67 +22,85 @@ pub fn check_rules() {
     LazyLock::force(&RULES);
 }
 
+/// How many explorers go down, at least and at most, however many players there are.
+pub fn team_sizes() -> std::ops::RangeInclusive<usize> {
+    rules().explorers.min..=rules().explorers.max
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Rules {
+    pub explorers: Team,
+    pub breath: u8,
     pub actions_per_turn: u8,
-    /// How far around the explorer who just played an echo strikes.
-    pub echo_reach: u32,
-    pub prowl_steps: usize,
     pub run_steps: u8,
-    /// Everybody has to walk to the way out: a larger team gets more time.
-    pub players_per_extra_vigil: u8,
+    /// The lowest face of the die that passes a check.
+    pub check_passes: u8,
+    pub heal: u8,
+    /// Hiding for this many rounds in a row always works.
+    pub surely_hidden_after: u8,
+    /// Explorers left behind, from which nobody celebrates.
+    pub lost_for_defeat: usize,
     pub costs: Costs,
-    pub gains: Gains,
     pub damage: Damage,
+    pub prowlers: Prowlers,
     pub talents: Talents,
     pub rooms: Rooms,
-    pub bag: Bag,
     difficulties: Difficulties,
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Team {
+    pub min: usize,
+    pub max: usize,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Costs {
     #[serde(rename = "move")]
     pub step: u8,
-    pub move_flooded: u8,
-    pub run: u8,
     pub reveal: u8,
     pub explore: u8,
-    pub place_lantern: u8,
-    pub take_lantern: u8,
-    pub light_hearth: u8,
+    pub run: u8,
+    pub heal: u8,
+    pub swim: u8,
+    pub squeeze: u8,
     pub clear: u8,
-    pub rescue: u8,
-    pub rest: u8,
-    pub shore: u8,
+    pub rope: u8,
+    pub hide: u8,
+    pub blast: u8,
     pub whistle: u8,
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Gains {
-    pub rescue: u8,
-    pub rest: u8,
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct Damage {
+    pub tremor: u8,
+    pub flood: u8,
+    pub spores: u8,
+    pub cave_in: u8,
+    pub rough: u8,
+    pub exertion: u8,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(crate) struct Damage {
-    pub flood: u8,
-    pub tremor: u8,
-    pub spores: u8,
-    pub prowl: u8,
-    pub draft: u8,
+pub(crate) struct Prowlers {
+    pub max: usize,
+    /// How many rooms away they smell somebody.
+    pub reach: usize,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Talents {
-    pub surveyor_rooms: usize,
-    pub herbalist_rescue: u8,
-    pub timberer_clear: u8,
+    pub lamplighter_passes: u8,
+    pub surveyor_clear: u8,
+    pub dowser_swim: u8,
+    pub timberer_charges: u8,
+    pub herbalist_heal: u8,
     pub whistler_reach: u32,
 }
 
@@ -89,20 +108,17 @@ pub(crate) struct Talents {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Rooms {
     pub stack: Vec<RoomCount>,
-    /// The open sides of the rooms, dealt in turn over `stack`.
+    /// The open sides of the rooms that do not set their own, dealt in turn over `stack`.
     pub shapes: Vec<Vec<Dir>>,
-    pub hearths: usize,
-    pub hearth_shape: Vec<Dir>,
     /// The skylight is one of this many rooms at the bottom of the stack.
     pub skylight_among_last: usize,
     pub skylight_shape: Vec<Dir>,
 }
 
 impl Rooms {
-    /// How many rooms the stack holds when a game begins.
+    /// How many rooms the stack holds when a game begins, the way out included.
     pub(crate) fn total(&self) -> usize {
-        let drawn: usize = self.stack.iter().map(|room| room.count).sum();
-        drawn + self.hearths + 1
+        self.stack.iter().map(|room| room.count).sum::<usize>() + 1
     }
 }
 
@@ -111,16 +127,7 @@ impl Rooms {
 pub(crate) struct RoomCount {
     pub feature: Feature,
     pub count: usize,
-}
-
-/// The echoes that do not depend on the difficulty.
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(crate) struct Bag {
-    pub flood: usize,
-    pub tremor: usize,
-    pub spores: usize,
-    pub draft: usize,
+    pub shape: Option<Vec<Dir>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -134,12 +141,12 @@ struct Difficulties {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Level {
-    pub breath: u8,
-    pub vigils: u8,
-    pub oil: u8,
-    pub lanterns: u8,
-    pub silences: usize,
-    pub prowls: usize,
+    /// Cards of each danger to draw the pile from.
+    pub each: HashMap<Echo, usize>,
+    /// Cards of each danger that strike twice.
+    pub twice: usize,
+    /// How many cards the pile holds, from the smallest team to the largest.
+    pub cards: Vec<usize>,
 }
 
 impl Rules {
@@ -153,100 +160,117 @@ impl Rules {
     fn check(&self) -> Result<(), String> {
         let Costs {
             step,
-            move_flooded,
-            run,
             reveal,
             explore,
-            place_lantern,
-            take_lantern,
-            light_hearth,
+            run,
+            heal,
+            swim,
+            squeeze,
             clear,
-            rescue,
-            rest,
-            shore,
+            rope,
+            hide,
+            blast,
             whistle,
         } = self.costs;
+        let Talents {
+            lamplighter_passes,
+            surveyor_clear,
+            dowser_swim,
+            ..
+        } = self.talents;
         let affordable = [
             step,
-            move_flooded,
-            run,
             reveal,
             explore,
-            place_lantern,
-            take_lantern,
-            light_hearth,
+            run,
+            heal,
+            swim,
+            squeeze,
             clear,
-            rescue,
-            rest,
-            shore,
+            rope,
+            hide,
+            blast,
             whistle,
-            self.talents.timberer_clear,
+            surveyor_clear,
+            dowser_swim,
         ]
         .iter()
         .all(|cost| (1..=self.actions_per_turn).contains(cost));
-        let passable = |shape: &Vec<Dir>| {
-            shape.iter().all(|&dir| dir < SIDES) && Openings::of(shape).iter().count() >= 2
-        };
+        let sides = |shape: &Vec<Dir>| shape.iter().all(|&dir| dir < SIDES) && !shape.is_empty();
+        let passable = |shape: &Vec<Dir>| sides(shape) && Openings::of(shape).iter().count() >= 2;
         let Rooms {
             stack,
             shapes,
-            hearths,
-            hearth_shape,
             skylight_among_last,
             skylight_shape,
         } = &self.rooms;
-        let rooms: usize = stack.iter().map(|room| room.count).sum();
-        let drawable = |room: &RoomCount| {
-            !matches!(
-                room.feature,
-                Feature::Lift | Feature::Hearth | Feature::Skylight
-            )
+        let rooms = self.rooms.total();
+        let drawable =
+            |room: &RoomCount| !matches!(room.feature, Feature::Lift | Feature::Skylight);
+        let straight = |room: &RoomCount| {
+            !matches!(room.feature, Feature::Ledge | Feature::Slide)
+                || room.shape.as_deref() == Some(&[0, 2])
         };
+        let Team { min, max } = self.explorers;
         let Difficulties {
             calm,
             steady,
             ruthless,
         } = &self.difficulties;
-
+        let dealt =
+            |level: &Level| level.each.values().sum::<usize>() + Echo::DRAWN.len() * level.twice;
+        let enough = |level: &Level| {
+            level.cards.len() == (max + 1).saturating_sub(min)
+                && level
+                    .cards
+                    .iter()
+                    .all(|cards| (1..=dealt(level)).contains(cards))
+                && !level.each.contains_key(&Echo::Dark)
+        };
         let checks = [
             (affordable, "costs must be between 1 and actionsPerTurn"),
             (
-                self.players_per_extra_vigil > 0,
-                "playersPerExtraVigil must be at least 1",
+                (1..=max).contains(&min) && max <= crate::game::Role::ALL.len(),
+                "explorers need a min, and a max no greater than the number of roles",
+            ),
+            (self.breath > 0, "breath must be at least 1"),
+            (
+                [self.check_passes, lamplighter_passes]
+                    .iter()
+                    .all(|face| (2..=6).contains(face)),
+                "a check passes on a face between 2 and 6",
             ),
             (
-                self.talents.surveyor_rooms > 0,
-                "surveyorRooms must be at least 1",
-            ),
-            (
-                !shapes.is_empty() && shapes.iter().chain([hearth_shape]).all(passable),
+                !shapes.is_empty()
+                    && shapes
+                        .iter()
+                        .chain(stack.iter().filter_map(|room| room.shape.as_ref()))
+                        .all(passable),
                 "shapes need two different sides at least, numbered 0 to 3",
             ),
             (
+                stack.iter().all(straight),
+                "ledges and slides go straight: their shape is [0, 2]",
+            ),
+            (
                 stack.iter().all(drawable),
-                "the stack holds neither the lift, the hearths nor the skylight",
+                "the stack holds neither the lift nor the skylight",
             ),
             (
-                rooms + hearths < usize::from(u8::MAX),
-                "the stack holds 255 rooms at most, hearths and skylight included",
+                rooms < usize::from(u8::MAX),
+                "the stack holds 254 rooms at most, skylight included",
             ),
             (
-                (1..=rooms).contains(hearths),
-                "hearths must be at least 1, with a room each in the stack",
-            ),
-            (
-                (1..=rooms + hearths + 1).contains(skylight_among_last),
+                (1..=rooms).contains(skylight_among_last),
                 "skylightAmongLast must be at least 1, and fit in the stack",
             ),
             (
-                !skylight_shape.is_empty() && skylight_shape.iter().all(|&dir| dir < SIDES),
+                sides(skylight_shape),
                 "skylightShape needs a side at least, numbered 0 to 3",
             ),
             (
-                [calm, steady, ruthless]
-                    .iter()
-                    .all(|level| level.breath > 0 && level.vigils > 0 && level.prowls > 0),
-                "difficulties need at least 1 breath, vigil and prowl",
+                [calm, steady, ruthless].into_iter().all(enough),
+                "difficulties need a number of cards for each team size, and that many to draw from",
             ),
         ];
         match checks.iter().find(|(holds, _)| !holds) {
@@ -266,12 +290,9 @@ impl Rules {
 
 #[cfg(test)]
 mod tests {
-    use rand::SeedableRng;
-    use rand_chacha::ChaCha8Rng;
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::tile::build_stack;
 
     /// The shipped file with one value replaced.
     fn with(path: &str, value: Value) -> Result<Rules, String> {
@@ -288,26 +309,31 @@ mod tests {
     #[test]
     fn a_file_that_cannot_be_played_is_refused() {
         let cases = [
-            ("/costs/rest", json!(4), "costs"),
+            ("/costs/heal", json!(4), "costs"),
             ("/costs/move", json!(0), "costs"),
-            ("/talents/timbererClear", json!(9), "costs"),
-            ("/talents/surveyorRooms", json!(0), "surveyorRooms"),
-            ("/playersPerExtraVigil", json!(0), "playersPerExtraVigil"),
+            ("/talents/surveyorClear", json!(9), "costs"),
+            ("/talents/lamplighterPasses", json!(7), "check"),
+            ("/checkPasses", json!(1), "check"),
+            ("/explorers/max", json!(7), "explorers"),
+            ("/explorers/min", json!(0), "explorers"),
+            ("/breath", json!(0), "breath"),
             ("/rooms/shapes", json!([]), "shapes"),
             ("/rooms/shapes/0", json!([0, 4]), "shapes"),
             ("/rooms/shapes/0", json!([2, 2]), "shapes"),
-            ("/rooms/hearthShape", json!([0]), "shapes"),
+            ("/rooms/stack/5/shape", json!([1]), "shapes"),
+            ("/rooms/stack/6/shape", json!([0, 1]), "ledges"),
             ("/rooms/stack/0/feature", json!("lift"), "stack"),
-            ("/rooms/stack/0/feature", json!("hearth"), "stack"),
             ("/rooms/stack/0/count", json!(300), "stack"),
             ("/rooms/skylightAmongLast", json!(0), "skylightAmongLast"),
             ("/rooms/skylightAmongLast", json!(99), "skylightAmongLast"),
             ("/rooms/skylightShape", json!([]), "skylightShape"),
-            ("/rooms/hearths", json!(0), "hearths"),
-            ("/rooms/hearths", json!(99), "hearths"),
-            ("/difficulties/calm/breath", json!(0), "difficulties"),
-            ("/difficulties/ruthless/vigils", json!(0), "difficulties"),
-            ("/difficulties/steady/prowls", json!(0), "difficulties"),
+            ("/difficulties/calm/cards", json!([22, 19]), "difficulties"),
+            ("/difficulties/calm/cards/0", json!(26), "difficulties"),
+            (
+                "/difficulties/calm/each",
+                json!({ "dark": 30 }),
+                "difficulties",
+            ),
         ];
         for (path, value, reason) in cases {
             let refusal = with(path, value.clone()).err();
@@ -317,33 +343,8 @@ mod tests {
     }
 
     #[test]
-    fn the_shipped_pit_has_64_rooms_with_the_way_out_among_the_last_five() {
-        for seed in 0..200 {
-            let stack = build_stack(&rules().rooms, &mut ChaCha8Rng::seed_from_u64(seed));
-            assert_eq!(stack.len(), 64);
-            let way_out = stack.iter().position(|r| r.feature == Feature::Skylight);
-            assert!(way_out.is_some_and(|index| index >= 59), "seed {seed}");
-        }
-    }
-
-    #[test]
     fn a_misspelt_or_missing_number_is_refused() {
         let text = include_str!("../rules.json");
-        assert!(Rules::parse(&text.replace("echoReach", "echoRange")).is_err());
-    }
-
-    #[test]
-    fn every_hearth_is_in_the_stack_whatever_the_number_of_rooms() {
-        for count in 8..14 {
-            for hearths in 1..6 {
-                let mut rules = with("/rooms/stack/0/count", json!(count)).unwrap();
-                let rooms: usize = rules.rooms.stack.iter().map(|group| group.count).sum();
-                rules.rooms.hearths = hearths;
-                let stack = build_stack(&rules.rooms, &mut ChaCha8Rng::seed_from_u64(1));
-                let found = stack.iter().filter(|r| r.feature == Feature::Hearth);
-                assert_eq!(found.count(), hearths, "{count} galleries");
-                assert_eq!(stack.len(), rooms + hearths + 1);
-            }
-        }
+        assert!(Rules::parse(&text.replace("checkPasses", "checkFaces")).is_err());
     }
 }

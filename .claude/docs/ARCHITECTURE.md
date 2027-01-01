@@ -9,28 +9,30 @@ browser ◀─────── WebSocket /socket ───────▶ (axu
 
 ## Engine: `backend/crates/engine`
 
-A `Game` is built from the seats, a difficulty and a seed. `apply(seat, action)` is the only way to
-change it, and returns the events that happened. There is no network, no clock and no randomness
+A `Game` is built from the seats, a difficulty and a seed. `apply(player, action)` is the only way to
+change it, and returns the events that happened. A `seat` is an explorer's place around the table, a
+`player` whoever plays them: one player may lead several explorers. There is no network, no clock and no randomness
 beyond the seed, so a game can be replayed exactly.
 
 | File | What it answers |
 |---|---|
 | `game.rs` | What an explorer's action does, and whose turn comes next. |
-| `pit.rs` | What the pit does in return: echoes, water, rockfalls, prowlers. |
+| `pit.rs` | The end of a round: the prowlers, the danger card, the marker. |
 | `options.rs` | What may be done now, at what cost, with what risk, and otherwise **why not**. |
 | `advice.rs` | What a sensible player would do. The hint button and the balance bot both use it. |
-| `view.rs` | What players may see. The order of the rooms and of the echoes stays behind. |
+| `view.rs` | What players may see. The order of the rooms and of the cards stays behind. |
 | `tile.rs`, `grid.rs` | The rooms and the geometry of the board. |
-| `rules.json`, `rules.rs` | Every number of the game: costs, damage, rooms, echoes, difficulties. |
+| `rules.json`, `rules.rs` | Every number of the game: costs, damage, rooms, cards, difficulties. |
 
 `rules.json` is compiled into the server, which refuses to start on a file that cannot be played. What
-a role or an echo *does* stays in the code; how much it does is in the file. The names and the
+a role or a card *does* stays in the code; how much it does is in the file. The names and the
 texts are in `webapp/src/i18n/locales`.
 
 `apply` refuses whatever `options()` does not allow, so the two cannot drift apart. That is also what
 makes the guidance trustworthy: the interface shows the engine's own reasons.
 
-`cargo test` plays 300 random games and checks that none blocks a player or seals the pit.
+`cargo test` plays hundreds of games, at random and by the advice, and checks that none blocks a
+player or seals the pit.
 
 ## Server: `backend/crates/server`
 
