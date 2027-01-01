@@ -122,6 +122,11 @@ impl Client {
         .await
     }
 
+    /// Waits for the turn of an explorer: an earlier update may still be on its way.
+    async fn turn_of(&mut self, seat: u8) {
+        while self.update().await.turn.seat != seat {}
+    }
+
     async fn update(&mut self) -> GameView {
         self.until(|message| match message {
             ServerMessage::Update { view, .. } => Some(view),
@@ -319,12 +324,15 @@ async fn players_take_turns_before_their_second_explorer() {
     let view = a.update().await;
     let players: Vec<u8> = view.explorers.iter().map(|e| e.player).collect();
     assert_eq!(players, [ada.seat, bob.seat, ada.seat, bob.seat]);
-    for _ in 0..2 {
+    for turn in 0..2 {
+        if turn > 0 {
+            a.turn_of(2 * turn).await;
+        }
         a.act(Action::EndTurn).await;
-        b.update().await;
+        b.turn_of(2 * turn + 1).await;
         b.act(Action::EndTurn).await;
-        b.update().await;
     }
+    b.update().await;
 }
 
 #[tokio::test]
