@@ -1,0 +1,46 @@
+import { ROLE_COLOR } from '../shared/roleColor';
+import { MOVES, PROWLER_MOVES } from './gestures';
+import explorers from './models/explorers.glb?inline';
+import prowler from './models/prowler.glb?inline';
+
+interface Gltf {
+  nodes: { name: string; mesh?: number }[];
+  animations?: { name: string }[];
+  images?: unknown[];
+  extensionsRequired?: string[];
+}
+
+/** The description at the head of a .glb file: what it holds, without what it looks like. */
+function read(inlined: string): Gltf {
+  const bytes = Uint8Array.from(atob(inlined.split(',')[1]), (char) => char.charCodeAt(0));
+  const length = new DataView(bytes.buffer).getUint32(12, true);
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + length)));
+}
+
+describe('the explorers', () => {
+  const model = read(explorers);
+
+  it('have a figure for each role', () => {
+    const figures = model.nodes.filter(({ mesh }) => mesh !== undefined).map(({ name }) => name);
+    expect(figures.sort()).toEqual(Object.keys(ROLE_COLOR).sort());
+  });
+
+  it('know every move the game asks for', () => {
+    expect(model.animations?.map(({ name }) => name)).toEqual(expect.arrayContaining([...MOVES]));
+  });
+});
+
+it('the prowler knows every move the game asks for', () => {
+  const moves = read(prowler).animations?.map(({ name }) => name);
+  expect(moves).toEqual(expect.arrayContaining([...PROWLER_MOVES]));
+});
+
+// The policy of the site refuses a decoder in WebAssembly, and a picture read out of a model.
+it.each([
+  ['explorers', explorers],
+  ['prowler', prowler],
+])('%s loads under the policy of the site', (_, file) => {
+  const { images = [], extensionsRequired = [] } = read(file);
+  expect(images).toEqual([]);
+  expect(extensionsRequired.filter((name) => name !== 'KHR_mesh_quantization')).toEqual([]);
+});

@@ -17,11 +17,23 @@ export const toWorld = (cell: Cell, y = FLOOR): Point => [
 /** Angle of a direction on the ground, from x towards z. */
 export const angleOf = (dir: number) => (dir * Math.PI) / 2;
 
-/** Spreads the explorers of one room around its centre, alone in the middle. */
-export function standingSpot(index: number, total: number): [x: number, z: number] {
-  if (total <= 1) return [0, 0];
+type Spot = [x: number, z: number];
+
+/**
+ * Spreads the explorers of one room around its centre, alone in the middle. With a prowler, they
+ * are pushed back to the front of the room.
+ */
+export function standingSpot(index: number, total: number, hunted = false): Spot {
+  const front = hunted ? 0.5 : 0;
+  if (total <= 1) return [0, front];
   const angle = (index / total) * Math.PI * 2 + Math.PI / 6;
-  return [Math.cos(angle) * 0.5, Math.sin(angle) * 0.5];
+  const depth = hunted ? 0.35 : 0.5;
+  return [Math.cos(angle) * (hunted ? 0.65 : 0.5), front + Math.sin(angle) * depth];
+}
+
+/** Prowlers stand side by side, at the back of the room when they have company. */
+export function prowlerSpot(index: number, total: number, hunting: boolean): Spot {
+  return [(index - (total - 1) / 2) * 0.62, hunting ? -0.45 : 0];
 }
 
 /** A small repeatable generator: a room must look the same on every screen and every redraw. */
