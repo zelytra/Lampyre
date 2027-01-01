@@ -32,7 +32,7 @@ pub struct GameView {
     pub rooms: u8,
     /// The way out is one of this many rooms at the bottom of the stack.
     pub skylight_among_last: u8,
-    /// The room the surveyor keeps face up.
+    /// The room the geologist keeps face up.
     pub kept: Option<Room>,
     pub explorers: Vec<Explorer>,
     pub prowlers: Vec<Prowler>,
@@ -132,8 +132,8 @@ impl Game {
     /// everybody.
     fn danger_in(&self, tile: &Tile, role: Role) -> Option<Echo> {
         match tile.feature {
-            Feature::Basin if role != Role::Dowser => Some(Echo::Flood),
-            Feature::Spores if role != Role::Herbalist => Some(Echo::Spores),
+            Feature::Basin if role != Role::Diver => Some(Echo::Flood),
+            Feature::Spores if role != Role::Rescuer => Some(Echo::Spores),
             Feature::Fault if !tile.rubble => Some(Echo::CaveIn),
             Feature::Den if self.prowlers.len() < rules().prowlers.max => Some(Echo::Prowl),
             _ => None,

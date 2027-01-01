@@ -122,6 +122,11 @@ impl Client {
         .await
     }
 
+    /// Waits for the turn of an explorer: an earlier update may still be on its way.
+    async fn turn_of(&mut self, seat: u8) {
+        while self.update().await.turn.seat != seat {}
+    }
+
     async fn update(&mut self) -> GameView {
         self.until(|message| match message {
             ServerMessage::Update { view, .. } => Some(view),
@@ -197,7 +202,7 @@ async fn tokens_are_never_shown_to_the_others() {
         .request("GET", &format!("/api/sessions/{}", ada.code), "")
         .await;
     b.send(ClientMessage::PickRole {
-        role: Role::Whistler,
+        role: Role::Biologist,
     })
     .await;
     let seen = serde_json::to_string(&b.next().await).unwrap();
@@ -238,7 +243,7 @@ async fn a_role_belongs_to_one_player() {
     let role = Role::ALL[0];
     b.send(ClientMessage::PickRole { role }).await;
     assert_eq!(b.refusal().await, Refusal::RoleTaken);
-    let role = Role::Whistler;
+    let role = Role::Biologist;
     b.send(ClientMessage::PickRole { role }).await;
     b.lobby(|l| {
         l.players
@@ -280,14 +285,14 @@ async fn alone_one_plays_four_to_six_explorers() {
     let mut a = server.connect(&ada.code, &ada.token).await;
     let lobby = a.lobby(|_| true).await;
     assert_eq!((lobby.roles_each.min, lobby.roles_each.max), (4, 6));
-    let [free, other] = [Role::Herbalist, Role::Whistler];
+    let [free, other] = [Role::Rescuer, Role::Biologist];
     let has = |lobby: &Lobby, role| team(lobby)[0].contains(&role);
     for role in [free, other] {
         assert!(!has(&lobby, role));
         a.send(ClientMessage::PickRole { role }).await;
         a.lobby(|lobby| has(lobby, role)).await;
     }
-    let dropped = [Role::Lamplighter, Role::Surveyor];
+    let dropped = [Role::Guide, Role::Geologist];
     for role in dropped {
         a.send(ClientMessage::PickRole { role }).await;
         a.lobby(|lobby| !has(lobby, role)).await;
@@ -305,10 +310,10 @@ async fn alone_one_plays_four_to_six_explorers() {
 async fn picking_a_role_replaces_the_one_picked_first() {
     let server = Server::start().await;
     let (_, mut a, _, _b) = pair(&server).await;
-    let role = Role::Whistler;
+    let role = Role::Biologist;
     a.send(ClientMessage::PickRole { role }).await;
     let lobby = a.lobby(|lobby| team(lobby)[0].contains(&role)).await;
-    assert_eq!(team(&lobby)[0], [Role::Surveyor, Role::Whistler]);
+    assert_eq!(team(&lobby)[0], [Role::Geologist, Role::Biologist]);
 }
 
 #[tokio::test]
@@ -319,12 +324,15 @@ async fn players_take_turns_before_their_second_explorer() {
     let view = a.update().await;
     let players: Vec<u8> = view.explorers.iter().map(|e| e.player).collect();
     assert_eq!(players, [ada.seat, bob.seat, ada.seat, bob.seat]);
-    for _ in 0..2 {
+    for turn in 0..2 {
+        if turn > 0 {
+            a.turn_of(2 * turn).await;
+        }
         a.act(Action::EndTurn).await;
-        b.update().await;
+        b.turn_of(2 * turn + 1).await;
         b.act(Action::EndTurn).await;
-        b.update().await;
     }
+    b.update().await;
 }
 
 #[tokio::test]

@@ -105,11 +105,11 @@ impl Game {
         for tile in self.connected(me.pos) {
             let to = tile.pos;
             let (action, cost) = if tile.flooded {
-                let dowser = me.role == Role::Dowser;
-                let strokes = rules().talents.dowser_swim;
+                let diver = me.role == Role::Diver;
+                let strokes = rules().talents.diver_swim;
                 (
                     Action::Swim { to },
-                    if dowser { strokes } else { costs.swim },
+                    if diver { strokes } else { costs.swim },
                 )
             } else if tile.feature == Feature::Squeeze {
                 (Action::Squeeze { to }, costs.squeeze)
@@ -146,7 +146,7 @@ impl Game {
             return None;
         }
         let prowler = self.prowlers.iter().any(|prowler| prowler.pos == tile.pos);
-        let spores = self.spores && tile.feature == Feature::Spores && role != Role::Herbalist;
+        let spores = self.spores && tile.feature == Feature::Spores && role != Role::Rescuer;
         if prowler {
             Some(Risk::ProwlerAhead)
         } else if spores {
@@ -158,7 +158,7 @@ impl Game {
 
     fn offer_draws(&self, options: &mut Vec<ActionOption>, me: &Explorer) {
         let costs = &rules().costs;
-        let kept = me.role == Role::Surveyor && self.kept.is_some();
+        let kept = me.role == Role::Geologist && self.kept.is_some();
         let block = first(&[
             (self.stack.is_empty() && !kept, Block::StackEmpty),
             (self.exits(me.pos).is_empty(), Block::NoFreeExit),
@@ -177,10 +177,10 @@ impl Game {
                 self.offer(options, heal, costs.heal, block);
             }
         }
-        // The surveyor digs through walls: an adjacent room will do, connected or not.
-        let digs = me.role == Role::Surveyor;
+        // The geologist digs through walls: an adjacent room will do, connected or not.
+        let digs = me.role == Role::Geologist;
         let clear = if digs {
-            rules().talents.surveyor_clear
+            rules().talents.geologist_clear
         } else {
             costs.clear
         };
@@ -205,7 +205,7 @@ impl Game {
 
     fn offer_talents(&self, options: &mut Vec<ActionOption>, me: &Explorer, here: &Tile) {
         let costs = &rules().costs;
-        if me.role == Role::Timberer {
+        if me.role == Role::Engineer {
             let wall = |side: u8| {
                 let beyond = self.tile(me.pos.neighbour(side));
                 !here.openings.has(side)
@@ -216,17 +216,17 @@ impl Game {
                 self.offer(options, Action::Blast { side }, costs.blast, block);
             }
         }
-        if me.role == Role::Whistler {
+        if me.role == Role::Biologist {
             for prowler in &self.prowlers {
-                let far = prowler.pos.distance(me.pos) > rules().talents.whistler_reach;
+                let far = prowler.pos.distance(me.pos) > rules().talents.biologist_reach;
                 let block = first(&[
                     (prowler.dazed, Block::ProwlerAlreadyDazed),
                     (far, Block::ProwlerTooFar),
                 ]);
-                let whistle = Action::Whistle {
+                let stun = Action::Stun {
                     prowler: prowler.id,
                 };
-                self.offer(options, whistle, costs.whistle, block);
+                self.offer(options, stun, costs.stun, block);
             }
         }
     }

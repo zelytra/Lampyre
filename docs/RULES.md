@@ -148,9 +148,9 @@ Dans l'ordre où les rôdeurs les préfèrent, à distance égale.
 
 | Rôle | Talent |
 |---|---|
-| Allumeuse | dans sa salle, un jet de dé réussit dès 3 |
-| Arpenteur | garde une salle en réserve, face visible : à chaque tirage, il pose l'une ou l'autre ; déblaie pour 1 action, même à travers une paroi |
-| Sourcière | nage pour 1 action, et la crue ne la blesse pas |
-| Charpentier | porte 3 charges : chacune perce une paroi de sa salle, pour 2 actions et pour toute la partie |
-| Herboriste | rend 2 souffles au lieu d'un, et ne craint pas les spores |
-| Siffleur | étourdit un rôdeur à 3 cases ou moins, pour 1 action : il ne bouge plus de la manche |
+| Guide | dans sa salle, un jet de dé réussit dès 3 |
+| Géologue | garde une salle en réserve, face visible : à chaque tirage, il pose l'une ou l'autre ; déblaie pour 1 action, même à travers une paroi |
+| Plongeuse | nage pour 1 action, et la crue ne la blesse pas |
+| Ingénieur | porte 3 charges : chacune perce une paroi de sa salle, pour 2 actions et pour toute la partie |
+| Secouriste | rend 2 souffles au lieu d'un, et ne craint pas les spores |
+| Biologiste | étourdit un rôdeur à 3 cases ou moins, pour 1 action : il ne bouge plus de la manche |

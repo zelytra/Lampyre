@@ -19,17 +19,17 @@
     "rope": 2,
     "hide": 2,
     "blast": 2,
-    "whistle": 1
+    "stun": 1
   },
   "damage": { "tremor": 1, "flood": 1, "spores": 2, "caveIn": 3, "rough": 1, "exertion": 1 },
   "prowlers": { "max": 3, "reach": 7 },
   "talents": {
-    "lamplighterPasses": 3,
-    "surveyorClear": 1,
-    "dowserSwim": 1,
-    "timbererCharges": 3,
-    "herbalistHeal": 2,
-    "whistlerReach": 3
+    "guidePasses": 3,
+    "geologistClear": 1,
+    "diverSwim": 1,
+    "engineerCharges": 3,
+    "rescuerHeal": 2,
+    "biologistReach": 3
   },
   "rooms": {
     "stack": [

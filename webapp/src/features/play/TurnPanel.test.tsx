@@ -86,15 +86,15 @@ test('a prowler on its way is told apart from a card that may be drawn', () => {
 });
 
 test('a player who leads several explorers is told which one plays', () => {
-  const explorers = [explorer(), explorer({ seat: 1, role: 'dowser' })];
+  const explorers = [explorer(), explorer({ seat: 1, role: 'diver' })];
   show({ view: view({ explorers, options }) });
-  expect(screen.getByRole('heading', { name: /À toi\s: Siffleur/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /À toi\s: Biologiste/ })).toBeInTheDocument();
 });
 
 test('healing oneself and healing a teammate are told apart', () => {
   const explorers = [
     explorer({ breath: 1 }),
-    explorer({ seat: 1, player: 1, name: 'Bob', role: 'dowser', breath: 1 }),
+    explorer({ seat: 1, player: 1, name: 'Bob', role: 'diver', breath: 1 }),
   ];
   const heals = [0, 1].map((seat) => option({ type: 'heal', seat }, { cost: 2 }));
   show({ view: view({ explorers, options: [...heals, END] }) });
@@ -149,10 +149,12 @@ test('a room further away is told by the way that leads to it', () => {
   expect(screen.getByRole('button', { name: /Courir\s: Bassin, 2 est, 1 nord/ })).toBeEnabled();
 });
 
-test('a prowler to whistle at is told by the way that leads to it', () => {
+test('a prowler to stun is told by the way that leads to it', () => {
   const prowlers = [{ id: 4, pos: { x: -2, y: 0 }, dazed: false }];
-  show({ view: view({ prowlers, options: [option({ type: 'whistle', prowler: 4 })] }) });
-  expect(screen.getByRole('button', { name: /Siffler le rôdeur\s: 2 ouest/ })).toBeEnabled();
+  show({ view: view({ prowlers, options: [option({ type: 'stun', prowler: 4 })] }) });
+  expect(
+    screen.getByRole('button', { name: /Étourdir le rôdeur aux ultrasons\s: 2 ouest/ }),
+  ).toBeEnabled();
 });
 
 test('looking into the unknown and going in are two choices, whatever the exit', async () => {

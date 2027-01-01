@@ -11,7 +11,7 @@ test('only what the server says would strike the one who plays is a danger', () 
     { ...flood, seats: [1] },
     { ...hunt, seats: [0, 1] },
   ];
-  const explorers = [explorer(), explorer({ seat: 1, role: 'timberer' })];
+  const explorers = [explorer(), explorer({ seat: 1, role: 'engineer' })];
   const first = view({ explorers, threats });
   expect(dangersHere(first)).toEqual([threats[1]]);
   const second = view({ explorers, threats, turn: { ...first.turn, seat: 1 } });
@@ -27,7 +27,7 @@ test('the actions are sorted by where they happen', () => {
     option({ type: 'squeeze', to: at }),
     option({ type: 'run', to: at }),
     option({ type: 'clear', at }),
-    option({ type: 'whistle', prowler: 0 }),
+    option({ type: 'stun', prowler: 0 }),
   ];
   const here = [
     option({ type: 'heal', seat: 0 }),

@@ -39,9 +39,9 @@ export function useActionLabel(view: GameView) {
           : t('action.heal', { name: nameOf(action.seat) });
       case 'blast':
         return t('action.blast', { side: t(`side.${action.side}`) });
-      case 'whistle': {
+      case 'stun': {
         const at = view.prowlers.find(({ id }) => id === action.prowler)?.pos;
-        return t('action.whistle', { way: at ? way(at) : '' });
+        return t('action.stun', { way: at ? way(at) : '' });
       }
       default:
         return t(`action.${action.type}`);

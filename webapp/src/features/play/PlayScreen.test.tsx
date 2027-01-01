@@ -45,7 +45,7 @@ test('the end gives the medal and says who was left behind', () => {
 });
 
 test('a player acts for each of the explorers they lead', () => {
-  const explorers = [explorer(), explorer({ seat: 1, role: 'dowser' })];
+  const explorers = [explorer(), explorer({ seat: 1, role: 'diver' })];
   const turn = { ...view().turn, seat: 1 };
   const game = view({ explorers, turn });
   useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game });

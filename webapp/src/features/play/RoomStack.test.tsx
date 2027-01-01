@@ -29,7 +29,7 @@ test('an empty stack is told too', () => {
   expect(screen.getByRole('img', { name: /0 sur 65/ })).toBeInTheDocument();
 });
 
-test('the room the surveyor keeps is shown face up', () => {
+test('the room the geologist keeps is shown face up', () => {
   const kept = { feature: 'basin' as const, openings: 0b0101, breaks: null };
   render(<RoomStack view={view({ kept })} />);
   expect(screen.getByRole('img', { name: /En réserve\s: Bassin/ })).toBeInTheDocument();

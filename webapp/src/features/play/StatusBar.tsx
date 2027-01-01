@@ -15,7 +15,7 @@ export function StatusBar({ view, children }: { view: GameView; children: ReactN
     { label: t('board.exit'), value: t(skylightFound(view) ? 'board.found' : 'board.hidden') },
     { label: t('board.cards'), value: view.cardsLeft, urgent: view.cardsLeft <= LATE },
   ];
-  if (view.explorers.some(({ role }) => role === 'timberer')) {
+  if (view.explorers.some(({ role }) => role === 'engineer')) {
     figures.push({ label: t('board.charges'), value: view.charges });
   }
   return (

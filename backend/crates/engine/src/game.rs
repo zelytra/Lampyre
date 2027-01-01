@@ -11,27 +11,34 @@ use crate::options::Block;
 use crate::rules::{Level, rules, team_sizes};
 use crate::tile::{Feature, Room, Tile, build_stack};
 
-/// In order of rank: of two explorers as close, a prowler goes for the first one.
+/// In order of rank: of two explorers as close, a prowler goes for the first one. The aliases read
+/// the games saved before the classes took the names of modern trades.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub enum Role {
-    Lamplighter,
-    Surveyor,
-    Dowser,
-    Timberer,
-    Herbalist,
-    Whistler,
+    #[serde(alias = "lamplighter")]
+    Guide,
+    #[serde(alias = "surveyor")]
+    Geologist,
+    #[serde(alias = "dowser")]
+    Diver,
+    #[serde(alias = "timberer")]
+    Engineer,
+    #[serde(alias = "herbalist")]
+    Rescuer,
+    #[serde(alias = "whistler")]
+    Biologist,
 }
 
 impl Role {
     pub const ALL: [Role; 6] = [
-        Role::Lamplighter,
-        Role::Surveyor,
-        Role::Dowser,
-        Role::Timberer,
-        Role::Herbalist,
-        Role::Whistler,
+        Role::Guide,
+        Role::Geologist,
+        Role::Diver,
+        Role::Engineer,
+        Role::Rescuer,
+        Role::Biologist,
     ];
 }
 
@@ -150,7 +157,7 @@ pub struct Explorer {
 pub struct Prowler {
     pub id: u8,
     pub pos: Cell,
-    /// Stunned by the whistler: it does not move again this round.
+    /// Stunned by the biologist: it does not move again this round.
     pub dazed: bool,
 }
 
@@ -228,12 +235,12 @@ pub enum Action {
         at: Cell,
         rotation: u8,
     },
-    /// The timberer opens a wall with a charge.
+    /// The engineer opens a wall with a charge.
     Blast {
         side: Dir,
     },
-    /// The whistler stuns a prowler until the end of the round.
-    Whistle {
+    /// The biologist stuns a prowler until the end of the round.
+    Stun {
         prowler: u8,
     },
     EndTurn,
@@ -313,7 +320,7 @@ pub enum Event {
     TilePlaced {
         tile: Tile,
     },
-    /// The surveyor keeps it for later, face up.
+    /// The geologist keeps it for later, face up.
     TileKept {
         room: Room,
     },
@@ -377,7 +384,7 @@ pub struct Game {
     pub(crate) rng: ChaCha8Rng,
     pub(crate) tiles: Vec<Tile>,
     pub(crate) stack: Vec<Room>,
-    /// The room the surveyor keeps face up, to choose between two at each draw.
+    /// The room the geologist keeps face up, to choose between two at each draw.
     pub(crate) kept: Option<Room>,
     pub(crate) explorers: Vec<Explorer>,
     pub(crate) prowlers: Vec<Prowler>,
@@ -421,9 +428,9 @@ impl Game {
             })
             .collect();
         let has = |role| explorers.iter().any(|explorer| explorer.role == role);
-        let kept = has(Role::Surveyor).then(|| stack.remove(0));
-        let charges = if has(Role::Timberer) {
-            rules().talents.timberer_charges
+        let kept = has(Role::Geologist).then(|| stack.remove(0));
+        let charges = if has(Role::Engineer) {
+            rules().talents.engineer_charges
         } else {
             0
         };
@@ -506,8 +513,8 @@ impl Game {
                 rotation,
             } => self.place_room(offer, at, rotation, events),
             Action::Heal { seat } => {
-                let gain = if self.current().role == Role::Herbalist {
-                    rules().talents.herbalist_heal
+                let gain = if self.current().role == Role::Rescuer {
+                    rules().talents.rescuer_heal
                 } else {
                     rules().heal
                 };
@@ -551,7 +558,7 @@ impl Game {
                 }
                 events.push(Event::Blasted { at: here, side });
             }
-            Action::Whistle { prowler } => {
+            Action::Stun { prowler } => {
                 if let Some(target) = self.prowlers.iter_mut().find(|p| p.id == prowler) {
                     target.dazed = true;
                     events.push(Event::ProwlerDazed { id: prowler });
@@ -601,9 +608,9 @@ impl Game {
         let lit = self
             .explorers
             .iter()
-            .any(|e| e.role == Role::Lamplighter && e.is_standing() && e.pos == pos);
+            .any(|e| e.role == Role::Guide && e.is_standing() && e.pos == pos);
         if lit {
-            rules().talents.lamplighter_passes
+            rules().talents.guide_passes
         } else {
             rules().check_passes
         }
@@ -702,11 +709,11 @@ impl Game {
     /// The choice to step in is made before the draw, where the room goes after it.
     fn draw_rooms(&mut self, enter: bool, events: &mut Vec<Event>) {
         events.push(Event::TileDrawn);
-        let surveyor = self.current().role == Role::Surveyor;
+        let geologist = self.current().role == Role::Geologist;
         let exits = self.free_exits();
         loop {
             let drawn = (!self.stack.is_empty()).then(|| self.stack.remove(0));
-            let kept = if surveyor { self.kept.take() } else { None };
+            let kept = if geologist { self.kept.take() } else { None };
             let (offers, left): (Vec<_>, Vec<_>) = drawn
                 .into_iter()
                 .chain(kept)
@@ -792,7 +799,7 @@ impl Game {
         let me = self.current();
         let hurts = |tile: &Tile| match tile.feature {
             Feature::Rough => true,
-            Feature::Spores => self.spores && me.role != Role::Herbalist,
+            Feature::Spores => self.spores && me.role != Role::Rescuer,
             _ => false,
         };
         let mut runs = self.runs_through(&|tile| !hurts(tile));
@@ -851,7 +858,7 @@ impl Game {
         let role = self.explorer(seat).role;
         let spared = matches!(
             (cause, role),
-            (Cause::Flood, Role::Dowser) | (Cause::Spores, Role::Herbalist)
+            (Cause::Flood, Role::Diver) | (Cause::Spores, Role::Rescuer)
         );
         if spared || self.is_out(seat) || !self.explorer(seat).is_standing() {
             return;

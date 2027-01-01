@@ -3,7 +3,7 @@ import type { Role } from '../../protocol/Role';
 import { explorer, lobby, tile, view } from '../../test/views';
 import { Crew } from './Crew';
 
-const ROLES: Role[] = ['whistler', 'dowser', 'herbalist', 'timberer'];
+const ROLES: Role[] = ['biologist', 'diver', 'rescuer', 'engineer'];
 const explorers = ROLES.map((role, seat) =>
   explorer({ seat, role, player: seat % 2, name: ['Ada', 'Bob'][seat % 2] }),
 );
@@ -13,10 +13,10 @@ const rows = () => screen.getAllByRole('listitem').map(({ textContent }) => text
 test('the team is listed in the order of the round, from whoever opens it', () => {
   render(<Crew view={view({ explorers, turn })} lobby={lobby()} you={0} />);
   expect(rows().map((row) => row?.split(',')[0])).toEqual([
-    'Herboriste (Ada)toi',
-    'Charpentier (Bob)',
-    'Siffleur (Ada)toi',
-    'Sourcière (Bob)',
+    'Secouriste (Ada)toi',
+    'Ingénieur (Bob)',
+    'Biologiste (Ada)toi',
+    'Plongeuse (Bob)',
   ]);
   expect(rows()[0]).toContain('ouvre la manche');
   expect(screen.getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'true');

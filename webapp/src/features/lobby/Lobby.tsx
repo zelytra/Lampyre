@@ -11,7 +11,7 @@ import { RoleBadge } from '../../shared/RoleBadge';
 import { Toast } from '../../shared/Toast';
 import styles from './Lobby.module.css';
 
-const ROLES: Role[] = ['lamplighter', 'surveyor', 'dowser', 'timberer', 'herbalist', 'whistler'];
+const ROLES: Role[] = ['guide', 'geologist', 'diver', 'engineer', 'rescuer', 'biologist'];
 const DIFFICULTIES: Difficulty[] = ['calm', 'steady', 'ruthless'];
 
 export function Lobby({ lobby }: { lobby: LobbyState }) {

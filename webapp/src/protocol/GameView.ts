@@ -22,7 +22,7 @@ rooms: number,
  */
 skylightAmongLast: number, 
 /**
- * The room the surveyor keeps face up.
+ * The room the geologist keeps face up.
  */
 kept: Room | null, explorers: Array<Explorer>, prowlers: Array<Prowler>, turn: Turn, pending: Pending | null, 
 /**

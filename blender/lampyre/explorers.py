@@ -12,12 +12,12 @@ from . import rig as rigs
 from .kit import TAU, Model, ball, bake_shade, box, linear, loft, mix, ring, smoothstep, tube
 
 ROLES = {
-    "lamplighter": {"tint": "#ffb347", "coat": "#5d6886", "skin": "#e0b08c", "hair": "#8a3b1e", "girth": 0.95},
-    "surveyor": {"tint": "#6db6ff", "coat": "#7d715a", "skin": "#8d5a3c", "hair": "#231a17", "girth": 1.0},
-    "dowser": {"tint": "#43d6c2", "coat": "#437785", "skin": "#d9a982", "hair": "#d8d3c8", "girth": 0.96},
-    "timberer": {"tint": "#e0835a", "coat": "#86614a", "skin": "#d39a78", "hair": "#a4532a", "girth": 1.2},
-    "herbalist": {"tint": "#a5d75b", "coat": "#647f55", "skin": "#b98260", "hair": "#3a2b22", "girth": 1.0},
-    "whistler": {"tint": "#dc86dc", "coat": "#745b8c", "skin": "#eec3a4", "hair": "#4b2f5c", "girth": 0.92},
+    "guide": {"tint": "#ffb347", "coat": "#5d6886", "skin": "#e0b08c", "hair": "#8a3b1e", "girth": 0.95},
+    "geologist": {"tint": "#6db6ff", "coat": "#7d715a", "skin": "#8d5a3c", "hair": "#231a17", "girth": 1.0},
+    "diver": {"tint": "#43d6c2", "coat": "#437785", "skin": "#d9a982", "hair": "#d8d3c8", "girth": 0.96},
+    "engineer": {"tint": "#e0835a", "coat": "#86614a", "skin": "#d39a78", "hair": "#a4532a", "girth": 1.2},
+    "rescuer": {"tint": "#a5d75b", "coat": "#647f55", "skin": "#b98260", "hair": "#3a2b22", "girth": 1.0},
+    "biologist": {"tint": "#dc86dc", "coat": "#745b8c", "skin": "#eec3a4", "hair": "#4b2f5c", "girth": 0.92},
 }
 
 # Enough for a close look, light enough for six of them on a phone.
@@ -272,7 +272,7 @@ def _lathe(profile, count=24, ripple=None):
     return loft([ring((0, 0, z), r, r, count, ripple) for r, z in profile])
 
 
-def _lamplighter(model, look):
+def _guide(model, look):
     """A pointed hood that droops, and a pole with a flame at its end."""
     tint = look["tint"]
     spine = [(0, -0.005, 0.825), (0, 0.0, 0.87), (0, 0.012, 0.93), (0, 0.035, 0.99), (0, 0.075, 1.04), (0, 0.125, 1.055), (0, 0.16, 1.035)]
@@ -292,7 +292,7 @@ def _lamplighter(model, look):
     model.add(flame.moved((-0.2, -0.033, 0.885)), "#ffd27a", "tool", "glow", smooth=1)
 
 
-def _surveyor(model, look):
+def _geologist(model, look):
     """A wide flat hat, a spyglass, and rolled maps on the back."""
     tint = look["tint"]
     brim = loft([ring((0, 0, z), r, r * 0.96, 28, lambda a: 1 + 0.03 * math.cos(2 * a)) for r, z in ((0.125, 0.842), (0.2, 0.832), (0.232, 0.845), (0.2, 0.853), (0.125, 0.86))], False, False)
@@ -315,7 +315,7 @@ def _surveyor(model, look):
         model.add(roll, tone, "chest", bevel=0.003)
 
 
-def _dowser(model, look):
+def _diver(model, look):
     """A cone of woven reed, two braids, and a forked rod held in front."""
     tint = look["tint"]
     weave = lambda angle: 1 + 0.012 * math.sin(angle * 16)
@@ -340,7 +340,7 @@ def _dowser(model, look):
     model.add(ball((0.014, 0.014, 0.02), 8, 6).moved(fork + Vector((-0.004, -0.165, 0.005))), "#8ff2e4", "tool")
 
 
-def _timberer(model, look):
+def _engineer(model, look):
     """A flat cap, a big beard, a mallet, and a prop of timber across the back."""
     tint = look["tint"]
     crown = loft([ring((0, 0.008, z), rx, ry, 24) for rx, ry, z in ((0.14, 0.135, 0.828), (0.162, 0.158, 0.856), (0.158, 0.155, 0.886), (0.11, 0.11, 0.91), (0.04, 0.04, 0.915))], False, True)
@@ -362,7 +362,7 @@ def _timberer(model, look):
         model.add(tube([(0.035 + index * 0.027, 0.112 - index * 0.012, 0.372), (0.04 + index * 0.027, 0.118 - index * 0.012, 0.392)], 0.003, 5), IVORY, "hips")
 
 
-def _herbalist(model, look):
+def _rescuer(model, look):
     """A crown of leaves, a basket on the back with what was picked, and a sickle."""
     tint = linear(look["tint"])
     rough = random.Random(3)
@@ -404,7 +404,7 @@ def _herbalist(model, look):
     model.add(tube(hook, [(0.005, 0.014 - 0.0012 * s) for s in range(9)], 6), "#cfd8dc", "tool", "metal")
 
 
-def _whistler(model, look):
+def _biologist(model, look):
     """A soft cap with a long feather, a short cape, and a horn at the hip."""
     tint = look["tint"]
     beret = loft([ring((0.012, 0.006, z), rx, ry, 24) for rx, ry, z in ((0.138, 0.134, 0.83), (0.152, 0.148, 0.842), (0.186, 0.18, 0.872), (0.17, 0.165, 0.905), (0.09, 0.09, 0.922), (0.02, 0.02, 0.918))], False, True)
@@ -431,12 +431,12 @@ def _whistler(model, look):
 
 
 DRESS = {
-    "lamplighter": _lamplighter,
-    "surveyor": _surveyor,
-    "dowser": _dowser,
-    "timberer": _timberer,
-    "herbalist": _herbalist,
-    "whistler": _whistler,
+    "guide": _guide,
+    "geologist": _geologist,
+    "diver": _diver,
+    "engineer": _engineer,
+    "rescuer": _rescuer,
+    "biologist": _biologist,
 }
 
 
@@ -449,8 +449,8 @@ def build(only=None):
         model = Model(role)
         _body(model, look)
         _scarf(model, look["tint"])
-        _head(model, look, beard=role == "timberer", hair="long" if role in ("lamplighter", "dowser") else "short")
-        if role not in ("herbalist",):
+        _head(model, look, beard=role == "engineer", hair="long" if role in ("guide", "diver") else "short")
+        if role not in ("rescuer",):
             _lantern(model)
         DRESS[role](model, look)
         body = model.join(MOST)

@@ -3,6 +3,6 @@ import type { Cell } from "./Cell";
 
 export type Prowler = { id: number, pos: Cell, 
 /**
- * Stunned by the whistler: it does not move again this round.
+ * Stunned by the biologist: it does not move again this round.
  */
 dazed: boolean, };

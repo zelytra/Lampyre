@@ -42,7 +42,7 @@ test('the room can go to another exit, in an orientation that fits there', () =>
   expect(result.current.action).toEqual({ type: 'place', offer: 0, at: SOUTH, rotation: 1 });
 });
 
-test('the surveyor can look at the other room, which stays at the same exit when it fits', () => {
+test('the geologist can look at the other room, which stays at the same exit when it fits', () => {
   const { result } = renderHook(() => useRoomChoice(pending, null, null));
   act(() => result.current.swap());
   expect(result.current.action).toEqual({ type: 'place', offer: 1, at: EAST, rotation: 1 });

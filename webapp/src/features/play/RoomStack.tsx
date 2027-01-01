@@ -62,7 +62,7 @@ export function RoomStack({ view }: { view: GameView }) {
 /** Where the wall of each side is, in the same order as the directions. */
 const WALLS = ['M22 2v20', 'M2 22h20', 'M2 2v20', 'M2 2h20'];
 
-/** The room the surveyor has set aside: its name, and its walls seen from above. */
+/** The room the geologist has set aside: its name, and its walls seen from above. */
 function KeptRoom({ room }: { room: Room }) {
   const { t } = useTranslation();
   const label = t('board.kept', { feature: t(`feature.${room.feature}.name`) });

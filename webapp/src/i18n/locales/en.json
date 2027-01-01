@@ -70,28 +70,28 @@
     }
   },
   "role": {
-    "lamplighter": {
-      "name": "Lamplighter",
+    "guide": {
+      "name": "Guide",
       "about": "In her room, a roll of the die passes on a 3 instead of a 4."
     },
-    "surveyor": {
-      "name": "Surveyor",
+    "geologist": {
+      "name": "Geologist",
       "about": "Keeps a room in reserve, and clears rubble for 1 action, even through a wall."
     },
-    "dowser": {
-      "name": "Dowser",
+    "diver": {
+      "name": "Diver",
       "about": "Swims for 1 action, and floods do not hurt her."
     },
-    "timberer": {
-      "name": "Timberer",
+    "engineer": {
+      "name": "Engineer",
       "about": "Carries 3 charges, to open a way through a wall."
     },
-    "herbalist": {
-      "name": "Herbalist",
+    "rescuer": {
+      "name": "Rescuer",
       "about": "Gives back 2 breaths instead of one, and does not fear spores."
     },
-    "whistler": {
-      "name": "Whistler",
+    "biologist": {
+      "name": "Biologist",
       "about": "Dazes a prowler within 3 rooms: it does not move again this round."
     }
   },
@@ -183,7 +183,7 @@
     "hide": "Hide",
     "exert": "Push yourself: 1 more action",
     "blast": "Blast the {{side}} wall",
-    "whistle": "Whistle at the prowler: {{way}}",
+    "stun": "Stun the prowler with ultrasound: {{way}}",
     "endTurn": "End the turn"
   },
   "side": {
@@ -230,7 +230,7 @@
     "reachUnexplored": "Get to a room that still has an exit to the unknown.",
     "clearTheWay": "Rubble is in the way. Clear it.",
     "setRope": "A rope would open the way. Set it.",
-    "dazeProwler": "A prowler is very close. Whistle to daze it.",
+    "dazeProwler": "A prowler is very close. Stun it with ultrasound.",
     "hide": "A prowler is coming for you. Hide.",
     "pushOn": "One more action makes all the difference here. Push yourself.",
     "endTurn": "Nothing more worth doing. End your turn."
