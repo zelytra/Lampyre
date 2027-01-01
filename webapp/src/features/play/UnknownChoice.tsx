@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Action } from '../../protocol/Action';
 import type { GameView } from '../../protocol/GameView';
 import { Button } from '../../shared/Button';
+import { Marked } from '../../shared/Marked';
 import styles from './UnknownChoice.module.css';
 
 interface UnknownChoiceProps {
@@ -53,7 +54,9 @@ export function UnknownChoice({ view, onChoose, onClose }: UnknownChoiceProps) {
             >
               <strong>{t(`action.${type}`)}</strong>
               <span>{blocked ? t(`block.${blocked}`) : t(`unknown.${type}`)}</span>
-              <span className={styles.cost}>{t('turn.cost', { count: cost })}</span>
+              <span className={styles.cost}>
+                <Marked>{t('turn.cost', { count: cost })}</Marked>
+              </span>
             </button>
           );
         })}

@@ -5,6 +5,7 @@ import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import type { Tile } from '../protocol/Tile';
 import { neighbour, opposite, sameCell, sideTowards } from './grid';
+import { activeExplorer } from './selectors';
 
 const patchTile = (view: GameView, at: Cell, patch: (tile: Tile) => Partial<Tile>): GameView => ({
   ...view,
@@ -39,10 +40,23 @@ export function applyEvent(view: GameView, event: Event): GameView {
         ...view,
         turn: { ...view.turn, round: event.round, first: event.first },
         explorers: view.explorers.map((explorer) => ({ ...explorer, hidden: false })),
-        prowlers: view.prowlers.map((prowler) => ({ ...prowler, dazed: false })),
       };
     case 'turnStarted':
-      return { ...view, turn: { ...view.turn, seat: event.seat, exerted: false, hid: false } };
+      return {
+        ...view,
+        turn: {
+          ...view.turn,
+          seat: event.seat,
+          exerted: false,
+          hid: false,
+          ordered: null,
+          led: false,
+        },
+      };
+    case 'ordered':
+      return { ...view, turn: { ...view.turn, ordered: event.seat, led: true } };
+    case 'orderOver':
+      return { ...view, turn: { ...view.turn, ordered: null } };
     case 'moved': {
       const from = explorerAt(view, event.seat)?.pos;
       const side = from ? sideTowards(event.to, from) : -1;
@@ -59,13 +73,17 @@ export function applyEvent(view: GameView, event: Event): GameView {
       return patchExplorer(view, event.seat, { status: 'taken' });
     case 'hidden':
       return patchExplorer(view, event.seat, { hidden: true });
+    case 'dived':
+      return patchExplorer(view, event.seat, { status: 'diving' });
+    case 'surfaced':
+      return patchExplorer(view, event.seat, { status: 'standing', pos: event.at, side: null });
     case 'exerted':
       return { ...view, turn: { ...view.turn, exerted: true } };
     case 'tileDrawn':
       // The geologist chooses between the room drawn and the one kept: both are in hand.
-      return explorerAt(view, view.turn.seat)?.role === 'geologist'
-        ? { ...view, kept: null }
-        : view;
+      return activeExplorer(view)?.role === 'geologist' ? { ...view, kept: null } : view;
+    case 'tileRefused':
+      return { ...view, redraws: view.redraws - 1 };
     case 'tileKept':
       return { ...view, kept: event.room };
     case 'tilePlaced':
@@ -94,9 +112,8 @@ export function applyEvent(view: GameView, event: Event): GameView {
       return { ...view, prowlers: [...view.prowlers, event.prowler] };
     case 'prowlerMoved':
       return patchProwler(view, event.id, { pos: event.to });
-    case 'prowlerDazed':
-      return patchProwler(view, event.id, { dazed: true });
     case 'prowlerLeft':
+    case 'prowlerRepelled':
       return { ...view, prowlers: view.prowlers.filter(({ id }) => id !== event.id) };
     case 'ended':
       return { ...view, outcome: event.outcome };
@@ -121,6 +138,8 @@ export function durationOf(event: Event): number {
       return 1100;
     case 'sporesReleased':
     case 'prowlerLeft':
+    case 'prowlerRepelled':
+    case 'dived':
     case 'blasted':
     case 'downed':
     case 'taken':
@@ -137,7 +156,11 @@ export function durationOf(event: Event): number {
     case 'prowlerMoved':
       return 850;
     case 'prowlerSpawned':
+    case 'surfaced':
       return 1350;
+    case 'ordered':
+    case 'tileRefused':
+      return 700;
     case 'tilePlaced':
     case 'turnStarted':
       return 550;

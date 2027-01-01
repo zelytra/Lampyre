@@ -2,9 +2,13 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cellKey, sameCell, sideTowards } from '../../game/grid';
 import type { Action } from '../../protocol/Action';
+import type { ActionOption } from '../../protocol/ActionOption';
 import type { Cell } from '../../protocol/Cell';
 import type { Pending } from '../../protocol/Pending';
 import { Button } from '../../shared/Button';
+import { Icon } from '../../shared/Icon';
+import { FEATURE_ICON } from '../../shared/icons';
+import { Marked } from '../../shared/Marked';
 import { Breaks } from './Breaks';
 import styles from './RoomPanel.module.css';
 import type { RoomChoice } from './useRoomChoice';
@@ -16,10 +20,16 @@ interface RoomPanelProps {
   choice: RoomChoice;
   playable: boolean;
   player: string;
-  onPlace: (action: Action) => void;
+  /** Throwing the room back for another one, for whoever can. */
+  redraw: ActionOption | undefined;
+  redraws: number;
+  /** The room is one the scout had better throw back. */
+  refuse: boolean;
+  onAct: (action: Action) => void;
 }
 
-export function RoomPanel({ pending, from, choice, playable, player, onPlace }: RoomPanelProps) {
+export function RoomPanel(props: RoomPanelProps) {
+  const { pending, from, choice, playable, player, redraw, redraws, refuse, onAct } = props;
   const { t } = useTranslation();
   const { turn, at, spots, action } = choice;
   const { feature, breaks } = (pending.offers[choice.offer] ?? pending.offers[0]).room;
@@ -36,13 +46,16 @@ export function RoomPanel({ pending, from, choice, playable, player, onPlace }: 
 
   return (
     <section className={styles.panel} aria-labelledby="room">
-      <h2 id="room">{t('room.title', { feature: t(`feature.${feature}.name`) })}</h2>
+      <h2 id="room">
+        <Icon name={FEATURE_ICON[feature]} />{' '}
+        {t('room.title', { feature: t(`feature.${feature}.name`) })}
+      </h2>
       <p>
-        {t(`feature.${feature}.about`)} <Breaks faces={breaks} />
+        <Marked>{t(`feature.${feature}.about`)}</Marked> <Breaks faces={breaks} />
       </p>
       {playable ? (
         <>
-          <p className={styles.hint}>{t('room.hint')}</p>
+          <p className={styles.hint}>{t(refuse ? 'advice.drawAgain' : 'room.hint')}</p>
           {spots.length > 1 && (
             <div className={styles.spots} role="group" aria-label={t('room.where')}>
               {spots.map((spot) => (
@@ -62,7 +75,16 @@ export function RoomPanel({ pending, from, choice, playable, player, onPlace }: 
             <Button onClick={() => turn(1)}>{t('room.right')}</Button>
           </div>
           {pending.offers.length > 1 && <Button onClick={choice.swap}>{t('room.other')}</Button>}
-          <Button look="primary" onClick={() => action && onPlace(action)}>
+          {redraw && (
+            <Button
+              look={refuse ? 'primary' : 'plain'}
+              disabled={redraw.blocked !== null}
+              onClick={() => onAct(redraw.action)}
+            >
+              {redraw.blocked ? t(`block.${redraw.blocked}`) : t('room.redraw', { count: redraws })}
+            </Button>
+          )}
+          <Button look={refuse ? 'plain' : 'primary'} onClick={() => action && onAct(action)}>
             {t(pending.enter ? 'room.placeAndEnter' : 'room.place')}
           </Button>
         </>

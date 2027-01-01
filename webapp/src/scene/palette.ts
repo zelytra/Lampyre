@@ -9,6 +9,8 @@ export const GLOW = {
   daylight: '#d8efff',
   danger: '#ff5f57',
   water: '#2fb4f0',
+  /** The floodlight of the bodyguard. */
+  repel: '#b194ff',
   spores: '#b58cff',
   dust: '#8fa3b0',
   /** The two lights of the mould. */

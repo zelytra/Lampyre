@@ -100,6 +100,9 @@ class Body:
             clay.add(clay.limb(knee, calf, 0.039 * g, 0.0375 * g), 0.012)
             clay.add(clay.limb(calf, (ankle[0], ankle[1], 0.09), 0.0375 * g, 0.027), 0.012)
         self._folds(clay, tight)
+        # Two legs, not a skirt: the cloth of one never melts into the other.
+        gap = np.interp(clay.z, (0.3, 0.44, 0.468), (0.011, 0.0035, 0.0))
+        clay.field = np.where(clay.z < 0.468, np.maximum(clay.field, gap - np.abs(clay.x)), clay.field)
         self._boots(clay, tight)
         self.clay = clay
         self.mesh = clay.mesh("suit", 3600 if not tight else 2800)

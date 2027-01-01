@@ -16,6 +16,17 @@ export function DieFace({ face }: { face: number }) {
   );
 }
 
+/** The lowest face that passes, and a plus for those above. The words around it say the same. */
+export function DieMark({ face }: { face: number }) {
+  return (
+    <svg viewBox="0 0 34 24" className={styles.mark} aria-hidden="true">
+      <rect x="1" y="1" width="22" height="22" rx="4" />
+      <Pips face={face} />
+      <path d="M29.5 8.5v7M26 12h7" />
+    </svg>
+  );
+}
+
 /** A die that tumbles, then stops on `face`. */
 export function DieRoll({ face, label }: { face: number; label: string }) {
   return (

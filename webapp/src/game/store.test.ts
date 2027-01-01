@@ -37,7 +37,7 @@ test('a snapshot received after a cut replaces what was being played', async () 
 
 test('where a teammate holds the room is kept until it is placed', async () => {
   const hold = { offer: 0, at: { x: 0, y: 1 }, rotation: 2 };
-  const drawn = view({ pending: { enter: false, offers: [] } });
+  const drawn = view({ pending: { enter: false, offers: [], redrawn: false } });
   state().receive({ type: 'update', events: [{ type: 'tileDrawn' }], view: drawn });
   // It may arrive while the draw is still being played.
   state().receive({ type: 'held', hold });
@@ -50,7 +50,7 @@ test('where a teammate holds the room is kept until it is placed', async () => {
 
 test('a room held after other updates waits for its turn', async () => {
   const hold = { offer: 0, at: { x: 0, y: 1 }, rotation: 2 };
-  const drawn = view({ pending: { enter: false, offers: [] } });
+  const drawn = view({ pending: { enter: false, offers: [], redrawn: false } });
   state().receive({ type: 'update', events: [{ type: 'sporesReleased' }], view: view() });
   state().receive({ type: 'update', events: [{ type: 'tileDrawn' }], view: drawn });
   state().receive({ type: 'held', hold });

@@ -27,6 +27,10 @@ export const MOVES = [
   'Look',
   'Emit',
   'Point',
+  'Scan',
+  'Read',
+  'Dive',
+  'Surface',
   'Blast',
   'Hurt',
   'Fall',
@@ -36,12 +40,14 @@ export type Move = (typeof MOVES)[number];
 
 /** How each of them looks into the unknown before a room is drawn. */
 const LOOK: Record<Role, Move> = {
-  guide: 'Light',
-  geologist: 'Tap',
   diver: 'Reel',
+  scout: 'Scan',
+  geologist: 'Tap',
   engineer: 'Look',
-  rescuer: 'Light',
-  biologist: 'Light',
+  climber: 'Look',
+  medic: 'Light',
+  bodyguard: 'Light',
+  leader: 'Read',
 };
 
 /** Who clears rubble with a tool: the others use their hands. */
@@ -63,6 +69,17 @@ export function gestureOf(event: Event, view: GameView): Gesture | null {
   switch (event.type) {
     case 'tileDrawn':
       return { seat, move: LOOK[role], towards: null };
+    case 'tileRefused':
+      return { seat, move: 'Look', towards: null };
+    case 'ordered': {
+      // The order comes from the leader: whoever got it is the one who acts from now on.
+      const told = view.explorers.find((explorer) => explorer.seat === event.seat);
+      return { seat: view.turn.seat, move: 'Point', towards: told?.pos ?? null };
+    }
+    case 'dived':
+      return { seat, move: 'Dive', towards: null };
+    case 'surfaced':
+      return { seat, move: 'Surface', towards: null };
     case 'tilePlaced':
       return { seat, move: 'Point', towards: event.tile.pos };
     case 'cleared':
@@ -73,10 +90,8 @@ export function gestureOf(event: Event, view: GameView): Gesture | null {
       return { seat, move: 'Blast', towards: null };
     case 'breathGained':
       return { seat, move: 'Tend', towards: null };
-    case 'prowlerDazed': {
-      const prowler = view.prowlers.find(({ id }) => id === event.id);
-      return { seat, move: 'Emit', towards: prowler?.pos ?? null };
-    }
+    case 'prowlerRepelled':
+      return { seat, move: 'Emit', towards: event.at };
     default:
       return null;
   }
@@ -86,6 +101,7 @@ export function gestureOf(event: Event, view: GameView): Gesture | null {
 export function restOf(explorer: Explorer, view: GameView, moving: boolean): Move {
   if (explorer.status === 'taken') return 'Taken';
   if (explorer.status === 'down') return 'Down';
+  if (explorer.status === 'diving') return 'Swim';
   const flooded = tileAt(view.tiles, explorer.pos)?.flooded ?? false;
   if (moving) return flooded ? 'Swim' : 'Run';
   if (explorer.hidden) return 'Hidden';
@@ -94,7 +110,7 @@ export function restOf(explorer: Explorer, view: GameView, moving: boolean): Mov
 }
 
 /** The moves that the model of a prowler knows. */
-export const PROWLER_MOVES = ['Idle', 'Walk', 'Dazed', 'Strike', 'Emerge', 'Leave'] as const;
+export const PROWLER_MOVES = ['Idle', 'Walk', 'Strike', 'Emerge', 'Leave'] as const;
 
 /** What an event makes a prowler do, once. */
 export function prowlerMoveOf(
@@ -106,6 +122,7 @@ export function prowlerMoveOf(
     case 'prowlerSpawned':
       return event.prowler.id === id ? 'Emerge' : null;
     case 'prowlerLeft':
+    case 'prowlerRepelled':
       return event.id === id ? 'Leave' : null;
     case 'breathLost': {
       const prey = explorers.find(({ seat }) => seat === event.seat);

@@ -75,23 +75,25 @@ def _wetsuit(dress, color, panel):
 
 def _plate(dress, centre, angle, wide, tall, color, out=0.012, bone=None):
     """A moulded plate on the suit, around a point inside it: it faces `angle`, 0 being ahead."""
-    loops = []
+    loops, middle = [], Vector(centre)
+    ahead = lambda a: Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+    # It bridges the hollows of the chest instead of sinking into them.
+    far = max((dress.body.around(middle, ahead(angle + d)) - middle).length for d in (-24, -12, 0, 12, 24))
     for size, off in ((1, 0.0), (1, out * 0.75), (0.94, out), (0.6, out * 1.12), (0.2, out * 1.15)):
         loop, ways = [], []
         for index in range(28):
             c, s = math.cos(index / 28 * TAU), math.sin(index / 28 * TAU)
             # Between an ellipse and a box.
             u, v = math.copysign(abs(c) ** 0.45, c) * size, math.copysign(abs(s) ** 0.45, s) * size
-            a = math.radians(angle + u * wide)
-            way = Vector((math.sin(a), -math.cos(a), 0))
-            loop.append(dress.body.around(Vector(centre) + Vector((0, 0, v * tall)), way))
+            way = ahead(angle + u * wide)
+            at = middle + Vector((0, 0, v * tall))
+            loop.append(at + way * max((dress.body.around(at, way) - at).length, far * (0.95 if size < 1 else 0)))
             ways.append(way)
         loops.append([p + w * off for p, w in zip(smooth(loop, 2), ways)])
     part = loft(loops, False, True)
     a, b, c = (part.points[i] for i in part.faces[0][:3])
-    ahead = Vector((math.sin(math.radians(angle)), -math.cos(math.radians(angle)), 0))
-    middle = sum(loops[0], Vector()) / 28
-    outwards = (b - a).cross(c - a).dot(a - middle + ahead * 0.01) > 0
+    edge = sum(loops[0], Vector()) / 28
+    outwards = (b - a).cross(c - a).dot(a - edge + ahead(angle) * 0.01) > 0
     dress.add(part if outwards else part.flipped(), color, bone, "soft", sharp=50)
 
 
@@ -144,7 +146,7 @@ def _climber(dress, look):
     ring_at = dress.harness("#ffb347")
     dress.lanyards(ring_at, "#d8d4c6", "#c23a2e")
     dress.rack(-1, [STEEL, "#d8a13c", STEEL])
-    dress.rack(1, ["#d8a13c", STEEL, "#c23a2e"])
+    dress.rack(1, ["#d8a13c", "#c23a2e"])
     dress.coil("#e6e0cf", "#2c74c9", side=1)
     helmet(model, "#ece7da", "#2b2f34", lamps=2, stripe="#f0a22e")
     # A bag of anchors in the small of the back.
@@ -154,11 +156,11 @@ def _climber(dress, look):
     g = GRIP
     model.add(tube([g + Vector((0, 0.042, 0)), g + Vector((0, -0.05, 0))], (0.0105, 0.0125), 10), "#f0a22e", "tool", "soft")
     frame = [g + Vector((0, 0.05, 0.0)), g + Vector((0, 0.05, 0.03)), g + Vector((0, 0.01, 0.046)), g + Vector((0, -0.06, 0.046)), g + Vector((0, -0.105, 0.036)), g + Vector((0, -0.108, 0.012)), g + Vector((0, -0.06, 0.0))]
-    model.add(tube(curve(frame, 4), (0.0038, 0.0075), 7), STEEL, "tool", "metal", sharp=60)
+    model.add(tube(curve(frame, 3), (0.0038, 0.0075), 7), STEEL, "tool", "metal", sharp=60)
     model.add(box(0.013, 0.05, 0.03).moved(g + Vector((0.002, -0.082, 0.024))), "#3a3f45", "tool", "metal", bevel=0.004)
     model.add(box(0.008, 0.026, 0.012).moved(g + Vector((0.009, -0.08, 0.03)), (18, 0, 0)), "#c23a2e", "tool", "soft", bevel=0.003)
     loop = [g + Vector((0, 0.048, 0)), g + Vector((0.004, 0.066, -0.05)), g + Vector((0, 0.058, -0.11)), g + Vector((-0.004, 0.044, -0.05)), g + Vector((0, 0.046, 0))]
-    model.add(tube(curve(loop, 5), (0.0016, 0.0055), 5), "#2c74c9", "tool", sharp=80)
+    model.add(tube(curve(loop, 3), (0.0016, 0.0055), 5), "#2c74c9", "tool", sharp=80)
 
 
 def _geologist(dress, look):
@@ -368,9 +370,8 @@ def _bodyguard(dress, look):
     ring_at = dress.harness("#b79cff")
     dress.lanyards(ring_at, "#b8b2c8", "#6a4fb5")
     shell, edge = muddy("#3b3e49", 0.5), "#8d6fe0"
-    for k in (1, -1):
-        _plate(dress, (0.0, 0.006, 0.765), 21 * k, 17, 0.045, shell)
-    _plate(dress, (0.0, 0.006, 0.672), 0, 34, 0.02, shell, 0.01)
+    _plate(dress, (0.0, 0.006, 0.76), 0, 40, 0.046, shell)
+    _plate(dress, (0.0, 0.006, 0.668), 0, 38, 0.021, shell, 0.009)
     for k in (1, -1):
         side = ".L" if k > 0 else ".R"
         # Shoulders, forearms, thighs.
@@ -391,19 +392,6 @@ def _bodyguard(dress, look):
         model.add(box(0.011, 0.003, 0.006).moved(case + Vector((-0.024 + index * 0.016, 0.0365, 0.0))), "#c9b6ff" if index < 3 else "#3a3350", "pack", "glow" if index < 3 else "soft")
     _shoulder_straps(dress, WEB, 0.018)
     helmet(model, "#33353f", "#1d1f25", lamps=2, stripe="#6f52c4")
-    # A visor, raised until something comes.
-    loops = []
-    for rise, far in ((0.0, 0.0), (0.02, 0.011), (0.042, 0.015)):
-        outer, inner = [], []
-        for index in range(15):
-            a = math.radians(-68 + 136 * index / 14)
-            for line, r in ((outer, 0.073), (inner, 0.0705)):
-                line.append(Vector((math.sin(a) * (r - 0.006 + far * 0.6), 0.012 - math.cos(a) * (r + 0.008 + far), 0.99 + rise + 0.006 * math.cos(a))))
-        loops.append(outer + inner[::-1])
-    visor = loft(loops)
-    model.add(visor, "#86b9d6", "head", "metal", sharp=50)
-    for k in (1, -1):
-        model.add(lathe([(0.0, 0.0), (0.0105, 0.0), (0.0105, 0.006), (0.0, 0.007)], 12).moved((0.059 * k, -0.008, 0.991), (0, 90 * k, 0)), edge, "head", "soft")
     # The floodlight: a grip, a cage, a face as wide as the head of a prowler.
     g = GRIP
     model.add(tube([g + Vector((0, 0.05, 0)), g + Vector((0, -0.045, 0))], (0.0115, 0.013), 10), "#1b1d22", "tool", "soft")
@@ -424,14 +412,13 @@ def _leader(dress, look):
     dress.kitbag("#26384b", "#dfe9f0", tall=0.225, wide=0.058)
     helmet(model, "#f1f4f6", "#26384b", lamps=2, stripe="#26384b")
     # The armband of who answers for the others.
-    for side, k in ((".L", 1),):
-        centre = Vector((0.127 * k, 0.01, 0.732))
-        points = [dress.body.around(centre, (math.cos(a), math.sin(a), 0)) + Vector((math.cos(a), math.sin(a), 0)) * 0.0022 for a in (i / 20 * TAU for i in range(20))]
-        points = smooth(points, 3)
-        for low, high, tone in ((-0.017, 0.017, "#ffb938"), (-0.0035, 0.0035, "#26384b")):
-            lift = 0.0 if tone == "#ffb938" else 0.0008
-            rows = [[p + (p - centre).normalized() * (off + lift) + Vector((0, 0, z)) for p in points] for z, off in ((low, 0.0), (low, 0.0022), (high, 0.0022), (high, 0.0))]
-            model.add(loft(rows, False, False), tone, "arm" + side, sharp=70)
+    centre = Vector((0.1385, 0.0115, 0.69))
+    points = [dress.body.around(centre, (math.cos(a), math.sin(a), 0)) + Vector((math.cos(a), math.sin(a), 0)) * 0.0022 for a in (i / 20 * TAU for i in range(20))]
+    points = smooth(points, 3)
+    for low, high, tone in ((-0.017, 0.017, "#ffb938"), (-0.0035, 0.0035, "#26384b")):
+        lift = 0.0 if tone == "#ffb938" else 0.0008
+        rows = [[p + (p - centre).normalized() * (off + lift) + Vector((0, 0, z)) for p in points] for z, off in ((low, 0.0), (low, 0.0022), (high, 0.0022), (high, 0.0))]
+        model.add(loft(rows, False, False), tone, "arm.L", sharp=70)
     # The beacon: a mast on the bag, and its light over every head.
     foot = Vector((-0.046, 0.128, 0.64))
     model.add(tube([foot, foot + Vector((0, 0.004, 0.42))], [0.0052, 0.0036], 7), "#2b2f34", "pack", "soft")
@@ -461,9 +448,9 @@ def _leader(dress, look):
             return linear("#ffd27a")
         return linear("#d9f6ff") if near < 0.0028 else linear("#1d6f96")
 
-    steps = [[g + Vector((0.0075, -0.054 + 0.108 * i / 30, -0.04 + 0.08 * j / 24)) for i in range(31)] for j in range(25)]
+    steps = [[g + Vector((0.0075, -0.054 + 0.108 * i / 18, -0.04 + 0.08 * j / 14)) for i in range(19)] for j in range(15)]
     points = [p for row in steps for p in row]
-    faces = [(j * 31 + i, j * 31 + i + 1, (j + 1) * 31 + i + 1, (j + 1) * 31 + i) for j in range(24) for i in range(30)]
+    faces = [(j * 19 + i, j * 19 + i + 1, (j + 1) * 19 + i + 1, (j + 1) * 19 + i) for j in range(14) for i in range(18)]
     model.add(Part(points, faces), chart, "tool", "glow")
 
 

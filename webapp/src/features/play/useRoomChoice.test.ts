@@ -7,6 +7,7 @@ const SOUTH = { x: 0, y: 1 };
 const NORTH = { x: 0, y: -1 };
 const pending: Pending = {
   enter: true,
+  redrawn: false,
   offers: [
     {
       room: { feature: 'gallery', breaks: null, openings: 0b0101 },

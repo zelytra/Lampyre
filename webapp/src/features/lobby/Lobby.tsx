@@ -5,16 +5,16 @@ import { useGame } from '../../game/store';
 import { forgetTicket } from '../../net/tickets';
 import type { Difficulty } from '../../protocol/Difficulty';
 import type { Lobby as LobbyState } from '../../protocol/Lobby';
-import type { Role } from '../../protocol/Role';
 import { portraitOf } from '../../pictures';
 import { Button } from '../../shared/Button';
 import { Cave } from '../../shared/Cave';
+import { Marked } from '../../shared/Marked';
 import { RoleBadge } from '../../shared/RoleBadge';
+import { ROLES } from '../../shared/roles';
 import { Toast } from '../../shared/Toast';
 import fields from '../../styles/fields.module.css';
 import styles from './Lobby.module.css';
 
-const ROLES: Role[] = ['guide', 'geologist', 'diver', 'engineer', 'rescuer', 'biologist'];
 const DIFFICULTIES: Difficulty[] = ['calm', 'steady', 'ruthless'];
 
 export function Lobby({ lobby }: { lobby: LobbyState }) {
@@ -132,11 +132,13 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
                 <img src={portraitOf(role)} alt="" width="400" height="500" />
               </span>
               <span>
-                <strong>{t(`role.${role}.name`)}</strong>
+                <strong>{t(`role.${role}.name`)}</strong> <Marked>{t(`role.${role}.lives`)}</Marked>
                 <span className={styles.about}>
-                  {holder && !chosen
-                    ? t('lobby.takenBy', { name: holder.name })
-                    : t(`role.${role}.about`)}
+                  <Marked>
+                    {holder && !chosen
+                      ? t('lobby.takenBy', { name: holder.name })
+                      : t(`role.${role}.about`)}
+                  </Marked>
                 </span>
               </span>
             </button>

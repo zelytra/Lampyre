@@ -7,6 +7,22 @@
   vertical-align: middle;
 }
 
+.mark {
+  width: 1.75em;
+  margin-inline: 0.1em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 1.9;
+  vertical-align: -0.25em;
+}
+
+.mark circle {
+  fill: currentcolor;
+  stroke: none;
+}
+
 .flat circle,
 .cube circle {
   fill: var(--glow);

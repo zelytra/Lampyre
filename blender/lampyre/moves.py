@@ -383,6 +383,64 @@ def _reel(t):
     }
 
 
+def _scan(way):
+    """The scout, a knee bent, the monocular at the eye, towards the left or the right."""
+    a = math.radians(way)
+
+    def turned(x, y, z):
+        return (x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a), z)
+
+    return {
+        "hips": {"at": (0, 0.0, -0.05), "turn": (6, 0, way * 0.15)},
+        "spine": (2, 0, way * 0.15),
+        "chest": (-2, 0, way * 0.2),
+        "neck": (-2, 0, way * 0.2),
+        "head": (-4, 0, way * 0.3),
+        "plant": LUNGE,
+        "grasp": {".R": turned(-0.045, -0.15, 0.872), ".L": turned(0.03, -0.18, 0.865)},
+        "held": {"tool": (turned(-0.018, -0.165, 0.876), (0, 0, way))},
+    }
+
+
+# The leader follows the map with a finger, then looks up at the cave.
+CHART = {
+    "hips": {"at": (0, 0.008, -0.01), "turn": (4, 0, 0)},
+    "spine": (4, 0, 0),
+    "chest": (5, 0, 0),
+    "neck": (12, 0, 0),
+    "head": (18, 0, 0),
+    "plant": FEET,
+    "grasp": {".R": (-0.085, -0.2, 0.69), ".L": (0.09, -0.21, 0.7)},
+    "held": {"tool": ((-0.075, -0.215, 0.7), (0, -50, 90))},
+}
+CHART_UP = over(CHART, neck=(-4, 0, 10), head=(-6, 0, 22))
+
+
+def _under(deep, pitch, arms):
+    """Head first: `deep` under the ground, `pitch` the trunk, `arms` how far ahead they reach."""
+    return {
+        "root": {"at": (0, -0.12, deep)},
+        "hips": (pitch, 0, 0),
+        "spine": (6, 0, 0),
+        "chest": (6, 0, 0),
+        "neck": (-6, 0, 0),
+        "head": (-4, 0, 0),
+        "arm.L": (-arms, 6, 0),
+        "arm.R": (-arms, -6, 0),
+        "fore.L": (-10, 0, -10),
+        "fore.R": (-10, 0, 10),
+        "leg.L": (4, 0, 0),
+        "leg.R": (-10, 0, 0),
+        "shin.L": (10, 0, 0),
+        "shin.R": (24, 0, 0),
+        "foot.L": (30, 0, 0),
+        "foot.R": (30, 0, 0),
+        "tool": (80, 0, 0),
+    }
+
+
+READY = over(LOW, hips={"at": (0, 0.05, -0.16), "turn": (20, 0, 0)}, arm__L=(30, -10, 0), arm__R=(30, 10, 0), fore__L=(-10, 0, 0), fore__R=(-10, 0, 0), head=(-10, 0, 0))
+
 # A hand to the headlamp, to turn it up, while looking around.
 LAMP = over(STAND, hips={"at": (0, -0.005, -0.02), "turn": (7, 0, 0)}, spine=(5, 0, 6), chest=(5, 0, 10), neck=(2, 0, 10), head=(-6, 0, 16), grasp={".L": (0.085, -0.145, 0.965)})
 LAMP_AWAY = over(LAMP, spine=(5, 0, -6), chest=(5, 0, -12), neck=(2, 0, -12), head=(-6, 0, -20), grasp={".L": (0.03, -0.155, 0.965)})
@@ -465,6 +523,10 @@ def animate_all(rig):
         "Reel": {1: STAND, 9: _reel(0), **{9 + 2 * i: _reel(i / 8) for i in range(1, 17)}, 52: STAND},
         "Look": {1: STAND, 9: LAMP, 16: LAMP, 26: LAMP_AWAY, 33: LAMP_AWAY, 44: STAND},
         "Emit": {1: STAND, 9: AIM, 13: AIM, 15: PULSE, 18: AIM, 20: PULSE, 23: AIM, 25: PULSE, 31: AIM, 42: STAND},
+        "Scan": {1: STAND, 9: _scan(0), 17: _scan(32), 23: _scan(28), 33: _scan(-30), 38: _scan(-26), 50: STAND},
+        "Read": {1: STAND, 9: CHART, 17: over(CHART, head=(18, 0, 10)), 23: over(CHART, head=(18, 0, -8)), 30: CHART_UP, 36: CHART_UP, 46: STAND},
+        "Dive": {1: STAND, 7: READY, 10: READY, 15: _under(-0.25, 66, 150), 20: _under(-0.95, 100, 165), 26: _under(-2.0, 110, 165)},
+        "Surface": {1: _under(-1.5, 0, 168), 9: _under(-0.25, -4, 150), 14: {**_swim(0.3), "root": {"at": (0, 0, -0.1)}}, 20: {**_swim(0.55), "root": {"at": (0, 0, -0.16)}}, 29: RISING, 32: RISING, 42: STAND},
         "Point": {1: STAND, 9: POINT, 19: over(POINT, head=(-4, 0, 2)), 30: STAND},
         "Blast": {1: STAND, 9: PRESS, 14: PRESS, 18: COVER, 30: COVER, 42: STAND},
         "Hurt": {1: STAND, 5: HURT, 10: HURT, 24: STAND},

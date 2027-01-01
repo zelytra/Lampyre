@@ -39,22 +39,6 @@
   color: var(--danger);
 }
 
-.breath {
-  display: flex;
-  gap: 3px;
-}
-
-.breath span {
-  width: 0.45rem;
-  height: 1.1rem;
-  border-radius: 2px;
-  background: var(--slate-line);
-}
-
-.breath span[data-left='true'] {
-  background: var(--glow);
-}
-
 .journal {
   gap: var(--space-1);
   color: var(--mist);

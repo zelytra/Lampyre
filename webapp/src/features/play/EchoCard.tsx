@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { artOf } from '../../art/art';
 import type { Cue } from '../../game/store';
 import type { GameView } from '../../protocol/GameView';
+import { Marked } from '../../shared/Marked';
+import { spoken } from '../../shared/marks';
 import styles from './EchoCard.module.css';
 import { EchoDrawing } from './EchoDrawing';
 
@@ -27,7 +29,7 @@ export function EchoCard({ view, cue }: EchoCardProps) {
   const echo = view.card?.echo;
   const art = echo && artOf(`echo/${echo}`);
   const about = echo && [t(`echo.${echo}.about`), view.card?.twice && t('board.twice')];
-  const told = about && about.filter(Boolean).join(' ');
+  const told = about ? about.filter(Boolean).join(' ') : '';
 
   return (
     <div className={styles.layer}>
@@ -58,7 +60,9 @@ export function EchoCard({ view, cue }: EchoCardProps) {
                 <EchoDrawing echo={echo} className={styles.picture} />
               )}
               <strong>{t(`echo.${echo}.name`)}</strong>
-              <span className={styles.about}>{told}</span>
+              <span className={styles.about}>
+                <Marked>{told}</Marked>
+              </span>
               {view.card?.twice && <span className={styles.twice}>{t('board.double')}</span>}
             </span>
             <span className={styles.back} />
@@ -66,7 +70,7 @@ export function EchoCard({ view, cue }: EchoCardProps) {
         </button>
       )}
       <p id="echo-about" role="status" className={styles.said}>
-        {echo && `${t(`echo.${echo}.name`)}. ${told}`}
+        {echo && `${t(`echo.${echo}.name`)}. ${spoken(told, t)}`}
       </p>
     </div>
   );

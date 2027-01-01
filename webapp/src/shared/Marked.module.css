@@ -1,0 +1,22 @@
+.mark {
+  position: relative;
+  white-space: nowrap;
+}
+
+.mark svg + svg {
+  margin-left: 1px;
+}
+
+/* A sign is narrower than its square: without this, the comma after it stands away. */
+.mark svg[data-icon] {
+  margin-inline: -0.1em;
+}
+
+/* For a screen reader: the signs say it to everybody else. */
+.said {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}

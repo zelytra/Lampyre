@@ -58,6 +58,7 @@ test('the others are told where the room in hand is held, but not by those who w
   useGame.setState({ send });
   const pending = {
     enter: false,
+    redrawn: false,
     offers: [
       {
         room: { feature: 'gallery' as const, openings: 0b1111, breaks: null },

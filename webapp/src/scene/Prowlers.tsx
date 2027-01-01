@@ -31,7 +31,7 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   const { model, glow, performer } = useDressedActor(stilts, 'prowler', skin);
   const figure = useRef<Group>(null);
   const heading = useRef(0);
-  const { pos, dazed } = prowler;
+  const { pos } = prowler;
   const [x, , z] = toWorld(pos);
   const [dx, dz] = footing(spot, tileAt(view.tiles, pos));
   const target = [x + dx, 0, z + dz] as const;
@@ -45,10 +45,10 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
 
   useEffect(() => {
     for (const material of glow) {
-      material.emissive.set(dazed ? '#6f93a8' : '#ff7a52');
-      material.emissiveIntensity = dazed ? 0.5 : 3;
+      material.emissive.set('#ff7a52');
+      material.emissiveIntensity = 3;
     }
-  }, [glow, dazed]);
+  }, [glow]);
 
   useFrame((_, delta) => {
     if (!figure.current) return;
@@ -58,7 +58,7 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
     const moving = walk(position, target, PACE, delta) > 0.02;
     if (!moving && hunting) heading.current = 0;
     rotation.y = turn(rotation.y, heading.current, 7, delta);
-    performer.rest(moving ? 'Walk' : dazed ? 'Dazed' : 'Idle', {
+    performer.rest(moving ? 'Walk' : 'Idle', {
       speed: moving ? CADENCE : 1,
       urgent: moving,
     });
@@ -77,8 +77,8 @@ export function Prowlers({ view, cue }: { view: GameView; cue: Cue | null }) {
   const [seen, setSeen] = useState(prowlers);
   const event = cue?.event;
   // It is no longer in the view while it digs itself back in: it stays on stage until that is over.
-  const leaving =
-    event?.type === 'prowlerLeft' ? seen.find(({ id }) => id === event.id) : undefined;
+  const gone = event?.type === 'prowlerLeft' || event?.type === 'prowlerRepelled';
+  const leaving = gone ? seen.find(({ id }) => id === event.id) : undefined;
   if (!leaving && seen !== prowlers) setSeen(prowlers);
   const onStage = leaving ? [...prowlers, leaving] : prowlers;
   return onStage.map((prowler) => {

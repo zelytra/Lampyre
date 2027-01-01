@@ -1,0 +1,19 @@
+.list {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* The sign of a line, in a column of its own: those in the text keep the size of the text. */
+.list li > svg[data-icon] {
+  width: 1.75rem;
+  height: 1.75rem;
+  justify-self: center;
+}

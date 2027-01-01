@@ -22,12 +22,12 @@ function show(state: LobbyState) {
 const role = (name: RegExp) => screen.getByRole('button', { name });
 
 test('a player alone leads the whole team, and can still add to it', async () => {
-  const roles = ['biologist', 'diver', 'rescuer', 'engineer'] as const;
+  const roles = ['bodyguard', 'diver', 'medic', 'engineer'] as const;
   const send = show(
     lobby({ players: [{ ...ada, roles: [...roles] }], rolesEach: { min: 4, max: 6 } }),
   );
   expect(screen.getByText(/de 4 à 6 explorateurs/)).toBeInTheDocument();
-  expect(role(/Plongeuse/)).toHaveAttribute('aria-pressed', 'true');
+  expect(role(/Plongeur/)).toHaveAttribute('aria-pressed', 'true');
   expect(role(/Géologue/)).toHaveAttribute('aria-pressed', 'false');
   await userEvent.click(role(/Géologue/));
   expect(send).toHaveBeenCalledWith({ type: 'pickRole', role: 'geologist' });
@@ -36,17 +36,35 @@ test('a player alone leads the whole team, and can still add to it', async () =>
 test('an explorer the team cannot do without is not given back', async () => {
   const state = lobby({ players: [ada, { ...ada, seat: 1, name: 'Bob', roles: ['diver'] }] });
   const send = show({ ...state, rolesEach: { min: 1, max: 1 } });
-  await userEvent.click(role(/Biologiste/));
+  await userEvent.click(role(/Garde du corps/));
   expect(send).not.toHaveBeenCalled();
-  expect(role(/Plongeuse.*Pris par Bob/)).toBeDisabled();
+  expect(role(/Plongeur.*Pris par Bob/)).toBeDisabled();
 });
 
 test('each player sees how many explorers they lead', () => {
   const players = [
-    { ...ada, roles: ['biologist' as const, 'geologist' as const] },
+    { ...ada, roles: ['bodyguard' as const, 'geologist' as const] },
     { ...ada, seat: 1, name: 'Bob', roles: ['diver' as const, 'engineer' as const] },
   ];
   show(lobby({ players, rolesEach: { min: 2, max: 2 } }));
   expect(screen.getByText(/chacun en mène 2/)).toBeInTheDocument();
-  expect(screen.getByText("Biologiste, Géologue, toi, Chef d'expédition")).toBeInTheDocument();
+  expect(screen.getByText("Garde du corps, Géologue, toi, Chef d'expédition")).toBeInTheDocument();
+});
+
+test('there are eight explorers to choose from, and how many lives each has', () => {
+  show(lobby());
+  const names = [
+    'Plongeur',
+    'Éclaireur',
+    'Géologue',
+    'Ingénieur',
+    'Grimpeur',
+    'Médecin',
+    'Garde du corps',
+    'Leader',
+  ];
+  for (const name of names) {
+    const lives = name === 'Garde du corps' ? 5 : 3;
+    expect(role(new RegExp(`^${name}`))).toHaveTextContent(`${name} ${lives} points de vie`);
+  }
 });

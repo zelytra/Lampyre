@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { tileAt } from '../../game/grid';
+import { activeSeat } from '../../game/selectors';
 import type { Explorer } from '../../protocol/Explorer';
 import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
+import { Lives } from '../../shared/Lives';
 import { RoleBadge } from '../../shared/RoleBadge';
 import styles from './Side.module.css';
 import { useExplorerName } from './useExplorerName';
@@ -17,10 +19,12 @@ interface CrewProps {
 export function Crew({ view, lobby, you }: CrewProps) {
   const { t } = useTranslation();
   const nameOf = useExplorerName(view);
-  const { first, seat: active } = view.turn;
+  const { first } = view.turn;
+  const active = activeSeat(view);
   const order = [...view.explorers.slice(first), ...view.explorers.slice(0, first)];
   const stateOf = ({ status, pos, hidden }: Explorer) => {
     if (status === 'taken') return t('board.taken');
+    if (status === 'diving') return t('board.diving');
     if (tileAt(view.tiles, pos)?.feature === 'skylight') return t('board.out');
     if (status === 'down') return t('board.down');
     return hidden && t('board.concealed');
@@ -46,15 +50,7 @@ export function Crew({ view, lobby, you }: CrewProps) {
                 <strong>{nameOf(seat)}</strong>
                 <span className={styles.about}>{notes.filter(Boolean).join(', ')}</span>
               </span>
-              <span
-                className={styles.breath}
-                role="img"
-                aria-label={t('board.breath', { breath, max: maxBreath })}
-              >
-                {Array.from({ length: maxBreath }, (_, index) => (
-                  <span key={index} data-left={index < breath} />
-                ))}
-              </span>
+              <Lives breath={breath} max={maxBreath} />
             </li>
           );
         })}

@@ -24,7 +24,7 @@ bash blender/build.sh explorers --keep
 | `lampyre/paint.py` | The picture that a model wears: its colours texel by texel, mud and seams included. |
 | `lampyre/rig.py` | Skeletons, poses and animations. |
 | `lampyre/body.py`, `lampyre/outfit.py` | The body of a caver in their suit, and what all cavers wear: harness, ropes, helmet. |
-| `lampyre/explorers.py`, `lampyre/moves.py` | The six explorers and the gear of each, one skeleton for all, and what they do. |
+| `lampyre/explorers.py`, `lampyre/moves.py` | The eight explorers and the gear of each, one skeleton for all, and what they do. |
 | `lampyre/prowler.py` | The prowler and its moves. |
 | `lampyre/stone.py` | Broken rock, its colours, the light it catches, and the picture of its grain. |
 | `lampyre/flora.py` | What glows: mushrooms, brackets, crystals. |

@@ -75,7 +75,10 @@ const RIPPLES: Partial<Record<Event['type'], { color: string; reach: number }>> 
   breathGained: { color: GLOW.explore, reach: 1.1 },
   taken: { color: GLOW.danger, reach: 2.2 },
   prowlerSpawned: { color: GLOW.danger, reach: 1.6 },
-  prowlerDazed: { color: '#dc86dc', reach: 1.6 },
+  prowlerRepelled: { color: GLOW.repel, reach: 2 },
+  ordered: { color: GLOW.daylight, reach: 1.1 },
+  dived: { color: GLOW.water, reach: 1.4 },
+  surfaced: { color: GLOW.water, reach: 1.4 },
 };
 
 const DUSTY: ReadonlySet<Event['type']> = new Set(['collapsed', 'blasted', 'cleared']);

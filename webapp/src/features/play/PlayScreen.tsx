@@ -136,7 +136,10 @@ export default function PlayScreen() {
               choice={choice}
               playable={playable}
               player={nameOf(active.seat)}
-              onPlace={play}
+              redraw={view.options.find(({ action }) => action.type === 'redraw')}
+              redraws={view.redraws}
+              refuse={view.advice?.reason === 'drawAgain'}
+              onAct={(action) => play(action, pressed)}
             />
           ) : (
             <TurnPanel

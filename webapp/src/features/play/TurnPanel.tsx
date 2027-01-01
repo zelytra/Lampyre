@@ -13,6 +13,9 @@ import type { ActionOption } from '../../protocol/ActionOption';
 import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
 import { Button } from '../../shared/Button';
+import { Icon } from '../../shared/Icon';
+import { FEATURE_ICON } from '../../shared/icons';
+import { Marked } from '../../shared/Marked';
 import { RoleBadge } from '../../shared/RoleBadge';
 import { Breaks } from './Breaks';
 import styles from './TurnPanel.module.css';
@@ -47,9 +50,13 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
     ({ seat, player }) => player === me.player && seat !== me.seat,
   );
   const name = nameOf(me.seat);
+  const ordered = view.turn.ordered !== null;
+  // An order is worth one action, and takes none of the leader's.
+  const actions = ordered ? 1 : view.turn.actions;
 
   const title = () => {
     if (phase !== 'act') return t(`turn.${phase}`);
+    if (ordered) return t(mine ? 'turn.orderForYou' : 'turn.orderFor', { name });
     if (!mine) return t('turn.theirs', { name });
     return several ? t('turn.yoursAs', { name }) : t('turn.yours');
   };
@@ -72,7 +79,9 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
           <h2 id="turn" aria-live="polite">
             {title()}
           </h2>
-          <p className={styles.talent}>{t(`role.${me.role}.about`)}</p>
+          <p className={styles.talent}>
+            <Marked>{t(`role.${me.role}.about`)}</Marked>
+          </p>
         </div>
       </header>
 
@@ -103,12 +112,12 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
       )}
 
       <p className={styles.actions}>
-        <span className={styles.pips} aria-hidden="true">
-          {Array.from({ length: Math.max(2, view.turn.actions) }, (_, index) => (
-            <span key={index} data-left={index < view.turn.actions} />
+        <span className={styles.clocks}>
+          {Array.from({ length: Math.max(ordered ? 1 : 2, actions) }, (_, index) => (
+            <Icon key={index} name="action" spent={index >= actions} />
           ))}
         </span>
-        {t('turn.actions', { count: view.turn.actions })}
+        {t('turn.actions', { count: actions })}
       </p>
 
       {mine && unknown.length > 0 && (
@@ -127,8 +136,10 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
         <h3>{t('turn.here')}</h3>
         {here && (
           <p className={styles.here}>
-            <strong>{t(`feature.${here.feature}.name`)}</strong>
-            {t(`feature.${here.feature}.about`)} <Breaks faces={here.breaks} />
+            <strong>
+              <Icon name={FEATURE_ICON[here.feature]} /> {t(`feature.${here.feature}.name`)}
+            </strong>
+            <Marked>{t(`feature.${here.feature}.about`)}</Marked> <Breaks faces={here.breaks} />
           </p>
         )}
         {mine && standing.map(button)}
@@ -157,14 +168,16 @@ function Warnings({ view, check }: { view: GameView; check: number | null }) {
   const { t } = useTranslation();
   const dangers = dangersHere(view);
   const feared = dangers.find(({ certain }) => !certain);
-  const out = tileAt(view.tiles, activeExplorer(view)!.pos)?.feature === 'skylight';
+  const { pos, status } = activeExplorer(view)!;
+  const out = tileAt(view.tiles, pos)?.feature === 'skylight';
   const warnings = [
     check !== null && t('turn.exerted', { check }),
     dangers.some(({ certain }) => certain) && t('turn.hunted'),
     feared && t('turn.dangerHere', { echo: t(`echo.${feared.echo}.name`) }),
     !out && view.cardsLeft === 0 && t(view.card?.echo === 'dark' ? 'turn.dark' : 'turn.darkNext'),
   ].filter((warning) => typeof warning === 'string');
-  if (warnings.length === 0) return <p>{t(out ? 'feature.skylight.about' : 'turn.safe')}</p>;
+  const calm = status === 'diving' ? 'turn.safeUnder' : 'turn.safe';
+  if (warnings.length === 0) return <p>{t(out ? 'feature.skylight.about' : calm)}</p>;
   return warnings.map((warning) => (
     <p key={warning} data-danger="true">
       {warning}
@@ -200,11 +213,19 @@ function ActionButton({ option, label, advised, playable, onAct }: ActionButtonP
       }}
     >
       <span className={styles.label}>{label}</span>
-      <span className={styles.cost}>{t('turn.cost', { count: cost })}</span>
+      <span className={styles.cost}>
+        <Marked>{t('turn.cost', { count: cost })}</Marked>
+      </span>
       {blocked && <span className={styles.why}>{t(`block.${blocked}`)}</span>}
-      {danger && !blocked && <span className={styles.risk}>{t(`risk.${danger}`)}</span>}
+      {danger && !blocked && (
+        <span className={styles.risk}>
+          <Marked>{t(`risk.${danger}`)}</Marked>
+        </span>
+      )}
       {check !== null && !blocked && (
-        <span className={styles.why}>{t('turn.check', { check })}</span>
+        <span className={styles.why}>
+          <Marked>{t('turn.check', { check })}</Marked>
+        </span>
       )}
       {action.type === 'hide' && check === null && !blocked && (
         <span className={styles.why}>{t('turn.sure')}</span>

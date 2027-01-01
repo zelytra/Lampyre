@@ -1,0 +1,30 @@
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+  vertical-align: -0.22em;
+}
+
+/* A life is a full cross, and its outline once it is lost. */
+.icon[data-icon='life'] {
+  fill: currentcolor;
+  color: var(--life);
+}
+
+.icon[data-icon='action'] {
+  color: var(--flame);
+}
+
+.icon[data-spent='true'] {
+  opacity: 0.45;
+}
+
+.icon[data-icon='life'][data-spent='true'] {
+  fill: none;
+  color: var(--mist);
+}

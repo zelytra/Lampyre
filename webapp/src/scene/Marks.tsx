@@ -84,19 +84,29 @@ function Target({ at, color, lit = false, onPick }: TargetProps) {
 }
 
 /** Where an action happens on the board, for those that happen somewhere else than here. */
-function placeOf(action: Action): Cell | null {
+function placeOf(action: Action, view: GameView): Cell | null {
   switch (action.type) {
     case 'move':
     case 'swim':
     case 'squeeze':
     case 'run':
+    case 'sprint':
       return action.to;
     case 'clear':
+    case 'surface':
       return action.at;
+    case 'repel':
+      return view.prowlers.find(({ id }) => id === action.prowler)?.pos ?? null;
     default:
       return null;
   }
 }
+
+const COLORS: Partial<Record<Action['type'], string>> = {
+  run: GLOW.run,
+  sprint: GLOW.run,
+  repel: GLOW.repel,
+};
 
 function Pointer({ at }: { at: Cell }) {
   const arrow = useRef<Group>(null);
@@ -137,14 +147,14 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
   }
   // Nobody walks into a prowler by a slip of the finger: that one is only among the buttons.
   const targets = view.options.flatMap(({ action, blocked, risk }) => {
-    const at = placeOf(action);
+    const at = placeOf(action, view);
     return at && !blocked && risk !== 'prowlerAhead' ? [{ action, at }] : [];
   });
   const draws = view.options.some(
     ({ action, blocked }) => (action.type === 'explore' || action.type === 'reveal') && !blocked,
   );
   const unknown = draws ? view.exits : [];
-  const advised = view.advice && placeOf(view.advice.action);
+  const advised = view.advice && placeOf(view.advice.action, view);
   return (
     <>
       {view.threats.map(({ at, echo, certain }) => (
@@ -162,7 +172,7 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
           <Target
             key={`${action.type}${cellKey(at)}`}
             at={at}
-            color={action.type === 'run' ? GLOW.run : GLOW.reach}
+            color={COLORS[action.type] ?? GLOW.reach}
             onPick={() => onAct(action)}
           />
         ))}
