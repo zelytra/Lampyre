@@ -10,7 +10,7 @@ import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
 import { ROLE_COLOR } from '../shared/roleColor';
 import { gestureOf, headingTo, restOf } from './gestures';
-import { footing, groundAt, type Spot, standingSpot, toWorld } from './layout';
+import { footing, groundAt, inFile, outOf, type Spot, standingSpot, toWorld } from './layout';
 import { preloadModel, useDressedActor } from './model';
 import explorers from './models/explorers.glb?url';
 import { glide, travel, turn, wrapped } from './motion';
@@ -24,6 +24,8 @@ const FIGURE = 0.95;
 const PACE = 2.5;
 /** How fast the run is played for the feet to keep up with that pace. */
 const CADENCE = 1.6;
+/** The same for the steps taken sideways between two walls. */
+const SHUFFLE = 1.5;
 /** How far down one stands in a basin, dry or under water. */
 const WADE = -0.12;
 /** How far from the rock the body of somebody who climbs is. */
@@ -133,9 +135,16 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     // Down a slope one slips, rope or not. A wall is climbed both ways, facing it.
     const climbing = grade > 0 || (grade < 0 && way.room?.feature === 'ledge');
     const steep = Math.atan(Math.abs(grade));
-    const rest = climbing ? 'Climb' : grade < 0 ? 'Slip' : restOf(explorer, view, moving);
+    const aside = moving ? way.aside : 0;
+    const rest = climbing
+      ? 'Climb'
+      : grade < 0
+        ? 'Slip'
+        : aside
+          ? 'Sidle'
+          : restOf(explorer, view, moving);
     performer.rest(rest, {
-      speed: rest === 'Run' ? CADENCE : climbing ? Math.sign(grade) : 1,
+      speed: rest === 'Run' ? CADENCE : aside ? aside * SHUFFLE : climbing ? Math.sign(grade) : 1,
       urgent: moving || taken,
       fade: upright ? undefined : 0.3,
     });
@@ -143,8 +152,10 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     // Under water there is only a ring on the surface, and a name.
     body.current.visible = status !== 'diving' || performer.acting;
     const acting = moving || performer.playing !== rest;
-    let facing = acting ? heading.current : wrapped(heading.current) * AWAY;
+    const waiting = room?.feature === 'squeeze' ? outOf(room) : wrapped(heading.current) * AWAY;
+    let facing = acting ? heading.current : waiting;
     if (climbing && grade < 0) facing += Math.PI;
+    if (aside) facing -= (aside * Math.PI) / 2;
     const { rotation, position: held } = body.current;
     rotation.y = turn(rotation.y, facing, 10, delta);
     // Upright against a wall, flat along a slope, and clear of the rock.
@@ -186,6 +197,11 @@ export function Explorers({ view, cue, opening = null }: ExplorersProps) {
     );
     const active = explorer.seat === activeSeat(view);
     const hunted = view.prowlers.some(({ pos }) => sameCell(pos, explorer.pos));
+    const place = Math.max(together.indexOf(explorer), 0);
+    const spot =
+      tileAt(view.tiles, explorer.pos)?.feature === 'squeeze'
+        ? inFile(place, together.length)
+        : standingSpot(place, together.length, hunted);
     return (
       <ExplorerFigure
         key={explorer.seat}
@@ -193,7 +209,7 @@ export function Explorers({ view, cue, opening = null }: ExplorersProps) {
         view={view}
         cue={cue}
         name={nameOf(explorer.seat)}
-        spot={standingSpot(Math.max(together.indexOf(explorer), 0), together.length, hunted)}
+        spot={spot}
         active={active}
         tagged={active || together.length === 1}
         opening={opening}

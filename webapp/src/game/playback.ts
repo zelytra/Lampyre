@@ -150,14 +150,14 @@ export function durationOf(event: Event, view: GameView | null): number {
       return 500;
     case 'breathLost':
       return 650;
-    // As long as it takes to go from one room to the next, by a rope or down a slope at times.
+    // As long as it takes to go from one room to the next: some are not crossed at a run.
     case 'moved': {
       const from = view && explorerAt(view, event.seat)?.pos;
-      const steep = [from, event.to].some((at) => {
+      const slow = [from, event.to].some((at) => {
         const feature = at && view && tileAt(view.tiles, at)?.feature;
-        return feature === 'ledge' || feature === 'slide';
+        return feature === 'ledge' || feature === 'slide' || feature === 'squeeze';
       });
-      return steep ? 1500 : 760;
+      return slow ? 1500 : 760;
     }
     case 'prowlerMoved':
       return 850;

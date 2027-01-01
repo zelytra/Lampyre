@@ -37,6 +37,10 @@ PIT_RADIUS = 0.42
 # the same numbers in `layout.ts`.
 LEDGE = ((-1.1, 0), (-1.0, 0), (-0.82, -0.12), (0.08, -0.12), (0.14, 0.78), (0.46, 0.78), (1.04, 0), (1.1, 0))
 SLIDE = ((-1.1, 0), (-1.04, 0), (-0.7, 0.5), (-0.56, 0.5), (0.36, -0.14), (0.82, -0.14), (1.0, 0), (1.1, 0))
+# The bottom of a squeeze from one end to the other, how far north it swerves, and how high the rock
+# stands on each side: also in `layout.ts`, where south comes first.
+SEAM = ((-1.1, 0), (-1.0, 0), (-0.5, -0.11), (0, 0.05), (0.5, -0.1), (1.0, 0), (1.1, 0))
+NORTH, SOUTH = 0.8, 0.42
 
 
 # --- what stands around a room
@@ -144,14 +148,15 @@ def _quads(rows, columns):
     return np.stack([corner, corner + 1, corner + columns + 1, corner + columns], axis=1)
 
 
-def _field(piece, height, color, mould, most, steps=72, sharp=38, often=6, columns=None, warp=None):
+def _field(piece, height, color, mould, most, steps=72, sharp=38, often=6, columns=None, rows=None, warp=None):
     """The ground: a sheet of rock at `height(x, y)`, and the cliff under it, which the void shows.
 
-    Where it stands upright it takes more `columns`, and `warp` breaks its face. The cliff takes one
-    point of the edge in `often`: ground that rises and falls needs more.
+    Where it stands upright it takes more `columns` or `rows`, and `warp` breaks its face. The cliff
+    takes one point of the edge in `often`: ground that rises and falls needs more.
     """
     line = (np.arange(steps + 1) / steps * 2 - 1) * EDGE
     columns = line if columns is None else columns
+    line = line if rows is None else rows
     x, y = np.meshgrid(columns, line)
     points = np.stack([x.ravel(), y.ravel(), height(x, y).ravel()], axis=1)
     piece.lay(warp(points) if warp else points, _quads(len(line), len(columns)), color, mould, sharp=sharp, most=most, rock=True)
@@ -402,17 +407,47 @@ def _den(piece, rough):
 
 
 def _squeeze(piece, rough):
-    """Two walls that almost touch at each end: one goes through sideways."""
-    _field(piece, lambda x, y: _worn(x, y, 8), *_floor(8, lush=0.15), 560)
-    for end in (-1, 1):
-        for side in (-1, 1):
-            seed = 60 + end * 2 + side
-            # Polished by everyone who went through.
-            thin = lambda p, k=side: np.stack([p[:, 0], k * np.maximum(p[:, 1] * k, 0.1), p[:, 2]], axis=1)  # noqa: E731
-            for x, y, z, size in ((0.76, 0.42, 0.2, (0.2, 0.33, 0.3)), (0.74, 0.38, 0.56, (0.17, 0.27, 0.26)), (0.78, 0.44, 0.84, (0.13, 0.2, 0.16))):
-                piece.crag(rough, (x * end, y * side, z), size, rocky(seed, CLIFF, CREST, lush=0.25), 8, thin)
-    flora.brackets(piece, rough, (0.62, 0.36, 0.24), (-1, -0.2), CYAN, 3, 0.07)
-    _stones(piece, rough, [(x, y, rough.uniform(0.03, 0.07)) for x, y in _quarters(rough, 7, 0.78, 1.0)])
+    """A crevice: the rock has split from one end of the room to the other, as wide as a caver is thick."""
+
+    def height(x, y):
+        # `y` counts from the bottom of the crevice, which `warp` bends.
+        half = 0.17 + 0.02 * _noise(x, np.sign(y), 3.2, 61)
+        wall = step(half - 0.03, half + 0.035, np.abs(y))
+        ends = step(1.0, 0.86, np.abs(x) + 0.07 * _noise(0 * x, y, 3.4, 62))
+        top = np.where(y > 0, NORTH, SOUTH) * (1 + 0.12 * _noise(x, y, 2.6, 63)) + 0.05 * _noise(x, y, 7, 64)
+        # Away from the edge it goes down in steps, towards the walls of the room.
+        top -= 0.12 * step(0.5, 0.62, np.abs(y) + 0.08 * _noise(x, y, 3, 65))
+        return _worn(x, y, 8) + wall * ends * top
+
+    def warp(points):
+        x, y, z = points.T
+        side = np.where(y > 0, 1, -1)
+        face = step(0.05, 0.16, z) * step(0.34, 0.2, np.abs(y))
+        # It bulges over whoever goes through, and never closes on them.
+        bulge = broken(np.stack([x, 0 * y + side, z], axis=1), 66, 0.26, 0.07)
+        y = y - side * np.minimum(bulge, 0.05) * face
+        points[:, 1] = y + _along(SEAM, x) * step(EDGE, 0.5, np.abs(y))
+        return points
+
+    floor, creep = _floor(8, "#1b3a52", "#4d86a6", 0.15)
+    cliff, _ = rocky(67, CLIFF, CREST, lush=0.25)
+
+    def color(p, facing):
+        bands = 0.5 + 0.5 * np.sin(p[:, 2] * 34 + 3 * clouds(p, 2.0, 68, 2))
+        rock = blend(cliff(p, facing), rgb("#6f9db4"), bands * 0.2)
+        tone = blend(floor(p, facing), rock, step(0.02, 0.1, p[:, 2]))
+        # Light does not get to the bottom of it.
+        deep = step(0.45, 0.05, p[:, 2]) * step(0.26, 0.16, np.abs(p[:, 1] - _along(SEAM, p[:, 0]))) * step(1.0, 0.8, np.abs(p[:, 0]))
+        return tone * (1 - 0.45 * deep)[:, None]
+
+    wide, near = np.linspace(0.36, EDGE, 15), np.linspace(0.13, 0.3, 11)
+    half = np.concatenate([near, wide])
+    rows = np.concatenate([-half[::-1], [-0.06, 0, 0.06], half])
+    _field(piece, height, color, creep, 2700, steps=78, sharp=32, often=3, rows=rows, warp=warp)
+    for x, y, z, size in ((-0.55, 0.5, NORTH, 0.2), (0.3, 0.56, NORTH, 0.24), (0.68, 0.42, NORTH * 0.9, 0.13), (-0.25, -0.5, SOUTH, 0.16), (0.55, -0.56, SOUTH, 0.2), (-0.7, -0.52, SOUTH * 0.9, 0.12)):
+        piece.crag(rough, (x, y, z), (size, size * 0.8, size * 0.6), rocky(69, CLIFF, CREST, lush=0.3))
+    flora.brackets(piece, rough, (-0.62, 0.16, 0.42), (0.2, -1), CYAN, 3, 0.07)
+    _stones(piece, rough, [(x, y, rough.uniform(0.03, 0.06)) for x, y in _quarters(rough, 6, 1.0, 1.1, 22)])
 
 
 def _ledge(piece, rough):

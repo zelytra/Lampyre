@@ -6,7 +6,7 @@ import type { Cue } from '../game/store';
 import type { GameView } from '../protocol/GameView';
 import type { Prowler } from '../protocol/Prowler';
 import { prowlerMoveOf } from './gestures';
-import { footing, groundAt, prowlerSpot, type Spot, toWorld } from './layout';
+import { groundAt, perch, prowlerSpot, type Spot, toWorld } from './layout';
 import { preloadModel, useDressedActor } from './model';
 import skin from './models/prowler-skin.webp';
 import stilts from './models/prowler.glb?url';
@@ -34,7 +34,7 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   const { pos } = prowler;
   const [x, , z] = toWorld(pos);
   const room = tileAt(view.tiles, pos);
-  const [dx, dz] = footing(spot, room);
+  const [dx, dz] = perch(spot, room);
   const target = [x + dx, groundAt(room, [dx, dz]), z + dz] as const;
   const start = useRef([...target] as [number, number, number]);
 
@@ -54,7 +54,7 @@ function ProwlerFigure({ prowler, view, cue, spot, hunting }: ProwlerFigureProps
   useFrame((_, delta) => {
     if (!figure.current) return;
     const { position, rotation } = figure.current;
-    const way = travel(position, target, view.tiles, PACE, delta);
+    const way = travel(position, target, view.tiles, PACE, delta, true);
     if (way.left > 0.05) heading.current = way.heading;
     const moving = way.left > 0.02;
     position.y = MathUtils.damp(position.y, way.ground, way.grade ? 30 : 10, delta);

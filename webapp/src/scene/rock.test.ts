@@ -1,8 +1,20 @@
 import { type BufferGeometry, Mesh, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Feature } from '../protocol/Feature';
-import { angleOf, APOTHEM, footing, groundAt, prowlerSpot, standingSpot, steepAt } from './layout';
+import { tile } from '../test/views';
+import {
+  angleOf,
+  APOTHEM,
+  footing,
+  groundAt,
+  inFile,
+  perch,
+  prowlerSpot,
+  standingSpot,
+  steepAt,
+} from './layout';
 import rooms from './models/rooms.glb?inline';
+import { travel } from './motion';
 import { buildRoom, type Kit, kitOf } from './rock';
 
 const EAST_ONLY = 0b0001;
@@ -71,7 +83,7 @@ test('an open side leaves the way free, a closed one is walled', () => {
 });
 
 test.each(FEATURES)('one can walk out of a room of the kind %s', (feature) => {
-  // Two stones almost touch at the ends of a squeeze: that is what it is.
+  // The two walls of a squeeze almost touch: that is what it is.
   const width = feature === 'squeeze' ? 0.08 : 0.3;
   // A ledge and a slide go up and down: the way is clear when nothing stands on their ground.
   const ground = (x: number, z: number) => groundAt({ feature, slope: 0 }, [x, z]);
@@ -150,5 +162,46 @@ describe.each(['den', 'ledge', 'slide'] as const)('in a %s', (feature) => {
         // A stone at the edge of a den may be stood on.
         expect(over).toBeLessThan(feature === 'den' ? 0.3 : 0.1);
       }
+  });
+});
+
+describe.each([0, 1])('a crevice turned to %i', (turns) => {
+  const openings = 0b0101 << turns;
+  const room = tile({ feature: 'squeeze', openings });
+  const beyond = tile({ pos: { x: 1 - turns, y: turns }, openings });
+  const [x, z] = [Math.cos(angleOf(turns)), Math.sin(angleOf(turns))];
+  let rock: BufferGeometry;
+  beforeAll(() => {
+    rock = build('squeeze', 1, null, openings);
+  });
+
+  it('is gone through between two walls, close on both sides', () => {
+    const point = new Vector3(-1.1 * x, 0, -1.1 * z);
+    const walls = { left: 0, right: 0, steps: 0 };
+    for (let step = 0; step < 400; step += 1) {
+      travel(point, [2.2 * x, 0, 2.2 * z], [room, beyond], 2.5, 0.02);
+      if (Math.abs(point.x * x + point.z * z) > 0.75) continue;
+      expect(rockAt(rock, [point.x, point.z])).toBeLessThan(0.1);
+      walls.steps += 1;
+      if (rockAt(rock, [point.x - 0.34 * z, point.z - 0.34 * x]) > 0.3) walls.left += 1;
+      if (rockAt(rock, [point.x + 0.34 * z, point.z + 0.34 * x]) > 0.3) walls.right += 1;
+    }
+    expect(walls.steps).toBeGreaterThan(50);
+    expect(walls.left).toBe(walls.steps);
+    expect(walls.right).toBe(walls.steps);
+    expect(point.x * x + point.z * z).toBeCloseTo(2.2);
+  });
+
+  it.each([1, 2, 4])('has room for %i explorers, one behind the other', (total) => {
+    const spots = Array.from({ length: total }, (_, index) => footing(inFile(index, total), room));
+    for (const spot of spots) expect(rockAt(rock, spot)).toBeLessThan(0.1);
+    for (const [index, [ax, az]] of spots.slice(1).entries())
+      expect(Math.hypot(ax - spots[index][0], az - spots[index][1])).toBeGreaterThan(0.35);
+  });
+
+  it('has a prowler wait on top of it', () => {
+    const at = perch(prowlerSpot(0, 1, true), room);
+    expect(groundAt(room, at)).toBeGreaterThan(0.5);
+    expect(Math.abs(rockAt(rock, at) - groundAt(room, at))).toBeLessThan(0.2);
   });
 });

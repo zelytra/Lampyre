@@ -13,6 +13,7 @@ export const MOVES = [
   'Run',
   'Climb',
   'Slip',
+  'Sidle',
   'Hidden',
   'Swim',
   'Down',
