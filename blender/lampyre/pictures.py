@@ -238,8 +238,22 @@ def cave(folder, rig, models, draft=False):
 # --- the classes
 
 
+# Each class caught at its trade: the move, the moment of it that tells the most, and how far to lift
+# those who bend, for the eight heads to be about as high.
+POSES = {
+    "diver": ("Reel", 21, 0),
+    "scout": ("Scan", 20, 0),
+    "geologist": ("Strike", 10, 0),
+    "engineer": ("Drill", 20, 0.08),
+    "climber": ("Rig", 36, 0.1),
+    "medic": ("Light", 12, 0),
+    "bodyguard": ("Light", 12, 0),
+    "leader": ("Point", 12, 0),
+}
+
+
 def portraits(folder, rig, models, draft=False):
-    """Each class from the waist up, lit by the cave, with nothing behind them."""
+    """Each class from the thighs up, lit by the cave, with nothing behind them."""
     stage.use_graphics_card()
     bpy.context.scene.render.film_transparent = True
     _world("#123349", 0.5)
@@ -249,9 +263,10 @@ def portraits(folder, rig, models, draft=False):
     for model in models:
         model.hide_render = True
     for model in models:
-        statue = _statue(rig, model, "Idle", 1, (0, 0, 0), math.radians(20))
+        move, frame, lift = POSES[model.name]
+        statue = _statue(rig, model, move, frame, (0, 0, lift), math.radians(20))
         path = os.path.join(folder, model.name + ".png")
-        stage.shoot(path, (0, -3.1, 0.88), (0, 0, 0.79), 200 if draft else 400, 250 if draft else 500, 158, 32 if draft else 128)
+        stage.shoot(path, (0, -3.1, 0.95), (0, 0, 0.86), 200 if draft else 800, 160 if draft else 640, 131, 32 if draft else 128)
         _save(path, 82)
         bpy.data.objects.remove(statue)
 

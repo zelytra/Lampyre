@@ -5,15 +5,14 @@ import { useGame } from '../../game/store';
 import { forgetTicket } from '../../net/tickets';
 import type { Difficulty } from '../../protocol/Difficulty';
 import type { Lobby as LobbyState } from '../../protocol/Lobby';
-import { portraitOf } from '../../pictures';
 import { Button } from '../../shared/Button';
 import { Cave } from '../../shared/Cave';
-import { Marked } from '../../shared/Marked';
 import { RoleBadge } from '../../shared/RoleBadge';
 import { ROLES } from '../../shared/roles';
 import { Toast } from '../../shared/Toast';
 import fields from '../../styles/fields.module.css';
 import styles from './Lobby.module.css';
+import { RoleCard } from './RoleCard';
 
 const DIFFICULTIES: Difficulty[] = ['calm', 'steady', 'ruthless'];
 
@@ -113,37 +112,25 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
             {t('lobby.each', { count: max, players: lobby.players.length })}
           </p>
         )}
-        {ROLES.map((role) => {
-          const holder = lobby.players.find((player) => player.roles.includes(role));
-          const chosen = mine.includes(role);
-          return (
-            <button
-              key={role}
-              type="button"
-              className={styles.role}
-              aria-pressed={chosen}
-              disabled={holder !== undefined && !chosen}
-              onClick={() => {
-                // The team would be too small without them: another one has to take their place.
-                if (!chosen || mine.length > min) send({ type: 'pickRole', role });
-              }}
-            >
-              <span className={styles.portrait}>
-                <img src={portraitOf(role)} alt="" width="400" height="500" />
-              </span>
-              <span>
-                <strong>{t(`role.${role}.name`)}</strong> <Marked>{t(`role.${role}.lives`)}</Marked>
-                <span className={styles.about}>
-                  <Marked>
-                    {holder && !chosen
-                      ? t('lobby.takenBy', { name: holder.name })
-                      : t(`role.${role}.about`)}
-                  </Marked>
-                </span>
-              </span>
-            </button>
-          );
-        })}
+        <p className={styles.about}>{t('lobby.rankHint')}</p>
+        <div className={styles.deck}>
+          {ROLES.map((role) => {
+            const chosen = mine.includes(role);
+            const holder = lobby.players.find((player) => player.roles.includes(role));
+            return (
+              <RoleCard
+                key={role}
+                role={role}
+                chosen={chosen}
+                holder={chosen ? undefined : holder?.name}
+                onPick={() => {
+                  // The team would be too small without them: another one has to take their place.
+                  if (!chosen || mine.length > min) send({ type: 'pickRole', role });
+                }}
+              />
+            );
+          })}
+        </div>
       </fieldset>
 
       <fieldset className={styles.difficulties} disabled={!isHost}>

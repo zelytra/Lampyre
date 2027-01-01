@@ -16,7 +16,7 @@ const BUDGETS = [
   { name: '3D models', match: /\.glb$/, limit: 3190 },
   // Measured at 835 kB for the eight of them. A game fetches those of its explorers, six at most.
   { name: 'explorers’ pictures', match: /^explorers-.*\.webp$/, limit: 960 },
-  // Measured at 435 kB: the cave behind the menus, in four sizes of which a screen fetches one (130 kB
+  // Measured at 458 kB: the cave behind the menus, in four sizes of which a screen fetches one (130 kB
   // at most), the eight portraits of the lobby and the rim of rock around the board.
   {
     name: 'pictures of the menus',
