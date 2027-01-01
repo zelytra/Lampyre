@@ -1,4 +1,4 @@
-import { type CSSProperties, useId } from 'react';
+import { type CSSProperties, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Role } from '../../protocol/Role';
 import { CaveArt } from '../../shared/CaveArt';
@@ -11,6 +11,7 @@ import { ROLE_COLOR } from '../../shared/roleColor';
 import { ROLES } from '../../shared/roles';
 import { Scribble } from '../../shared/Scribble';
 import { TRADE } from '../../shared/trades';
+import { PowerScene } from './powers/PowerScene';
 import styles from './RoleCard.module.css';
 
 const POWERS = ['first', 'second'] as const;
@@ -23,40 +24,70 @@ interface RoleCardProps {
   onPick: () => void;
 }
 
-/** An explorer as a card to pick: their pawn, their lives, what they can do and for how much. */
+/**
+ * An explorer as a card to pick: their pawn, their lives, what they can do and for how much. A power
+ * that is clicked is played in the picture, in the place of the pawn.
+ */
 export function RoleCard({ role, chosen, holder, onPick }: RoleCardProps) {
   const { t } = useTranslation();
   const id = useId();
+  const [played, setPlayed] = useState<(typeof POWERS)[number] | null>(null);
   const taken = holder !== undefined;
   const art = artOf(`role/${role}`);
   return (
-    <button
-      type="button"
+    <div
+      role="group"
       className={styles.card}
       style={{ '--role': ROLE_COLOR[role] } as CSSProperties}
-      aria-pressed={chosen}
-      aria-labelledby={taken ? `${id}name ${id}holder` : `${id}name`}
-      aria-describedby={`${id}about`}
-      disabled={taken}
-      onClick={onPick}
+      aria-labelledby={`${id}name`}
+      data-chosen={chosen}
+      data-taken={taken}
     >
+      {/* All of the card but its powers. */}
+      <button
+        type="button"
+        className={styles.pick}
+        aria-pressed={chosen}
+        aria-labelledby={taken ? `${id}name ${id}holder` : `${id}name`}
+        aria-describedby={`${id}motto`}
+        disabled={taken}
+        onClick={onPick}
+      />
       <span className={styles.window}>
-        <CaveArt tint={ROLE_COLOR[role]} seed={ROLES.indexOf(role) + 3} className={styles.cave} />
-        <Scribble className={styles.trade}>
-          <path d={TRADE[role]} transform="translate(14.5 7.5) scale(1.46)" strokeWidth="1.7" />
-        </Scribble>
-        {art ? <RoleBadge role={role} /> : <Pawn role={role} />}
+        {played ? (
+          <PowerScene key={played} role={role} power={played} />
+        ) : (
+          <>
+            <CaveArt
+              tint={ROLE_COLOR[role]}
+              seed={ROLES.indexOf(role) + 3}
+              className={styles.cave}
+            />
+            <Scribble className={styles.trade}>
+              <path d={TRADE[role]} transform="translate(14.5 7.5) scale(1.46)" strokeWidth="1.7" />
+            </Scribble>
+            {art ? <RoleBadge role={role} /> : <Pawn role={role} />}
+          </>
+        )}
       </span>
       <strong id={`${id}name`} className={styles.name}>
         {t(`role.${role}.name`)}
       </strong>{' '}
-      <span id={`${id}about`} className={styles.about}>
-        <span className={styles.lives}>
+      <div className={styles.about}>
+        <span className={styles.lives} data-aside={played !== null}>
           <Marked>{t(`role.${role}.lives`)}</Marked>
         </span>{' '}
-        <span className={styles.motto}>{t(`role.${role}.motto`)}</span>{' '}
+        <span id={`${id}motto`} className={styles.motto}>
+          {t(`role.${role}.motto`)}
+        </span>{' '}
         {POWERS.map((power) => (
-          <span key={power} className={styles.power}>
+          <button
+            key={power}
+            type="button"
+            className={styles.power}
+            aria-pressed={played === power}
+            onClick={() => setPlayed(played === power ? null : power)}
+          >
             <strong className={styles.skill}>{t(`role.${role}.powers.${power}.name`)}</strong>{' '}
             <span className={styles.cost}>
               <Marked>{t(`role.${role}.powers.${power}.cost`)}</Marked>
@@ -64,9 +95,12 @@ export function RoleCard({ role, chosen, holder, onPick }: RoleCardProps) {
             <span className={styles.effect}>
               <Marked>{t(`role.${role}.powers.${power}.about`)}</Marked>
             </span>{' '}
-          </span>
+            <svg viewBox="0 0 16 16" className={styles.play} aria-hidden="true">
+              <path d={played === power ? 'M4 4h8v8H4z' : 'M5 3l8 5-8 5z'} />
+            </svg>
+          </button>
         ))}
-      </span>
+      </div>
       <span className={styles.foot}>
         <span>
           <Icon name="prowler" /> {t(`role.${role}.rank`)}
@@ -74,6 +108,6 @@ export function RoleCard({ role, chosen, holder, onPick }: RoleCardProps) {
         {taken && <span id={`${id}holder`}>{t('lobby.takenBy', { name: holder })}</span>}
         {chosen && <span className={styles.chosen}>{t('lobby.chosen')}</span>}
       </span>
-    </button>
+    </div>
   );
 }

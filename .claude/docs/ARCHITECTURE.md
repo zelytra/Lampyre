@@ -94,5 +94,10 @@ flat by the menus: only the paint of `shared/roleColor.ts` tells them apart.
 of the board. A title brushed on a card composes `styles/banner.module.css`, and `CaveArt` is the
 picture at the back of the cards.
 
+**A power is a scene.** `features/lobby/powers/scenes.ts` holds, for each power of each explorer, the
+rooms on a small table and who moves on it, when; `stage.ts` turns that into the frames of a browser
+animation. A scene shows what the engine does and decides nothing: a power that changes in `rules.json`
+or in the engine is changed there too. Under `prefers-reduced-motion` it stands still on its `still`.
+
 The 3D part is loaded when a game is played, not with the home page.
 `webapp/scripts/check-bundle-size.mjs` holds the budget of each.

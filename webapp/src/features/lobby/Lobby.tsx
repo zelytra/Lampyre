@@ -129,6 +129,7 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
           </p>
         )}
         <p className={styles.about}>{t('lobby.rankHint')}</p>
+        <p className={styles.about}>{t('lobby.powerHint')}</p>
         <div className={styles.deck}>
           {ROLES.map((role) => {
             const chosen = mine.includes(role);

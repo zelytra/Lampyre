@@ -53,6 +53,7 @@
     "takenBy": "Taken by {{name}}",
     "chosen": "Chosen",
     "rankHint": "Of two explorers as close, a prowler goes for the lower rank.",
+    "powerHint": "Tap a power to see it in action.",
     "difficulty": "Difficulty",
     "start": "Go down",
     "waiting": "The expedition leader will start the descent.",
