@@ -13,7 +13,7 @@
     "open": "Ouvrir une expédition",
     "code": "Code d'invitation",
     "join": "Rejoindre",
-    "rules": "Lire les règles"
+    "rules": "Comment on joue"
   },
   "join": {
     "title": "On t'attend en bas",
@@ -476,7 +476,7 @@
     "out": "sur la sortie",
     "concealed": "caché",
     "journal": "Journal",
-    "help": "Aide",
+    "help": "Tuto",
     "skip": "Passer",
     "setup": "Les pions prennent place sur la tuile de départ.",
     "recenter": "Recentrer la vue",
@@ -551,39 +551,6 @@
     "again": "Repartir",
     "waiting": "Le chef d'expédition peut relancer une descente.",
     "home": "Accueil"
-  },
-  "help": {
-    "title": "Comment on joue",
-    "goal": "Le câble du monte-charge a rompu. Une autre sortie, le puits de lumière, se cache parmi les 6 dernières salles du gouffre. Trouvez-la, et rejoignez-la tous. Un absent vaut l'argent, deux le bronze, trois la défaite.",
-    "signsTitle": "Les signes",
-    "signs": {
-      "action": "Une action. Le nombre de chronos dit ce qu'une action coûte.",
-      "life": "Un point de vie. Sans aucun, un explorateur est à terre.",
-      "die": "Un jet de dé, et la plus petite face qui réussit."
-    },
-    "piecesTitle": "Les pièces",
-    "pieces": {
-      "flood": "Jeton bleu à ronds dans l'eau : la salle est inondée.",
-      "rubble": "Jeton de pierres : un éboulis, personne ne passe.",
-      "spores": "Nuage vert : l'air de la salle est toxique.",
-      "rope": "Petite tuile à corde : elle est fixée, on peut grimper.",
-      "blast": "Petite tuile à brèche : un passage ouvert à l'explosif.",
-      "down": "Pion couché : l'explorateur est à terre.",
-      "hidden": "Pion sous cloche : il se cache des rôdeurs.",
-      "active": "Anneau doré : c'est à ce pion de jouer."
-    },
-    "roomsTitle": "Les salles",
-    "rolesTitle": "Les explorateurs",
-    "roundTitle": "Une manche",
-    "round": "Chaque explorateur joue à son tour. Puis les rôdeurs avancent, et une carte de danger est tirée : elle reste affichée toute la manche suivante. Enfin, un autre explorateur ouvre la manche.",
-    "turnTitle": "Ton tour",
-    "turn": "Tu as [action 2] à dépenser. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Courir, soigner, nager, se faufiler, déblayer, fixer une corde et se cacher prennent [action 2]. Une fois par tour, tu peux te dépasser pour [action 1] de plus. Les actions grisées disent pourquoi elles le sont.",
-    "dieTitle": "Le dé",
-    "die": "Un jet réussit sur [die 4]. Se cacher réussit à coup sûr à la troisième manche de suite.",
-    "prowlersTitle": "Les rôdeurs",
-    "prowlers": "Une carte Rôde en fait sortir un, de la tanière libre la plus proche de l'un de vous. Il n'y en a jamais plus de 3. Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Un rôdeur qui n'a personne à cette distance s'en va. À distance égale, ils préfèrent le rang le plus bas, écrit sur la carte de chacun. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
-    "echoesTitle": "Les dangers",
-    "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case bleue pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer. Laisse la souris sur une salle, ou le doigt appuyé, pour savoir ce qu'elle fait. Touche un équipier dans la liste pour voir sa fiche."
   },
   "risk": {
     "prowlerAhead": "Un rôdeur est là : il te mettrait à terre",

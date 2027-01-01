@@ -1,4 +1,4 @@
-/** Where a piece is on the little table of a card, counted in tiles from its middle. */
+/** Where a piece is on a little table, counted in tiles from its middle. */
 export interface Pose {
   x: number;
   y: number;
@@ -8,6 +8,8 @@ export interface Pose {
   turn: number;
   size: number;
   show: number;
+  /** 1 shows its face, 0 only its edge: a card is turned over between the two. */
+  face: number;
   /** 1 faces whoever looks, as a pawn on its foot. 0 lies flat on the table, as a tile. */
   up: number;
 }
@@ -24,16 +26,16 @@ export interface Move {
 /** How far the table leans back, in degrees. */
 export const LEAN = 48;
 
-const REST: Pose = { x: 0, y: 0, z: 0, turn: 0, size: 1, show: 1, up: 1 };
+const REST: Pose = { x: 0, y: 0, z: 0, turn: 0, size: 1, show: 1, face: 1, up: 1 };
 const STEPS = 8;
 
 const tiles = (count: number) => `calc(var(--tile) * ${Number(count.toFixed(3))})`;
 const soft = (part: number) => part * part * (3 - 2 * part);
 
 export const poseOf = (pose: Partial<Pose>) => {
-  const { x, y, z, turn, size, show, up } = { ...REST, ...pose };
+  const { x, y, z, turn, size, show, face, up } = { ...REST, ...pose };
   return {
-    transform: `translate3d(${tiles(x)}, ${tiles(y)}, ${tiles(z)}) rotateX(${(-LEAN * up).toFixed(1)}deg) rotate(${turn.toFixed(1)}deg) scale(${size.toFixed(3)})`,
+    transform: `translate3d(${tiles(x)}, ${tiles(y)}, ${tiles(z)}) rotateX(${(-LEAN * up).toFixed(1)}deg) rotate(${turn.toFixed(1)}deg) scale(${(size * face).toFixed(3)}, ${size.toFixed(3)})`,
     opacity: show,
   };
 };
@@ -58,4 +60,23 @@ export function framesOf(from: Partial<Pose>, moves: readonly Move[], last: numb
   }
   frames.push({ offset: 1, ...poseOf(pose) });
   return frames;
+}
+
+/** The table as it is seen, when who looks goes round it or comes closer. */
+export function viewOf(
+  moves: readonly { at: number; for: number; turn?: number; zoom?: number }[],
+  last: number,
+): Keyframe[] {
+  const seen = (turn: number, zoom: number) => ({
+    transform: `rotateY(${turn}deg) rotateX(${LEAN}deg) scale(${zoom})`,
+    easing: 'ease-in-out',
+  });
+  let [turn, zoom] = [0, 1];
+  const frames: Keyframe[] = [{ offset: 0, ...seen(turn, zoom) }];
+  for (const move of moves) {
+    frames.push({ offset: move.at / last, ...seen(turn, zoom) });
+    ({ turn = turn, zoom = zoom } = move);
+    frames.push({ offset: (move.at + move.for) / last, ...seen(turn, zoom) });
+  }
+  return [...frames, { offset: 1, ...seen(turn, zoom) }];
 }

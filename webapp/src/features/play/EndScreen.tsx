@@ -6,7 +6,7 @@ import { Button } from '../../shared/Button';
 import { RoleBadge } from '../../shared/RoleBadge';
 import { useNameList } from '../../shared/useNameList';
 import styles from './EndScreen.module.css';
-import { Medal } from './Medal';
+import { Medal } from '../../shared/Medal';
 import { useExplorerName } from './useExplorerName';
 
 /** What an expedition can end with, from the best to the worst. */

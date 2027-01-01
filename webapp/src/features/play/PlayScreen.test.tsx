@@ -29,6 +29,15 @@ test('the help opens by itself the first time only', () => {
   expect(screen.getByRole('dialog', { name: 'Comment on joue' })).toBeInTheDocument();
 });
 
+test('the tutorial is one press away during a game', () => {
+  show();
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Tuto' }));
+  expect(screen.getByRole('dialog', { name: 'Comment on joue' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
 test('a browser whose scrollTo returns a promise can leave the screen', () => {
   Element.prototype.scrollTo = (() => Promise.resolve()) as never;
   const { unmount } = show();

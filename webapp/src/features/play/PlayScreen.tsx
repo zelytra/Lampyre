@@ -7,7 +7,7 @@ import type { Action } from '../../protocol/Action';
 import type { Cell } from '../../protocol/Cell';
 import { Board } from '../../scene/Board';
 import { Button } from '../../shared/Button';
-import { HelpDialog } from '../../shared/HelpDialog';
+import { Guide } from '../../shared/guide/Guide';
 import { IconButton } from '../../shared/IconButton';
 import { Toast } from '../../shared/Toast';
 import { BoardBoundary } from './BoardBoundary';
@@ -84,11 +84,7 @@ export default function PlayScreen() {
           path="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M12 10v4M10 12h4"
           onClick={() => setRecenter((count) => count + 1)}
         />
-        <IconButton
-          label={t('board.help')}
-          path="M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.2.7-1.7 1.3-1.7 2.7M12 18.5v.01"
-          onClick={() => setHelp(true)}
-        />
+        <Button onClick={() => setHelp(true)}>{t('board.help')}</Button>
       </StatusBar>
 
       <div className={styles.board}>
@@ -180,7 +176,7 @@ export default function PlayScreen() {
           onAgain={() => send({ type: 'playAgain' })}
         />
       )}
-      {help && !setting && <HelpDialog onClose={closeHelp} />}
+      {help && !setting && <Guide onClose={closeHelp} />}
       <Toast />
     </div>
   );

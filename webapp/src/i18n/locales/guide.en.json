@@ -1,0 +1,184 @@
+{
+  "title": "How to play",
+  "contents": "Chapters",
+  "reference": "Cheat sheet",
+  "previous": "Back",
+  "next": "Next",
+  "done": "Let's go",
+  "count": "{{step}} / {{total}}",
+  "powers": "Click a power to see it played.",
+  "chapters": {
+    "expedition": "The expedition",
+    "turn": "Your turn",
+    "prowlers": "The prowlers",
+    "dangers": "The dangers",
+    "end": "The end"
+  },
+  "steps": {
+    "goal": {
+      "title": "Find the other way out",
+      "lines": [
+        "The lift cable has snapped. You are all at the bottom of the pit.",
+        "Discover it room by room. The way out, the skylight, is among the last 6.",
+        "All get there before the lamps die."
+      ]
+    },
+    "round": {
+      "title": "A round",
+      "lines": [
+        "Each explorer plays a turn, one after the other.",
+        "The prowlers move by one room.",
+        "A danger card is drawn. It stays in view for the whole next round.",
+        "The next explorer opens the new round."
+      ]
+    },
+    "crew": {
+      "title": "Eight explorers",
+      "lines": [
+        "Each one has two powers that nobody else has.",
+        "During a game, press a name in the turn order to open their card. Click a power to see it played."
+      ]
+    },
+    "turn": {
+      "title": "Two actions a turn",
+      "lines": [
+        "Your turn starts with [action 2].",
+        "Moving, revealing or exploring takes [action 1]. Running, healing or clearing takes [action 2].",
+        "Once a turn, push yourself for [action 1] more. But at the end of the turn, a failed roll costs you [life 1].",
+        "Not sure? Follow the advice. And a greyed-out action says why it is."
+      ]
+    },
+    "screen": {
+      "title": "On the board",
+      "lines": [
+        "Golden square: move. Pale square: run. Blue square: reveal or explore.",
+        "A red circle? The room is under threat.",
+        "Rest the mouse on a room, or keep a finger on it, to know what it does.",
+        "Drag to turn the view. Pinch, or use the wheel, to zoom."
+      ]
+    },
+    "discover": {
+      "title": "Into the unknown",
+      "lines": [
+        "Pick a blue square, then reveal or explore. You decide before you see the room.",
+        "Reveal: you place the room you draw, and stay where you are.",
+        "Explore: the same, but you step in at once."
+      ]
+    },
+    "place": {
+      "title": "Placing the room",
+      "lines": [
+        "Place it on the free exit of your choice, even if you were aiming at another.",
+        "Turn it as you like, as long as it opens on your room. A dead end only fits one way.",
+        "It cannot seal the last passage to the unknown. If it fits nowhere, you draw the next one."
+      ]
+    },
+    "move": {
+      "title": "Moving",
+      "lines": [
+        "Move: to a room next to yours, for [action 1].",
+        "Run: up to 3 rooms in a row, for [action 2].",
+        "The passage has to be open on both sides. A wall stops you, and nobody moves diagonally."
+      ]
+    },
+    "passages": {
+      "title": "Hard ways through",
+      "lines": [
+        "Squeeze: squeeze in, for [action 2].",
+        "Flooded basin: swim, for [action 2].",
+        "Cave-in: you can leave it, not enter it. Clear it, for [action 2]."
+      ]
+    },
+    "ropes": {
+      "title": "Ledges and drops",
+      "lines": [
+        "Ledge: a sheer wall. Without a rope, you stay at its foot.",
+        "Set a rope: [action 2], and a roll of [die 4]. It stays there for everyone.",
+        "Drop: as soon as you step in, you slide to the bottom. Without a rope, there is no way back up."
+      ]
+    },
+    "dice": {
+      "title": "The die",
+      "lines": [
+        "A roll passes on [die 4]. The leader's, on [die 3].",
+        "Rough ground: roll the die as you step in. If it fails, you lose [life 1].",
+        "You also roll it to set a rope, to hide, when you push yourself, and during a tremor."
+      ]
+    },
+    "lives": {
+      "title": "Staying on your feet",
+      "lines": [
+        "You have [life 3]. With none left, you are down, and no longer play.",
+        "A teammate in your room heals you, for [action 2]: [life 1] back, and you are on your feet.",
+        "You can also heal yourself, before you fall."
+      ]
+    },
+    "prowlers": {
+      "title": "A prowler is after you",
+      "lines": [
+        "A Prowl card brings one out, from the free den that is the closest to you. Never more than 3 at once.",
+        "Each round, it moves by one room towards the closest standing explorer. Only walls stop it.",
+        "If it reaches you, you lose all your lives."
+      ]
+    },
+    "escape": {
+      "title": "Getting away from them",
+      "lines": [
+        "Of two explorers as close, it prefers the lower rank, written on the card of each.",
+        "Hide, for [action 2] and a roll of [die 4]: no prowler is after you for the round. The third round in a row, it cannot fail.",
+        "With nobody to go for within 7 rooms, it leaves."
+      ]
+    },
+    "waters": {
+      "title": "The flood and the gas",
+      "lines": [
+        "Flood: every basin is flooded, for the whole game. Being in one costs [life 1].",
+        "Gas: being in a gas pocket costs [life 2].",
+        "Until the next card, stepping into one costs as much."
+      ]
+    },
+    "quakes": {
+      "title": "The cave-in and the tremor",
+      "lines": [
+        "Cave-in: a die is rolled. The faults that bear its face come down, and being in one costs [life 3].",
+        "Tremor: everyone rolls the die, wherever they are. A failure costs [life 1].",
+        "A ×2 card applies twice in a row."
+      ]
+    },
+    "dark": {
+      "title": "Pitch dark",
+      "lines": [
+        "Each round takes a card from the deck. “Before dark”, at the top of the screen, says how many are left.",
+        "When it is empty, the lamps die.",
+        "At the end of each round, outside the exit, a failed roll and the pit takes you."
+      ]
+    },
+    "ending": {
+      "title": "Who makes it home?",
+      "lines": [
+        "The game ends when nobody is left standing in the pit.",
+        "Everyone is out: gold. One missing: silver. Two: bronze. Three or more: defeat."
+      ]
+    }
+  },
+  "signsTitle": "The signs",
+  "signs": {
+    "action": "One action. The number of stopwatches says what an action costs.",
+    "life": "One life. With none left, an explorer is down.",
+    "die": "A roll of the die, and the lowest face that passes."
+  },
+  "piecesTitle": "The pieces",
+  "pieces": {
+    "flood": "Blue token with rings: the room is flooded.",
+    "rubble": "Token of stones: a cave-in, nobody gets through.",
+    "spores": "Green cloud: the air of the room is toxic.",
+    "rope": "Small rope tile: it is fixed, the way up is open.",
+    "blast": "Small breach tile: a passage opened with a charge.",
+    "down": "Pawn lying down: the explorer is down.",
+    "hidden": "Pawn under a cover: it hides from the prowlers.",
+    "active": "Golden ring: this pawn is the one to play."
+  },
+  "roomsTitle": "The rooms",
+  "echoesTitle": "The dangers",
+  "rolesTitle": "The explorers"
+}

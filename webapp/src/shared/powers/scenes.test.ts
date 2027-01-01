@@ -1,5 +1,6 @@
 import { ROLES } from '../roles';
-import { type Actor, SCENES } from './scenes';
+import type { Actor } from '../stage/actors';
+import { SCENES } from './scenes';
 
 const all = ROLES.flatMap((role) =>
   (['first', 'second'] as const).map((power) => ({ role, power, scene: SCENES[role][power] })),

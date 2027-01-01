@@ -94,10 +94,16 @@ flat by the menus: only the paint of `shared/roleColor.ts` tells them apart.
 of the board. A title brushed on a card composes `styles/banner.module.css`, and `CaveArt` is the
 picture at the back of the cards.
 
-**A power is a scene.** `shared/powers/scenes.ts` holds, for each power of each explorer, the
-rooms on a small table and who moves on it, when; `stage.ts` turns that into the frames of a browser
-animation. A scene shows what the engine does and decides nothing: a power that changes in `rules.json`
-or in the engine is changed there too. Under `prefers-reduced-motion` it stands still on its `still`.
+**What is explained is played.** `shared/stage` is a small table on which a `Scene` lays a few rooms, and
+says who moves, when: `actors.ts` has the gestures (a hop, a roll, a card drawn), and `stage.ts` turns them
+into the frames of a browser animation. `shared/powers/scenes.ts` holds one scene for each power of each
+explorer, `shared/guide/steps.ts` one for each page of the tutorial, whose lines light up when the picture
+comes to them (`beats`). A scene shows what the engine does and decides nothing: a rule that changes in
+`rules.json` or in the engine is changed there too. Under `prefers-reduced-motion` it stands still on its
+`still`.
+
+**The tutorial brings its own texts.** They are in `i18n/locales/guide.*.json`, loaded with `Guide` by the
+home page when it is asked for, and by the board.
 
 **Help is one glance away.** `Inspector` finds the room under the mouse, or under a finger that stays on
 it, and keeps `RoomNote` beside it: a press that asks plays nothing. `useGlance` and `GlanceSheet` do the

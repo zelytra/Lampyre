@@ -1,4 +1,4 @@
-import { framesOf } from './stage';
+import { framesOf, viewOf } from './stage';
 
 const numbers = (frame: Keyframe) => String(frame.transform).match(/-?[\d.]+(?=\))/g);
 
@@ -34,4 +34,12 @@ test('a piece that is carried goes up, and comes down where it lands', () => {
   const heights = frames.map((frame) => Number(numbers(frame)?.[2]));
   expect(Math.max(...heights)).toBeCloseTo(0.5);
   expect(heights.at(-1)).toBeCloseTo(0);
+});
+
+test('who looks goes round the table, and stays there until they move again', () => {
+  const frames = viewOf([{ at: 500, for: 300, turn: 20 }], 2000);
+  expect(frames.map(({ offset }) => offset)).toEqual([0, 0.25, 0.4, 1]);
+  expect(frames[1].transform).toBe(frames[0].transform);
+  expect(frames[2].transform).toContain('rotateY(20deg)');
+  expect(frames[3].transform).toBe(frames[2].transform);
 });

@@ -1,5 +1,5 @@
-import type { Echo } from '../../protocol/Echo';
-import { Scribble } from '../../shared/Scribble';
+import type { Echo } from '../protocol/Echo';
+import { Scribble } from './Scribble';
 
 /** Line drawings of our own, for the echoes that have no supplied picture. */
 const LINES: Record<Echo, string[]> = {

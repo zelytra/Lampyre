@@ -27,6 +27,10 @@
   /* A life left: nothing else is that red. */
   --life: #ff5f52;
   --action: #ffc766;
+  --gold: #f0b323;
+  --silver: #aab6bc;
+  --bronze: #c9763c;
+  --lost: #c0402e;
 
   --font-body: 'Alegreya Sans', system-ui, sans-serif;
 
