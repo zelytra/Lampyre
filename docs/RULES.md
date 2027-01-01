@@ -101,8 +101,8 @@ rate, le gouffre l'emporte.
 - Partager la salle d'un rôdeur fait perdre **tous ses souffles**.
 - Il ne vise ni un explorateur à terre, ni un explorateur caché, ni un explorateur sur la sortie.
   Sans personne à viser, il s'en va.
-- Un nouveau rôdeur sort de la tanière libre la plus proche d'une proie. Il n'y en a jamais plus de
-  **3** à la fois.
+- Un nouveau rôdeur sort de la tanière libre la plus proche d'une proie, à 7 salles au plus ; sinon il
+  ne sort pas. Il n'y en a jamais plus de **3** à la fois.
 
 ## À terre, et la fin
 

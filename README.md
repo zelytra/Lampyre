@@ -4,7 +4,7 @@
 cable has snapped, the lamps are about to die, and the pit answers every round. Explore it room by
 room, find the other way out among the last of its 65 rooms, and get everyone there before dark.
 
-![The 3D board: lit mushroom grottos, a fault, a basin and galleries between basalt walls](docs/assets/board.jpg)
+![The 3D board: two explorers by a basin, a flooded room, a mushroom grotto, a den and the lift](docs/assets/board.jpg)
 
 - **Play together from a link.** Create an expedition, send the invitation, and everyone joins from
   their own screen. No account, nothing to install.
