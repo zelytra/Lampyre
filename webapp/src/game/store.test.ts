@@ -63,3 +63,44 @@ test('going back to the camp clears the board', () => {
   state().receive({ type: 'lobby', lobby: lobby({ phase: 'gathering' }) });
   expect(state().shown).toBeNull();
 });
+
+/** The server has just started the game: there was a lobby, and here is its first board. */
+const begin = () => {
+  state().receive({ type: 'lobby', lobby: lobby({ phase: 'gathering' }) });
+  state().receive({
+    type: 'update',
+    events: [{ type: 'roundStarted', round: 1, first: 0 }],
+    view: view(),
+  });
+};
+
+test('the first round waits for the opening to be seen', async () => {
+  begin();
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(state()).toMatchObject({ opening: true, busy: true, cue: null, shown: view() });
+  state().endOpening();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(state().opening).toBe(false);
+  expect(state().cue?.event.type).toBe('roundStarted');
+  await vi.runAllTimersAsync();
+  expect(state().busy).toBe(false);
+});
+
+test('an opening that never ends does not hold the game', async () => {
+  begin();
+  await vi.runAllTimersAsync();
+  expect(state()).toMatchObject({ opening: false, busy: false });
+});
+
+test('who comes back to a game in progress has no opening', () => {
+  begin();
+  state().receive({ type: 'welcome', seat: 0, lobby: lobby(), game: view() });
+  expect(state().opening).toBe(false);
+});
+
+test('there is no opening for whoever asked for less motion', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  begin();
+  expect(state().opening).toBe(false);
+  vi.unstubAllGlobals();
+});

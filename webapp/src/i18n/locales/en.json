@@ -305,6 +305,8 @@
     "concealed": "hidden",
     "journal": "Journal",
     "help": "Help",
+    "skip": "Skip",
+    "fall": "The cable of the lift breaks: you fall to the bottom of the pit.",
     "recenter": "Recentre the view",
     "noWebgl": "Your browser cannot draw 3D. Turn WebGL on or try another browser: you can still play with the buttons."
   },

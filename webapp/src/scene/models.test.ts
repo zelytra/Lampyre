@@ -3,6 +3,7 @@ import { ROLE_COLOR } from '../shared/roleColor';
 import { MOVES, PROWLER_MOVES } from './gestures';
 import explorers from './models/explorers.glb?inline';
 import breach from './models/breach.glb?inline';
+import descent from './models/descent.glb?inline';
 import prowler from './models/prowler.glb?inline';
 import rooms from './models/rooms.glb?inline';
 import rubble from './models/rubble.glb?inline';
@@ -48,6 +49,11 @@ it('the prowler knows every move the game asks for', () => {
   expect(moves).toEqual(expect.arrayContaining([...PROWLER_MOVES]));
 });
 
+it('the opening has its lift, its cable and its shaft', () => {
+  const pieces = read(descent).nodes.filter(({ mesh }) => mesh !== undefined);
+  expect(pieces.map(({ name }) => name).sort()).toEqual(['cable', 'cage', 'shaft']);
+});
+
 // The policy of the site refuses a decoder in WebAssembly, and a picture read out of a model.
 it.each([
   ['explorers', explorers],
@@ -55,6 +61,7 @@ it.each([
   ['rooms', rooms],
   ['rubble', rubble],
   ['breach', breach],
+  ['descent', descent],
 ])('%s loads under the policy of the site', (_, file) => {
   const { images = [], extensionsRequired = [] } = read(file);
   expect(images).toEqual([]);

@@ -34,8 +34,13 @@ export class Performer {
     return this.current?.getClip().name ?? null;
   }
 
+  /** True until the gesture is over. */
+  get acting() {
+    return this.gesture?.isRunning() ?? false;
+  }
+
   rest(name: string, { speed = 1, urgent = false, fade = FADE } = {}) {
-    if (this.gesture?.isRunning() && !urgent) return;
+    if (this.acting && !urgent) return;
     this.gesture = null;
     const action = this.fadeTo(name, fade);
     action.setLoop(LoopRepeat, Infinity);

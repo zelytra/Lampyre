@@ -29,6 +29,7 @@ bash blender/build.sh explorers --keep
 | `lampyre/stone.py` | Broken rock, its colours, the light it catches, and the picture of its grain. |
 | `lampyre/flora.py` | What glows: mushrooms, brackets, crystals. |
 | `lampyre/rooms.py` | The pieces a room is put together from, and the rope lines. |
+| `lampyre/descent.py` | For the opening: the lift before it fell, its cable, and a stretch of shaft that repeats. |
 | `lampyre/falls.py` | The rockfall and the blasted wall, simulated then recorded as animations. |
 | `lampyre/pictures.py` | The pictures of the menus, photographed from the models. |
 | `lampyre/stage.py` | Lights and camera, to photograph a model while working on it. |
