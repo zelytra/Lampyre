@@ -5,7 +5,7 @@
   display: grid;
   place-content: center;
   padding: var(--space-4);
-  background: rgb(4 7 9 / 72%);
+  background: rgb(2 8 14 / 74%);
 }
 
 .card {
@@ -52,7 +52,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
-  color: var(--moss);
+  color: var(--glow);
 }
 
 .waiting {

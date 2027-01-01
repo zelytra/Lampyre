@@ -39,6 +39,8 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
   const phase = busy ? phaseOf(journal) : 'act';
   const playable = mine && !busy;
   const { unknown, targeted, standing, end } = groupOptions(view.options);
+  // One thing shines at a time: the advice, unless there is nothing left to do but end the turn.
+  const ending = !view.advice || (end !== undefined && sameAction(view.advice.action, end.action));
   const here = tileAt(view.tiles, me.pos);
   const absent = lobby.players.find(({ seat }) => seat === me.player)?.connected === false;
   const several = view.explorers.some(
@@ -88,13 +90,13 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
         </Button>
       )}
 
-      {playable && view.advice && (
+      {playable && view.advice && !ending && (
         <div className={styles.advice}>
           <p>
             <strong>{t('advice.title')}</strong>
             {t(`advice.${view.advice.reason}`)}
           </p>
-          <Button onClick={() => view.advice && onAct(view.advice.action)}>
+          <Button look="primary" onClick={() => view.advice && onAct(view.advice.action)}>
             {t('advice.follow')}
           </Button>
         </div>
@@ -137,7 +139,7 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
           <Warnings view={view} check={end.check} />
           {mine && (
             <Button
-              look="primary"
+              look={ending ? 'primary' : 'plain'}
               disabled={!playable || end.blocked !== null}
               onClick={() => onAct(end.action)}
             >

@@ -4,8 +4,7 @@
 }
 
 .panel h2 {
-  color: var(--flame);
-  font-size: 2rem;
+  font-size: 1.75rem;
 }
 
 .hint {
@@ -33,7 +32,7 @@
 }
 
 .spots button[aria-pressed='true'] {
-  border-color: var(--moss);
-  color: var(--moss);
+  border-color: var(--glow);
+  color: var(--glow);
   font-weight: 700;
 }

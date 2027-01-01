@@ -13,7 +13,27 @@
 }
 
 .picture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   height: 100%;
+}
+
+/* The board is seen through an opening in the rock: a strip along the panel under it. */
+.picture::after {
+  --rim: 2.25rem;
+
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: var(--rim);
+  width: var(--rim);
+  height: 100vw;
+  background: url('../../pictures/rim.webp') 0 0 / 100% auto repeat-y;
+  content: '';
+  pointer-events: none;
+  rotate: -90deg;
+  transform-origin: 100% 100%;
 }
 
 .noWebgl {
@@ -32,7 +52,6 @@
   padding: var(--space-4);
   padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   overflow-y: auto;
-  border-top: 1px solid var(--slate-line);
   background: var(--slate);
 }
 
@@ -55,6 +74,33 @@
   .board {
     grid-column: 2;
     grid-row: 2;
+  }
+
+  /* On either side here, where the panels are. */
+  .picture::before,
+  .picture::after {
+    --rim: 3.5rem;
+
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: var(--rim);
+    height: auto;
+    background:
+      linear-gradient(90deg, var(--slate), transparent 45%),
+      url('../../pictures/rim.webp') 0 0 / 100% auto repeat-y;
+    content: '';
+    pointer-events: none;
+    rotate: none;
+  }
+
+  .picture::after {
+    right: 0;
+    left: auto;
+    transform: scaleX(-1);
+    transform-origin: center;
   }
 
   /* The two halves of the panel stand on either side of the board. */

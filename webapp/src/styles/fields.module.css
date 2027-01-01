@@ -1,0 +1,25 @@
+/* A name to type, a code, an address: the same field everywhere. */
+.field {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: rgb(4 12 21 / 72%);
+  color: var(--chalk);
+}
+
+.label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--mist);
+  text-align: left;
+}
+
+/* The field and its button, side by side. */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}

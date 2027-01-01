@@ -16,11 +16,21 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   useEffect(() => {
     const element = dialog.current;
     // jsdom has no modal: the content is enough for a test.
-    if (typeof element?.showModal === 'function') element.showModal();
-    else element?.setAttribute('open', '');
+    if (typeof element?.showModal === 'function') {
+      element.showModal();
+      // The browser goes to the first button, which is at the end: a text is read from its start.
+      element.focus();
+      element.scrollTop = 0;
+    } else element?.setAttribute('open', '');
   }, []);
   return (
-    <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      tabIndex={-1}
+      aria-label={title}
+      onClose={onClose}
+    >
       <h2>{title}</h2>
       <div className={styles.body}>{children}</div>
       <Button look="primary" onClick={onClose}>

@@ -8,7 +8,7 @@
   max-width: 30rem;
   margin: 0 auto;
   padding: var(--space-1) var(--space-3) var(--space-3);
-  border: 1px solid var(--moss);
+  border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--slate);
   box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 60%);
@@ -43,12 +43,12 @@
 }
 
 .choice strong {
-  color: var(--moss);
+  color: var(--glow);
   font-size: 1.15rem;
 }
 
 .choice:hover:not([aria-disabled='true']) {
-  border-color: var(--moss);
+  border-color: var(--glow);
 }
 
 .choice[aria-disabled='true'] {

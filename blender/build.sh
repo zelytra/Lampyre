@@ -3,6 +3,7 @@
 #
 #   bash blender/build.sh                  every model
 #   bash blender/build.sh explorers        only these
+#   bash blender/build.sh pictures         the pictures of the menus, some two minutes
 #   bash blender/build.sh explorers --keep also writes blender/out/explorers.blend, to look inside
 set -euo pipefail
 
@@ -17,7 +18,7 @@ if ! LAMPYRE_RAW="$raw" blender --background --factory-startup --python-exit-cod
   cat "$raw/log" >&2
   exit 1
 fi
-grep '^model' "$raw/log"
+grep '^model' "$raw/log" || true
 
 transform() { npx --yes @gltf-transform/cli@4.5.1 "$@" >/dev/null; }
 
@@ -27,7 +28,12 @@ for picture in "$raw"/*.webp; do
   cp "$picture" "$models/"
   echo "$(basename "$picture"): $(($(wc -c <"$picture") / 1000)) kB"
 done
+if [ -d "$raw/pictures" ]; then
+  mkdir -p "$models/../../pictures"
+  cp "$raw"/pictures/*.webp "$models/../../pictures/"
+fi
 for file in "$raw"/*.glb; do
+  [ -e "$file" ] || continue
   name=$(basename "$file")
   transform resample "$file" "$raw/$name.tmp.glb"
   # Smaller numbers, and no decoder: the site's security policy refuses WebAssembly.

@@ -4,7 +4,10 @@ import { useNavigate } from 'react-router';
 import { openSession, SessionError, type SessionFailure } from '../../net/sessions';
 import { rememberedName, rememberName, saveTicket } from '../../net/tickets';
 import { Button } from '../../shared/Button';
+import { Cave } from '../../shared/Cave';
 import { HelpDialog } from '../../shared/HelpDialog';
+import { Wordmark } from '../../shared/Wordmark';
+import fields from '../../styles/fields.module.css';
 import styles from './Home.module.css';
 
 export function Home() {
@@ -38,18 +41,19 @@ export function Home() {
   };
 
   return (
-    <main className={styles.page}>
+    <Cave className={styles.page}>
       <header className={styles.hero}>
-        <h1>{t('app.name')}</h1>
+        <Wordmark className={styles.name} />
         <p className={styles.tagline}>{t('app.tagline')}</p>
-        <p>{t('home.pitch')}</p>
       </header>
 
       <div className={styles.forms}>
+        <p className={styles.pitch}>{t('home.pitch')}</p>
         <form onSubmit={(event) => void open(event)} className={styles.form}>
-          <label>
+          <label className={fields.label}>
             {t('home.name')}
             <input
+              className={fields.field}
               value={name}
               onChange={(event) => setName(event.target.value)}
               maxLength={20}
@@ -67,13 +71,14 @@ export function Home() {
           )}
         </form>
 
-        <p className={styles.or}>{t('home.or')}</p>
-
         <form onSubmit={join} className={styles.form}>
-          <label>
+          <label htmlFor="code" className={fields.label}>
             {t('home.code')}
+          </label>
+          <div className={fields.row}>
             <input
-              className={styles.code}
+              id="code"
+              className={`${fields.field} ${styles.code}`}
               value={code}
               onChange={(event) => setCode(event.target.value)}
               maxLength={6}
@@ -82,15 +87,15 @@ export function Home() {
               spellCheck={false}
               required
             />
-          </label>
-          <Button type="submit">{t('home.join')}</Button>
+            <Button type="submit">{t('home.join')}</Button>
+          </div>
         </form>
 
-        <Button look="quiet" onClick={() => setHelp(true)}>
+        <Button look="quiet" className={styles.rules} onClick={() => setHelp(true)}>
           {t('home.rules')}
         </Button>
       </div>
       {help && <HelpDialog onClose={() => setHelp(false)} />}
-    </main>
+    </Cave>
   );
 }

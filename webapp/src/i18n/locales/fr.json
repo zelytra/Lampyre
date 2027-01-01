@@ -9,7 +9,6 @@
     "pitch": "Un jeu coopératif de 1 à 6 joueurs. Le câble du monte-charge a rompu : trouvez l'autre sortie avant que le gouffre ne se referme.",
     "name": "Ton nom d'explorateur",
     "open": "Ouvrir une expédition",
-    "or": "ou",
     "code": "Code d'invitation",
     "join": "Rejoindre",
     "rules": "Lire les règles"
@@ -47,8 +46,8 @@
     "remove": "Retirer {{name}}",
     "role": "Choisis ton explorateur",
     "roles": "Choisis tes explorateurs",
-    "each": "Une équipe compte 4 à 6 explorateurs : à {{players}}, chacun en mène {{count}}.",
-    "alone": "Seul, tu mènes toute l'équipe : de {{min}} à {{max}} explorateurs.",
+    "each": "Une équipe compte 4 à 6 explorateurs : à {{players}}, chacun en mène {{count}}.",
+    "alone": "Seul, tu mènes toute l'équipe : de {{min}} à {{max}} explorateurs.",
     "takenBy": "Pris par {{name}}",
     "difficulty": "Difficulté",
     "start": "Descendre",
@@ -92,7 +91,7 @@
     },
     "biologist": {
       "name": "Biologiste",
-      "about": "Étourdit un rôdeur à 3 cases ou moins : il ne bouge plus de la manche."
+      "about": "Étourdit un rôdeur à 3 cases ou moins : il ne bouge plus de la manche."
     }
   },
   "feature": {
@@ -122,7 +121,7 @@
     },
     "squeeze": {
       "name": "Étroiture",
-      "about": "On n'y entre pas en marchant : il faut s'y faufiler, pour 2 actions."
+      "about": "On n'y entre pas en marchant : il faut s'y faufiler, pour 2 actions."
     },
     "ledge": {
       "name": "Ressaut",
@@ -168,22 +167,22 @@
     }
   },
   "action": {
-    "move": "Avancer : {{room}}",
-    "swim": "Nager : {{room}}",
-    "squeeze": "Se faufiler : {{room}}",
-    "run": "Courir : {{room}}",
+    "move": "Avancer : {{room}}",
+    "swim": "Nager : {{room}}",
+    "squeeze": "Se faufiler : {{room}}",
+    "run": "Courir : {{room}}",
     "reveal": "Révéler",
     "explore": "Explorer",
     "place": "Poser la salle",
     "heal": "Soigner {{name}}",
     "healSelf": "Reprendre son souffle",
-    "clear": "Déblayer : {{room}}",
+    "clear": "Déblayer : {{room}}",
     "clearHere": "Déblayer la salle",
     "rope": "Fixer une corde",
     "hide": "Se cacher",
-    "exert": "Se dépasser : 1 action de plus",
+    "exert": "Se dépasser : 1 action de plus",
     "blast": "Percer la paroi {{side}}",
-    "stun": "Étourdir le rôdeur aux ultrasons : {{way}}",
+    "stun": "Étourdir le rôdeur aux ultrasons : {{way}}",
     "endTurn": "Finir le tour"
   },
   "side": {
@@ -237,7 +236,7 @@
   },
   "turn": {
     "yours": "À toi de jouer",
-    "yoursAs": "À toi : {{name}}",
+    "yoursAs": "À toi : {{name}}",
     "theirs": "Au tour de {{name}}",
     "hunt": "Les rôdeurs avancent",
     "danger": "Le gouffre répond",
@@ -256,14 +255,14 @@
     "around": "Autour de toi",
     "here": "Sur place",
     "breaks": "S'effondre si le dé donne",
-    "check": "Dé : {{check}} ou plus",
+    "check": "Dé : {{check}} ou plus",
     "sure": "Réussite assurée cette fois",
     "safe": "Ici, seule une secousse peut t'atteindre.",
-    "dangerHere": "Carte à craindre ici : {{echo}}.",
+    "dangerHere": "Carte à craindre ici : {{echo}}.",
     "hunted": "Un rôdeur arrive ici à la fin de la manche.",
-    "exerted": "Tu t'es dépassé : un jet de dé t'attend à la fin du tour, {{check}} ou plus.",
-    "darkNext": "Le paquet est vide : à la fin de la manche, les lampes meurent.",
-    "dark": "Les lampes sont mortes : à la fin de chaque manche, hors de la sortie, le dé décide de ton sort.",
+    "exerted": "Tu t'es dépassé : un jet de dé t'attend à la fin du tour, {{check}} ou plus.",
+    "darkNext": "Le paquet est vide : à la fin de la manche, les lampes meurent.",
+    "dark": "Les lampes sont mortes : à la fin de chaque manche, hors de la sortie, le dé décide de ton sort.",
     "skip": "Passer le tour de {{name}}, absent"
   },
   "unknown": {
@@ -290,12 +289,12 @@
     "round": "Manche",
     "cards": "Avant la nuit",
     "charges": "Charges",
-    "card": "Événement en cours : {{echo}}",
+    "card": "Événement en cours : {{echo}}",
     "double": "×2",
     "twice": "Deux fois de suite.",
-    "stack": "Salles à découvrir : {{left}} sur {{total}}",
+    "stack": "Salles à découvrir : {{left}} sur {{total}}",
     "exitNear": "La sortie est proche",
-    "kept": "En réserve : {{feature}}",
+    "kept": "En réserve : {{feature}}",
     "outOf": "{{value}} / {{total}}",
     "crew": "Ordre du tour",
     "breath": "{{breath}} souffles sur {{max}}",
@@ -313,21 +312,21 @@
     "roundStarted": "Manche {{round}}",
     "turnStarted": "Au tour de {{name}}.",
     "moved": "{{name}} avance.",
-    "rolledPassed": "{{name}} fait {{die}} : réussi.",
-    "rolledFailed": "{{name}} fait {{die}} : raté.",
-    "breathLost": "{{name}} perd du souffle : {{cause}}.",
+    "rolledPassed": "{{name}} fait {{die}} : réussi.",
+    "rolledFailed": "{{name}} fait {{die}} : raté.",
+    "breathLost": "{{name}} perd du souffle : {{cause}}.",
     "breathGained": "{{name}} reprend son souffle.",
     "downed": "{{name}} est à terre.",
     "taken": "Le gouffre emporte {{name}}.",
     "exerted": "{{name}} se dépasse.",
     "hidden": "{{name}} se cache.",
-    "tileDiscarded": "Une salle sans issue est écartée : {{feature}}.",
-    "tilePlaced": "Nouvelle salle : {{feature}}.",
-    "tileKept": "Salle mise en réserve : {{feature}}.",
+    "tileDiscarded": "Une salle sans issue est écartée : {{feature}}.",
+    "tilePlaced": "Nouvelle salle : {{feature}}.",
+    "tileKept": "Salle mise en réserve : {{feature}}.",
     "cleared": "L'éboulis est déblayé.",
     "roped": "Une corde est fixée.",
     "blasted": "Une paroi vole en éclats.",
-    "echoDrawn": "Carte : {{echo}}.",
+    "echoDrawn": "Carte : {{echo}}.",
     "flooded": "Un bassin est inondé.",
     "rumbled": "Le dé des failles donne {{die}}.",
     "collapsed": "Une faille s'effondre.",
@@ -355,7 +354,7 @@
     "title": "Comment on joue",
     "goal": "Le câble du monte-charge a rompu. Une autre sortie, le puits de lumière, se cache parmi les 6 dernières salles du gouffre. Trouvez-la, et rejoignez-la tous. Un absent vaut l'argent, deux le bronze, trois la défaite.",
     "roundTitle": "Une manche",
-    "round": "Chaque explorateur joue à son tour. Puis les rôdeurs avancent, et une carte de danger est tirée : elle reste affichée toute la manche suivante. Enfin, un autre explorateur ouvre la manche.",
+    "round": "Chaque explorateur joue à son tour. Puis les rôdeurs avancent, et une carte de danger est tirée : elle reste affichée toute la manche suivante. Enfin, un autre explorateur ouvre la manche.",
     "turnTitle": "Ton tour",
     "turn": "Tu as 2 actions. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Courir, soigner, nager, se faufiler, déblayer, fixer une corde et se cacher prennent 2 actions. Une fois par tour, tu peux te dépasser pour une action de plus. Les actions grisées disent pourquoi elles le sont.",
     "dieTitle": "Le dé",
@@ -363,11 +362,11 @@
     "prowlersTitle": "Les rôdeurs",
     "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Partager leur salle te met à terre. Un équipier peut te relever en te soignant.",
     "echoesTitle": "Les dangers",
-    "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case verte pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
+    "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case bleue pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
   },
   "risk": {
-    "prowlerAhead": "Un rôdeur est là : il te mettrait à terre",
-    "sporesAhead": "L'air y est toxique : 2 souffles perdus",
+    "prowlerAhead": "Un rôdeur est là : il te mettrait à terre",
+    "sporesAhead": "L'air y est toxique : 2 souffles perdus",
     "roughAhead": "1 souffle perdu si le dé est raté",
     "exertion": "À la fin du tour, 1 souffle perdu si le dé est raté"
   },
@@ -380,7 +379,7 @@
     "dark": "Dans le noir",
     "passed": "Réussi",
     "failed": "Raté",
-    "face": "Dé : {{die}}",
+    "face": "Dé : {{die}}",
     "rumbled": "Ces failles s'effondrent"
   },
   "cause": {

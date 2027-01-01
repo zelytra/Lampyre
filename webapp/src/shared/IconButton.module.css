@@ -1,0 +1,20 @@
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  padding: 0;
+  color: var(--mist);
+}
+
+.button:hover {
+  color: var(--chalk);
+}
+
+.button svg {
+  width: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}

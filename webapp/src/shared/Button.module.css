@@ -11,7 +11,7 @@
 }
 
 .button:hover:not(:disabled) {
-  border-color: var(--mist);
+  border-color: var(--edge);
 }
 
 .button:disabled {
@@ -21,14 +21,14 @@
 }
 
 .button[data-look='primary'] {
-  border-color: var(--flame);
-  background: var(--flame);
-  color: var(--flame-ink);
+  border-color: var(--glow);
+  background: var(--glow);
+  color: var(--glow-ink);
   font-weight: 700;
 }
 
 .button[data-look='primary']:hover:not(:disabled) {
-  background: #ffc46f;
+  background: #b5edff;
 }
 
 .button[data-look='quiet'] {

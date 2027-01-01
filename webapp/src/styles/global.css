@@ -49,8 +49,8 @@ fieldset {
 
 h1,
 h2 {
-  font-family: var(--font-title);
-  font-weight: 600;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   line-height: 1.05;
   text-wrap: balance;
 }
@@ -62,7 +62,7 @@ input {
 }
 
 :focus-visible {
-  outline: 3px solid var(--moss);
+  outline: 3px solid var(--glow);
   outline-offset: 2px;
 }
 
