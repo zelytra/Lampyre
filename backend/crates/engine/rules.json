@@ -39,7 +39,7 @@
   },
   "rooms": {
     "stack": [
-      { "feature": "gallery", "count": 16 },
+      { "feature": "gallery", "count": 13 },
       { "feature": "basin", "count": 8 },
       { "feature": "spores", "count": 8 },
       { "feature": "fault", "count": 12 },
@@ -47,7 +47,8 @@
       { "feature": "squeeze", "count": 3, "shape": [0, 2] },
       { "feature": "ledge", "count": 3, "shape": [0, 2] },
       { "feature": "slide", "count": 3, "shape": [0, 2] },
-      { "feature": "rough", "count": 3 }
+      { "feature": "rough", "count": 3 },
+      { "feature": "gallery", "count": 3, "shape": [0] }
     ],
     "shapes": [
       [0, 1, 2, 3],

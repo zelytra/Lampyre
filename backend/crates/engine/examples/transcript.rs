@@ -68,6 +68,6 @@ fn board(game: &Game) -> GameView {
     view
 }
 
-const SEED: u64 = 1418;
+const SEED: u64 = 927;
 /// One view in so many is kept: the events alone carry the board from one to the next.
 const VIEW_EVERY: usize = 12;

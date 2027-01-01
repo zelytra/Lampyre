@@ -568,6 +568,23 @@ fn the_stack_holds_sixty_four_rooms_and_the_way_out() {
 }
 
 #[test]
+fn ordinary_rooms_are_crossroads_corridors_and_dead_ends() {
+    let stack = build_stack(&rules().rooms, &mut ChaCha8Rng::seed_from_u64(1));
+    let exits = |wanted: bool, count: usize| {
+        let same = |room: &&Room| {
+            (room.feature == Feature::Gallery) == wanted && room.openings.iter().count() == count
+        };
+        stack.iter().filter(same).count()
+    };
+    assert_eq!(exits(true, 1), 3);
+    for count in 2..=4 {
+        assert!(exits(true, count) > 0, "{count} exits");
+    }
+    // The way out is the only other one with a single way in.
+    assert_eq!(exits(false, 1), 1);
+}
+
+#[test]
 fn the_way_out_is_one_of_the_last_six_rooms() {
     let mut depths = [0; 6];
     for seed in 0..600 {

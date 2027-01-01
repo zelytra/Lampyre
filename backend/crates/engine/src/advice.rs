@@ -536,8 +536,9 @@ impl Game {
         let me = self.current();
         let drawn = |feature: Feature| {
             let rooms = &rules().rooms;
-            let group = rooms.stack.iter().find(|group| group.feature == feature);
-            group.map_or(0, |group| (group.count * 100 / rooms.total()) as u32)
+            let groups = rooms.stack.iter().filter(|group| group.feature == feature);
+            let count: usize = groups.map(|group| group.count).sum();
+            (count * 100 / rooms.total()) as u32
         };
         let mut cost = drawn(Feature::Rough) * harm(me, me.role.toll(Cause::Rough)) / 2;
         if self.spores {

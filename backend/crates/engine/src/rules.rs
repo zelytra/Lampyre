@@ -226,6 +226,12 @@ impl Rules {
         let rooms = self.rooms.total();
         let drawable =
             |room: &RoomCount| !matches!(room.feature, Feature::Lift | Feature::Skylight);
+        // Only an ordinary room may be a dead end.
+        let shaped = |room: &RoomCount| {
+            let ordinary = room.feature == Feature::Gallery;
+            let fits = |shape| passable(shape) || (ordinary && sides(shape));
+            room.shape.as_ref().is_none_or(fits)
+        };
         let straight = |room: &RoomCount| {
             !matches!(room.feature, Feature::Ledge | Feature::Slide)
                 || room.shape.as_deref() == Some(&[0, 2])
@@ -263,12 +269,8 @@ impl Rules {
                 "a check passes on a face between 2 and 6",
             ),
             (
-                !shapes.is_empty()
-                    && shapes
-                        .iter()
-                        .chain(stack.iter().filter_map(|room| room.shape.as_ref()))
-                        .all(passable),
-                "shapes need two different sides at least, numbered 0 to 3",
+                !shapes.is_empty() && shapes.iter().all(passable) && stack.iter().all(shaped),
+                "shapes need two different sides at least, but for a gallery, numbered 0 to 3",
             ),
             (
                 stack.iter().all(straight),
@@ -344,6 +346,8 @@ mod tests {
             ("/rooms/shapes/0", json!([0, 4]), "shapes"),
             ("/rooms/shapes/0", json!([2, 2]), "shapes"),
             ("/rooms/stack/5/shape", json!([1]), "shapes"),
+            ("/rooms/stack/9/shape", json!([4]), "shapes"),
+            ("/rooms/stack/9/shape", json!([]), "shapes"),
             ("/rooms/stack/6/shape", json!([0, 1]), "ledges"),
             ("/rooms/stack/0/feature", json!("lift"), "stack"),
             ("/rooms/stack/0/count", json!(300), "stack"),
