@@ -1,17 +1,23 @@
 :root {
-  --abyss: #080d10;
-  --slate: #121b20;
-  --slate-raised: #1b282f;
-  --slate-line: #33464f;
-  --chalk: #f1efe6;
-  --mist: #a9bcc3;
-  --flame: #ffb347;
-  --flame-ink: #2a1703;
-  --moss: #6fe3c4;
-  --danger: #ff7a70;
+  /* The dark of the cave, from the bottom up. */
+  --abyss: #040c15;
+  --slate: #091826;
+  --slate-raised: #10293d;
+  --slate-line: #1d4059;
+  --edge: #4b88a8;
+  --chalk: #e9f5fb;
+  --mist: #9fc0d2;
+
+  /* What lives in there. One thing at a time bears it: what to do next. */
+  --glow: #86e1ff;
+  --glow-ink: #03202e;
+  --glow-faint: rgb(134 225 255 / 11%);
+
+  /* The lamp of an explorer: the actions they have left, and nothing else. */
+  --flame: #ffc766;
+  --danger: #ff8a80;
 
   --font-body: 'Alegreya Sans', system-ui, sans-serif;
-  --font-title: 'Grenze Gotisch', 'Alegreya Sans', serif;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;

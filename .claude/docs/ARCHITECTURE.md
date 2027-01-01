@@ -65,6 +65,7 @@ player or seals the pit.
 | `net` | The HTTP calls, the seats kept by this browser, the connection. |
 | `game` | The state on screen, and how events are played onto it. |
 | `scene` | The 3D board. Characters, rock and rockfalls are models, in `scene/models`; water, ropes and lights are code. |
+| `pictures` | The cave behind the menus, the portraits, the rim of rock: photographs of the models, made by `blender`. |
 | `art` | The pictures supplied by others, shown in place of a drawing when they are there. |
 | `features` | The screens: home, lobby, play. |
 | `shared`, `styles`, `i18n` | The common components, the design tokens, the texts. |

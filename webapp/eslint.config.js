@@ -5,7 +5,10 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-/** Attributes shown to the user or read out by a screen reader: their text goes through i18n. */
+/**
+ * Attributes shown to the user or read out by a screen reader: their text goes through i18n. An
+ * empty `alt` is no text: it says that a picture is there for decoration.
+ */
 const USER_FACING_ATTRIBUTES = '/^(aria-label|aria-placeholder|alt|placeholder|title)$/';
 
 const noLiteralAttribute = (valueSelector) => ({
@@ -27,7 +30,7 @@ export default tseslint.config(
       'react/jsx-no-literals': ['error', { noStrings: true, ignoreProps: true }],
       'no-restricted-syntax': [
         'error',
-        noLiteralAttribute('Literal'),
+        noLiteralAttribute("Literal[value!='']"),
         noLiteralAttribute('JSXExpressionContainer > Literal'),
         noLiteralAttribute('TemplateLiteral'),
         noLiteralAttribute('JSXExpressionContainer > TemplateLiteral'),

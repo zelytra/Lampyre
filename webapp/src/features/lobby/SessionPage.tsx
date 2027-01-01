@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { useGame } from '../../game/store';
 import { findTicket, saveTicket } from '../../net/tickets';
 import type { Ticket } from '../../protocol/Ticket';
+import { Cave } from '../../shared/Cave';
 import { JoinForm } from './JoinForm';
 import { Lobby } from './Lobby';
 import styles from './Session.module.css';
@@ -43,17 +44,17 @@ function Expedition({ ticket }: { ticket: Ticket }) {
 
   if (gone) {
     return (
-      <main className={styles.notice}>
+      <Cave className={styles.notice}>
         <p>{t('link.gone')}</p>
         <Link to="/">{t('join.back')}</Link>
-      </main>
+      </Cave>
     );
   }
   if (!lobby) {
     return (
-      <main className={styles.notice}>
+      <Cave className={styles.notice}>
         <p role="status">{t(link === 'lost' ? 'link.lost' : 'link.connecting')}</p>
-      </main>
+      </Cave>
     );
   }
   return (
@@ -66,9 +67,9 @@ function Expedition({ ticket }: { ticket: Ticket }) {
       {playing ? (
         <Suspense
           fallback={
-            <main className={styles.notice}>
+            <Cave className={styles.notice}>
               <p role="status">{t('app.loading')}</p>
-            </main>
+            </Cave>
           }
         >
           <PlayScreen />

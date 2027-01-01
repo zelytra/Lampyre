@@ -1,0 +1,58 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+}
+
+.picture {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(62dvh, 30rem);
+  overflow: hidden;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 42%;
+}
+
+/* The picture sinks into the dark of the page. */
+.picture::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 55%, var(--abyss));
+  content: '';
+}
+
+.page[data-view='far'] .picture {
+  height: 14rem;
+  opacity: 0.35;
+}
+
+.page[data-view='far'] .picture::after {
+  background: linear-gradient(transparent, var(--abyss));
+}
+
+@media (min-width: 60rem) {
+  .page[data-view='near'] .picture {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+
+  .page[data-view='near'] .picture img {
+    object-position: 60% 60%;
+  }
+
+  .page[data-view='near'] .picture::after {
+    background: linear-gradient(90deg, var(--abyss) 12%, rgb(4 12 21 / 72%) 30%, transparent 52%);
+  }
+
+  .page[data-view='far'] .picture {
+    height: 18rem;
+  }
+}

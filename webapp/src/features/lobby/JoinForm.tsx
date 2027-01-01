@@ -6,7 +6,9 @@ import { rememberedName, rememberName } from '../../net/tickets';
 import type { Lobby } from '../../protocol/Lobby';
 import type { Ticket } from '../../protocol/Ticket';
 import { Button } from '../../shared/Button';
+import { Cave } from '../../shared/Cave';
 import { useNameList } from '../../shared/useNameList';
+import fields from '../../styles/fields.module.css';
 import styles from './Session.module.css';
 
 interface JoinFormProps {
@@ -49,7 +51,7 @@ export function JoinForm({ code, onJoined }: JoinFormProps) {
   };
 
   return (
-    <main className={styles.notice}>
+    <Cave className={styles.notice}>
       <h1>{t('join.title')}</h1>
       {lobby && (
         <>
@@ -57,9 +59,10 @@ export function JoinForm({ code, onJoined }: JoinFormProps) {
             {t('join.invited', { code, names: list(lobby.players.map((player) => player.name)) })}
           </p>
           <form onSubmit={(event) => void submit(event)} className={styles.join}>
-            <label>
+            <label className={fields.label}>
               {t('home.name')}
               <input
+                className={fields.field}
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 maxLength={20}
@@ -79,6 +82,6 @@ export function JoinForm({ code, onJoined }: JoinFormProps) {
         </p>
       )}
       <Link to="/">{t('join.back')}</Link>
-    </main>
+    </Cave>
   );
 }

@@ -1,45 +1,25 @@
 .notice {
   display: grid;
   gap: var(--space-4);
-  align-content: center;
-  justify-items: center;
-  min-height: 100dvh;
-  padding: var(--space-5);
-  text-align: center;
+  align-content: end;
+  padding: 20rem var(--space-5) var(--space-6);
 }
 
 .notice h1 {
-  color: var(--flame);
-  font-size: clamp(2.6rem, 10vw, 4rem);
+  font-size: clamp(2.2rem, 9vw, 3.2rem);
 }
 
 .notice a {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   min-height: var(--touch);
-  color: var(--moss);
+  color: var(--glow);
 }
 
 .join {
   display: grid;
   gap: var(--space-3);
-  width: min(22rem, 100%);
-}
-
-.join label {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--mist);
-  text-align: left;
-}
-
-.join input {
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--slate-line);
-  border-radius: var(--radius);
-  background: var(--slate);
-  color: var(--chalk);
 }
 
 .failure {
@@ -55,4 +35,15 @@
   color: #2b0603;
   font-weight: 700;
   text-align: center;
+}
+
+@media (min-width: 60rem) {
+  .notice {
+    align-content: center;
+    padding: var(--space-6) max(var(--space-6), 7vw);
+  }
+
+  .notice > :not(picture) {
+    max-width: 23rem;
+  }
 }

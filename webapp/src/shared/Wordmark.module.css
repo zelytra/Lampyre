@@ -1,0 +1,39 @@
+.wordmark {
+  line-height: 0;
+}
+
+.wordmark svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.letter {
+  fill: none;
+  stroke: var(--chalk);
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-width: 10;
+}
+
+.thread {
+  stroke: var(--glow);
+  stroke-width: 1;
+  opacity: 0.55;
+}
+
+.light {
+  fill: var(--glow);
+}
+
+.halo {
+  fill: var(--glow);
+  filter: blur(9px);
+  opacity: 0.55;
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.25;
+  }
+}

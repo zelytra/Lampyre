@@ -8,9 +8,10 @@ again, never in the `.glb` file.
 bash blender/build.sh
 ```
 
-It takes Blender 5.3 or later and Node, and writes to `webapp/src/scene/models`, which is committed: the
-CI and the web app's image need neither. A name builds one file only, and `--keep` also saves the scene
-as a `.blend` in `blender/out`, to look around in Blender:
+It takes Blender 5.3 or later and Node, and writes to `webapp/src/scene/models`, and to
+`webapp/src/pictures` for the menus. What it writes is committed: the CI and the web app's image need
+neither. A name builds one file only, and `--keep` also saves the scene as a `.blend` in `blender/out`,
+to look around in Blender:
 
 ```bash
 bash blender/build.sh explorers --keep
@@ -29,6 +30,7 @@ bash blender/build.sh explorers --keep
 | `lampyre/flora.py` | What glows: mushrooms, brackets, crystals. |
 | `lampyre/rooms.py` | The pieces a room is put together from, and the rope lines. |
 | `lampyre/falls.py` | The rockfall and the blasted wall, simulated then recorded as animations. |
+| `lampyre/pictures.py` | The pictures of the menus, photographed from the models. |
 | `lampyre/stage.py` | Lights and camera, to photograph a model while working on it. |
 
 ## What the game expects

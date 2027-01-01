@@ -31,7 +31,7 @@
 
 .layer {
   fill: none;
-  stroke: #6b8593;
+  stroke: #3c6d8a;
   stroke-width: 0.5;
 }
 
@@ -62,7 +62,7 @@
   justify-items: end;
   justify-self: end;
   margin-top: var(--space-3);
-  color: #6db6ff;
+  color: var(--mist);
   font-size: 0.85rem;
   text-align: right;
 }
@@ -95,7 +95,7 @@
 @media (min-width: 64rem) {
   .stack {
     top: var(--space-4);
-    right: var(--space-4);
+    right: 4rem;
     width: 7rem;
   }
 }

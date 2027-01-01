@@ -9,13 +9,17 @@
   color: var(--chalk);
 }
 
+.dialog:focus-visible {
+  outline: none;
+}
+
 .dialog[open] {
   display: grid;
   gap: var(--space-4);
 }
 
 .dialog::backdrop {
-  background: rgb(4 7 9 / 75%);
+  background: rgb(2 8 14 / 78%);
 }
 
 .dialog h2 {
@@ -28,6 +32,6 @@
 }
 
 .body h3 {
-  color: var(--flame);
+  color: var(--glow);
   font-size: 1.1rem;
 }

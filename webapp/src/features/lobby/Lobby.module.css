@@ -1,9 +1,7 @@
 .page {
   display: grid;
-  gap: var(--space-5);
-  max-width: 66rem;
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4) 7rem;
+  gap: var(--space-6) var(--space-6);
+  padding: var(--space-5) max(var(--space-4), 6vw) 7rem;
 }
 
 .header {
@@ -13,21 +11,21 @@
 }
 
 .header h1 {
-  color: var(--flame);
-  font-size: clamp(2.6rem, 9vw, 4rem);
+  font-size: clamp(2.2rem, 8vw, 3.2rem);
 }
 
 .page h2,
 .page legend {
+  padding: 0;
   margin-bottom: var(--space-3);
-  font-family: var(--font-title);
-  font-size: 1.7rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
 }
 
 .invite {
   display: grid;
   gap: var(--space-3);
-  justify-items: start;
   color: var(--mist);
 }
 
@@ -37,20 +35,11 @@
 }
 
 .code {
-  color: var(--flame);
-  font-size: clamp(2.4rem, 12vw, 3.6rem);
-  font-weight: 700;
+  color: var(--chalk);
+  font-size: 2.6rem;
+  font-weight: 800;
   letter-spacing: 0.16em;
   line-height: 1;
-}
-
-.link {
-  width: 100%;
-  min-height: var(--touch);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--slate-line);
-  border-radius: var(--radius);
-  background: var(--slate);
 }
 
 .crew ul {
@@ -62,7 +51,7 @@
   display: flex;
   gap: var(--space-3);
   align-items: center;
-  min-height: 3.4rem;
+  min-height: 3.2rem;
 }
 
 .crew li[data-away='true'] {
@@ -89,6 +78,7 @@
   color: var(--mist);
   font-size: 0.95rem;
   font-weight: 400;
+  line-height: 1.25;
 }
 
 .roles,
@@ -99,16 +89,49 @@
 }
 
 .role {
-  display: flex;
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
   gap: var(--space-3);
   align-items: center;
-  min-height: 4.2rem;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--slate-line);
+  overflow: hidden;
+  padding: 0 var(--space-3) 0 0;
+  border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--slate);
   text-align: left;
   cursor: pointer;
+}
+
+/* They wait in the dark, and come into the light when they are chosen. */
+.portrait {
+  overflow: hidden;
+  height: 6rem;
+  background: radial-gradient(circle at 50% 75%, #17587a, var(--slate-raised) 75%);
+  filter: brightness(0.6) saturate(0.65);
+  transition: filter var(--motion-duration-long) var(--motion-ease);
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  scale: 1.55;
+  transform-origin: 50% 32%;
+}
+
+.role strong {
+  font-size: 1.15rem;
+}
+
+.role:hover:not(:disabled) .portrait,
+.role[aria-pressed='true'] .portrait {
+  filter: none;
+}
+
+.role:hover:not(:disabled) {
+  border-color: var(--edge);
 }
 
 .role:disabled {
@@ -118,7 +141,7 @@
 
 .role[aria-pressed='true'],
 .difficulties label[data-checked='true'] {
-  border-color: var(--flame);
+  border-color: var(--glow);
   background: var(--slate-raised);
 }
 
@@ -127,8 +150,8 @@
   grid-template-columns: auto 1fr;
   gap: 0 var(--space-3);
   align-items: center;
-  padding: var(--space-3);
-  border: 1px solid var(--slate-line);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--slate);
 }
@@ -137,7 +160,7 @@
   grid-row: span 2;
   width: 1.2rem;
   height: 1.2rem;
-  accent-color: var(--flame);
+  accent-color: var(--glow);
 }
 
 .footer {
@@ -155,21 +178,52 @@
   font-size: 1.25rem;
 }
 
-@media (min-width: 48rem) {
-  .page {
-    grid-template-columns: 1fr 1fr;
-    column-gap: var(--space-6);
-  }
-
-  .header {
-    grid-column: 1 / -1;
-  }
-}
-
 .cross {
   display: block;
   width: 1rem;
   stroke: currentcolor;
   stroke-linecap: round;
   stroke-width: 2;
+}
+
+@media (min-width: 60rem) {
+  .page {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-rows: auto auto auto 1fr;
+    padding-inline: max(6vw, calc((100% - 72rem) / 2));
+  }
+
+  .header {
+    grid-column: 1 / -1;
+  }
+
+  .roles {
+    grid-row: 2 / span 3;
+    grid-column: 1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .roles > p {
+    grid-column: 1 / -1;
+  }
+
+  .role {
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr;
+    align-items: start;
+    padding: 0 0 var(--space-3);
+  }
+
+  .role > span + span {
+    padding: 0 var(--space-3);
+  }
+
+  .portrait {
+    height: 13rem;
+  }
+
+  .portrait img {
+    scale: 1.1;
+  }
 }

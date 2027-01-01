@@ -3,13 +3,13 @@
   width: 1.5rem;
   height: 1.5rem;
   margin-left: var(--space-1);
-  fill: var(--chalk);
+  fill: var(--slate-raised);
   vertical-align: middle;
 }
 
 .flat circle,
 .cube circle {
-  fill: var(--flame-ink);
+  fill: var(--glow);
 }
 
 .die {
@@ -34,8 +34,8 @@
 .cube svg {
   position: absolute;
   inset: 0;
-  fill: #f6ead2;
-  stroke: #cbb98f;
+  fill: #0d2639;
+  stroke: var(--edge);
   stroke-width: 0.5;
   backface-visibility: hidden;
 }

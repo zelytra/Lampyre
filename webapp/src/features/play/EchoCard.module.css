@@ -1,6 +1,7 @@
 .layer {
   --deck-width: 4.75rem;
   --deck-edge: var(--space-3);
+  --deck-side: var(--space-3);
 
   position: absolute;
   inset: 0;
@@ -13,7 +14,7 @@
 .card {
   position: absolute;
   top: var(--deck-edge);
-  left: var(--deck-edge);
+  left: var(--deck-side);
   width: var(--deck-width);
   aspect-ratio: 5 / 7;
 }
@@ -96,7 +97,7 @@
 .back,
 .deck {
   background:
-    radial-gradient(circle, var(--flame) 0 7%, transparent 8%),
+    radial-gradient(circle, var(--glow) 0 6%, transparent 7%),
     repeating-radial-gradient(circle, var(--slate-raised) 0 9%, var(--slate) 10% 18%);
 }
 
@@ -119,9 +120,8 @@
 
 .front strong {
   color: var(--tint);
-  font-family: var(--font-title);
-  font-size: max(0.95rem, 13cqw);
-  font-weight: 600;
+  font-size: max(0.95rem, 12cqw);
+  font-weight: 800;
   line-height: 1;
 }
 
@@ -184,7 +184,7 @@
 @keyframes deal {
   from {
     top: var(--deck-edge);
-    left: var(--deck-edge);
+    left: var(--deck-side);
     width: var(--deck-width);
     translate: 0 0;
   }
@@ -199,7 +199,8 @@
 
 @media (min-width: 64rem) {
   .layer {
-    --deck-width: 9.5rem;
+    --deck-width: 8.5rem;
     --deck-edge: var(--space-4);
+    --deck-side: 4rem;
   }
 }

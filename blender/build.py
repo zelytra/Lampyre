@@ -45,12 +45,32 @@ def _falling(name):
     return build
 
 
+def pictures():
+    """The pictures of the menus. The team is built once, and each picture starts from it."""
+    from lampyre import explorers as group
+    from lampyre import moves, pictures
+
+    folder, kept = os.path.join(RAW, "pictures"), os.path.join(RAW, "skins", "team.blend")
+    os.makedirs(folder)
+    rig, _ = group.build(pictures=os.path.dirname(kept))
+    moves.animate_all(rig)
+    bpy.ops.wm.save_as_mainfile(filepath=kept)
+    for draw in (pictures.cave, pictures.portraits):
+        bpy.ops.wm.open_mainfile(filepath=kept)
+        models = [thing for thing in bpy.data.objects if thing.type == "MESH"]
+        draw(folder, next(thing for thing in bpy.data.objects if thing.type == "ARMATURE"), models)
+    kit.reset()
+    pictures.rim(folder)
+    return [], False
+
+
 BUILDS = {
     "explorers": explorers,
     "prowler": prowler,
     "rooms": rooms,
     "rubble": _falling("rubble"),
     "breach": _falling("breach"),
+    "pictures": pictures,
 }
 
 
@@ -69,7 +89,8 @@ def main():
             if model.type == "MESH":
                 print(f"model {name}/{model.name}: {kit.triangles(model)} triangles")
                 paint.undress(model)
-        kit.export(os.path.join(RAW, name + ".glb"), objects, animated)
+        if objects:
+            kit.export(os.path.join(RAW, name + ".glb"), objects, animated)
 
 
 main()

@@ -9,7 +9,6 @@
     "pitch": "A cooperative game for 1 to 6 players. The lift cable has snapped: find the other way out before the pit closes.",
     "name": "Your explorer name",
     "open": "Start an expedition",
-    "or": "or",
     "code": "Invitation code",
     "join": "Join",
     "rules": "Read the rules"
@@ -363,7 +362,7 @@
     "prowlersTitle": "The prowlers",
     "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Sharing their room brings you down. A teammate can get you back up by healing you.",
     "echoesTitle": "The dangers",
-    "controls": "Press a golden square to walk, a pale one to run, a green one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
+    "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
   },
   "risk": {
     "prowlerAhead": "A prowler is there: it would bring you down",

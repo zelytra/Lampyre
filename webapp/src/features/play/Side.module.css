@@ -20,8 +20,7 @@
 }
 
 .crew li {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid transparent;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius);
 }
 
@@ -32,7 +31,8 @@
 }
 
 .crew li[aria-current='true'] {
-  border-color: var(--flame);
+  background: var(--slate-raised);
+  box-shadow: inset 3px 0 var(--glow);
 }
 
 .crew li[data-status='down'] strong {
@@ -45,14 +45,14 @@
 }
 
 .breath span {
-  width: 0.7rem;
+  width: 0.45rem;
   height: 1.1rem;
-  border: 2px solid var(--moss);
-  border-radius: 3px;
+  border-radius: 2px;
+  background: var(--slate-line);
 }
 
 .breath span[data-left='true'] {
-  background: var(--moss);
+  background: var(--glow);
 }
 
 .journal {

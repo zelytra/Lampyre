@@ -1,60 +1,44 @@
 .page {
   display: grid;
-  gap: var(--space-6);
-  align-content: center;
-  min-height: 100dvh;
-  padding: var(--space-5) max(var(--space-4), 6vw);
-  background:
-    radial-gradient(circle at 78% 62%, rgb(255 179 71 / 22%), transparent 26rem),
-    radial-gradient(circle at 78% 120%, rgb(111 227 196 / 12%), transparent 34rem), var(--abyss);
+  grid-template-rows: auto 1fr;
+  padding: var(--space-6) max(var(--space-4), 6vw) var(--space-4);
 }
 
 .hero {
   display: grid;
-  gap: var(--space-3);
-  max-width: 34rem;
+  gap: var(--space-2);
+  height: 18.5rem;
+  align-content: start;
 }
 
-.hero h1 {
-  color: var(--flame);
-  font-size: clamp(4.5rem, 17vw, 9rem);
-  line-height: 0.85;
+.name {
+  width: min(17rem, 80%);
 }
 
 .tagline {
-  font-size: 1.4rem;
+  max-width: 19rem;
+  font-size: 1.15rem;
+  line-height: 1.25;
   text-wrap: balance;
-}
-
-.hero p:last-child {
-  color: var(--mist);
 }
 
 .forms {
   display: grid;
-  gap: var(--space-4);
-  width: min(24rem, 100%);
+  gap: var(--space-5);
+  align-content: start;
+}
+
+.pitch {
+  color: var(--mist);
 }
 
 .form {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-.form label {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--mist);
-}
-
-.form input {
-  width: 100%;
-  min-height: var(--touch);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--slate-line);
-  border-radius: var(--radius);
-  background: var(--slate);
-  color: var(--chalk);
+.form label + div {
+  margin-top: calc(-1 * var(--space-1));
 }
 
 .code {
@@ -66,22 +50,35 @@
   color: var(--danger);
 }
 
-.or {
-  color: var(--mist);
-  text-align: center;
+.rules {
+  justify-self: start;
+  margin-left: calc(-1 * var(--space-4));
+  color: var(--glow);
 }
 
 @media (min-width: 60rem) {
   .page {
-    grid-template-columns: 1.2fr 1fr;
-    align-items: center;
+    grid-template-rows: auto auto;
+    align-content: center;
+    padding-inline: max(var(--space-6), 7vw);
+  }
+
+  .hero {
+    height: auto;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .name {
+    width: 27rem;
+  }
+
+  .tagline {
+    max-width: none;
+    font-size: 1.4rem;
   }
 
   .forms {
-    justify-self: center;
-    padding: var(--space-5);
-    border: 1px solid var(--slate-line);
-    border-radius: var(--radius);
-    background: rgb(18 27 32 / 82%);
+    width: 23rem;
   }
 }

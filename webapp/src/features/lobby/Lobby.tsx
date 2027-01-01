@@ -6,9 +6,12 @@ import { forgetTicket } from '../../net/tickets';
 import type { Difficulty } from '../../protocol/Difficulty';
 import type { Lobby as LobbyState } from '../../protocol/Lobby';
 import type { Role } from '../../protocol/Role';
+import { portraitOf } from '../../pictures';
 import { Button } from '../../shared/Button';
+import { Cave } from '../../shared/Cave';
 import { RoleBadge } from '../../shared/RoleBadge';
 import { Toast } from '../../shared/Toast';
+import fields from '../../styles/fields.module.css';
 import styles from './Lobby.module.css';
 
 const ROLES: Role[] = ['guide', 'geologist', 'diver', 'engineer', 'rescuer', 'biologist'];
@@ -38,7 +41,7 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
   };
 
   return (
-    <main className={styles.page}>
+    <Cave view="far" className={styles.page}>
       <header className={styles.header}>
         <h1>{t('lobby.title')}</h1>
         <Button look="quiet" onClick={leave}>
@@ -50,10 +53,17 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
         <h2 id="invite">{t('lobby.invite')}</h2>
         <p>{t('lobby.inviteHint')}</p>
         <output className={styles.code}>{lobby.code}</output>
-        <input readOnly value={invitation} aria-label={t('lobby.invite')} className={styles.link} />
-        <Button look={copied ? 'plain' : 'primary'} onClick={() => void copy()}>
-          <span aria-live="polite">{t(copied ? 'lobby.copied' : 'lobby.copy')}</span>
-        </Button>
+        <div className={fields.row}>
+          <input
+            readOnly
+            value={invitation}
+            aria-label={t('lobby.invite')}
+            className={fields.field}
+          />
+          <Button onClick={() => void copy()}>
+            <span aria-live="polite">{t(copied ? 'lobby.copied' : 'lobby.copy')}</span>
+          </Button>
+        </div>
       </section>
 
       <section className={styles.crew} aria-labelledby="crew">
@@ -118,7 +128,9 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
                 if (!chosen || mine.length > min) send({ type: 'pickRole', role });
               }}
             >
-              <RoleBadge role={role} />
+              <span className={styles.portrait}>
+                <img src={portraitOf(role)} alt="" width="400" height="500" />
+              </span>
               <span>
                 <strong>{t(`role.${role}.name`)}</strong>
                 <span className={styles.about}>
@@ -158,6 +170,6 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
         )}
       </footer>
       <Toast />
-    </main>
+    </Cave>
   );
 }
