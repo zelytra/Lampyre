@@ -69,30 +69,53 @@
     }
   },
   "role": {
-    "guide": {
-      "name": "Guide",
-      "about": "Dans sa salle, un jet de dé réussit dès 3 au lieu de 4."
+    "diver": {
+      "name": "Plongeur",
+      "lives": "[life 3]",
+      "about": "Plonge dans un bassin pour [action 2], et refait surface au tour suivant dans le bassin de son choix. L'eau ne le blesse pas."
+    },
+    "scout": {
+      "name": "Éclaireur",
+      "lives": "[life 3]",
+      "about": "Peut écarter la salle tirée et prendre la suivante, 3 fois par partie. Les rôdeurs ne lui font rien."
     },
     "geologist": {
       "name": "Géologue",
-      "about": "Garde une salle en réserve, et déblaie pour 1 action, même à travers une paroi."
-    },
-    "diver": {
-      "name": "Plongeuse",
-      "about": "Nage pour 1 action, et la crue ne la blesse pas."
+      "lives": "[life 3]",
+      "about": "Garde une salle en réserve et choisit à chaque tirage. Déblaie pour [action 1], même à travers une paroi."
     },
     "engineer": {
       "name": "Ingénieur",
-      "about": "Porte 3 charges, pour percer un passage dans une paroi."
+      "lives": "[life 3]",
+      "about": "Porte 3 charges : percer une paroi prend [action 2] et provoque un éboulement, qui ne lui coûte que [life 1]."
     },
-    "rescuer": {
-      "name": "Secouriste",
-      "about": "Rend 2 souffles au lieu d'un, et ne craint pas les spores."
+    "climber": {
+      "name": "Grimpeur",
+      "lives": "[life 3]",
+      "about": "Fixe une corde pour [action 1], sans lancer le dé. Passe les rétrécissements et les éboulis en marchant."
     },
-    "biologist": {
-      "name": "Biologiste",
-      "about": "Étourdit un rôdeur à 3 cases ou moins : il ne bouge plus de la manche."
+    "medic": {
+      "name": "Médecin",
+      "lives": "[life 3]",
+      "about": "Soigne un équipier pour [action 1]. Fonce à travers 2 salles pour [action 1]."
+    },
+    "bodyguard": {
+      "name": "Garde du corps",
+      "lives": "[life 5]",
+      "about": "Chasse un rôdeur d'une salle voisine pour [action 1]. Dans sa salle, les dangers épargnent ses équipiers."
+    },
+    "leader": {
+      "name": "Leader",
+      "lives": "[life 3]",
+      "about": "Pour [action 1], une fois par tour, fait jouer aussitôt à un équipier une action de [action 1]. Ses jets réussissent sur [die 3]."
     }
+  },
+  "mark": {
+    "action_one": "{{count}} action",
+    "action_other": "{{count}} actions",
+    "life_one": "{{count}} point de vie",
+    "life_other": "{{count}} points de vie",
+    "die": "{{count}} ou plus"
   },
   "feature": {
     "lift": {
@@ -101,7 +124,7 @@
     },
     "gallery": {
       "name": "Galerie",
-      "about": "Rien à craindre de la salle elle-même."
+      "about": "Rien à craindre de la salle elle-même. Certaines sont des culs-de-sac."
     },
     "basin": {
       "name": "Bassin",
@@ -109,7 +132,7 @@
     },
     "spores": {
       "name": "Champignonnière",
-      "about": "Quand les spores volent, y être ou y entrer coûte 2 souffles."
+      "about": "Quand les spores volent, y être ou y entrer coûte [life 2]."
     },
     "fault": {
       "name": "Faille",
@@ -120,20 +143,20 @@
       "about": "Un rôdeur peut en sortir."
     },
     "squeeze": {
-      "name": "Étroiture",
-      "about": "On n'y entre pas en marchant : il faut s'y faufiler, pour 2 actions."
+      "name": "Rétrécissement",
+      "about": "On n'y entre pas en marchant : il faut s'y faufiler, pour [action 2]."
     },
     "ledge": {
-      "name": "Ressaut",
+      "name": "Corniche",
       "about": "On ne passe pas de l'autre côté sans y avoir fixé une corde."
     },
     "slide": {
-      "name": "Toboggan",
+      "name": "Chute",
       "about": "On le descend librement. Pour le remonter, il faut y fixer une corde."
     },
     "rough": {
-      "name": "Chaos",
-      "about": "En y entrant, un jet de dé raté coûte 1 souffle."
+      "name": "Terrain accidenté",
+      "about": "En y entrant, un jet de dé raté coûte [life 1]."
     },
     "skylight": {
       "name": "Puits de lumière",
@@ -143,19 +166,19 @@
   "echo": {
     "tremor": {
       "name": "Secousse",
-      "about": "Chacun lance le dé. Un jet raté coûte 1 souffle."
+      "about": "Chacun lance le dé. Un jet raté coûte [life 1]."
     },
     "flood": {
       "name": "Crue",
-      "about": "Tous les bassins s'inondent. Y être coûte 1 souffle."
+      "about": "Tous les bassins s'inondent. Y être coûte [life 1]."
     },
     "spores": {
       "name": "Spores",
-      "about": "Être ou entrer dans une champignonnière coûte 2 souffles, jusqu'à la prochaine carte."
+      "about": "Être ou entrer dans une champignonnière coûte [life 2], jusqu'à la prochaine carte."
     },
     "caveIn": {
       "name": "Éboulement",
-      "about": "Un dé désigne les failles qui s'effondrent. Y être coûte 3 souffles."
+      "about": "Un dé désigne les failles qui s'effondrent. Y être coûte [life 3]."
     },
     "prowl": {
       "name": "Rôde",
@@ -175,14 +198,20 @@
     "explore": "Explorer",
     "place": "Poser la salle",
     "heal": "Soigner {{name}}",
-    "healSelf": "Reprendre son souffle",
+    "healSelf": "Se soigner",
     "clear": "Déblayer : {{room}}",
     "clearHere": "Déblayer la salle",
     "rope": "Fixer une corde",
     "hide": "Se cacher",
     "exert": "Se dépasser : 1 action de plus",
     "blast": "Percer la paroi {{side}}",
-    "stun": "Étourdir le rôdeur aux ultrasons : {{way}}",
+    "repel": "Chasser le rôdeur : {{way}}",
+    "sprint": "Foncer : {{room}}",
+    "dive": "Plonger",
+    "surface": "Refaire surface : {{room}}",
+    "surfaceHere": "Refaire surface ici",
+    "order": "Donner un ordre : {{name}}",
+    "decline": "Laisser passer l'ordre",
     "endTurn": "Finir le tour"
   },
   "side": {
@@ -200,12 +229,12 @@
     "alreadyRoped": "Une corde est déjà fixée",
     "stackEmpty": "Il n'y a plus de salle à découvrir",
     "noFreeExit": "Cette salle n'a plus de sortie vers l'inconnu",
-    "fullBreath": "Souffle déjà au maximum",
+    "fullBreath": "Points de vie au maximum",
     "alreadyHidden": "Déjà à l'abri des regards",
     "alreadyExerted": "Une seule fois par tour",
     "noChargeLeft": "Il n'y a plus de charge",
-    "prowlerTooFar": "Le rôdeur est trop loin",
-    "prowlerAlreadyDazed": "Il est déjà étourdi"
+    "noRedrawLeft": "Plus aucune salle à écarter",
+    "alreadyOrdered": "Un seul ordre par tour"
   },
   "refusal": {
     "impossible": "Cette action n'est plus possible.",
@@ -221,15 +250,20 @@
     "chooseRoom": "Place la salle pour garder des passages ouverts.",
     "reachSkylight": "La sortie est trouvée. Rejoins-la.",
     "waitOutside": "Tu es sur la sortie, hors de danger. Attends les autres.",
-    "healAlly": "Un équipier manque de souffle ici. Soigne-le.",
+    "healAlly": "Un équipier est blessé ici. Soigne-le.",
     "reachAlly": "Un équipier est à terre. Va vers lui.",
-    "catchBreath": "Il te reste peu de souffle. Reprends-le.",
+    "catchBreath": "Il te reste peu de points de vie. Soigne-toi.",
     "exploreFurther": "La sortie reste à trouver. Explore plus loin.",
     "lookFirst": "Révèle la salle avant d'y entrer, c'est plus sûr.",
     "reachUnexplored": "Rejoins une salle qui a encore une sortie vers l'inconnu.",
     "clearTheWay": "Un éboulis barre le chemin. Déblaie-le.",
     "setRope": "Une corde ouvrirait le passage. Fixe-la.",
-    "dazeProwler": "Un rôdeur est tout près. Étourdis-le aux ultrasons.",
+    "repelProwler": "Un rôdeur est tout près. Chasse-le.",
+    "drawAgain": "Cette salle n'aide pas l'équipe. Écarte-la, et prends la suivante.",
+    "dive": "Par l'eau, tu iras plus loin qu'à pied. Plonge.",
+    "surface": "Refais surface là où tu es le plus utile.",
+    "giveOrder": "Un équipier peut faire mieux avec cette action. Donne-lui un ordre.",
+    "decline": "Rien d'utile à faire de cet ordre. Laisse-le passer.",
     "hide": "Un rôdeur vient vers toi. Cache-toi.",
     "pushOn": "Une action de plus change tout ici. Dépasse-toi.",
     "endTurn": "Rien d'utile à faire de plus. Finis ton tour."
@@ -238,6 +272,8 @@
     "yours": "À toi de jouer",
     "yoursAs": "À toi : {{name}}",
     "theirs": "Au tour de {{name}}",
+    "orderForYou": "Un ordre pour toi : {{name}}",
+    "orderFor": "Un ordre pour {{name}}",
     "hunt": "Les rôdeurs avancent",
     "danger": "Le gouffre répond",
     "round": "Manche {{round}}",
@@ -249,15 +285,16 @@
     "actions_one": "{{count}} action restante",
     "actions_other": "{{count}} actions restantes",
     "cost_zero": "gratuit",
-    "cost_one": "{{count}} action",
-    "cost_other": "{{count}} actions",
+    "cost_one": "[action {{count}}]",
+    "cost_other": "[action {{count}}]",
     "unknown": "Vers l'inconnu",
     "around": "Autour de toi",
     "here": "Sur place",
     "breaks": "S'effondre si le dé donne",
-    "check": "Dé : {{check}} ou plus",
+    "check": "Dé : [die {{check}}]",
     "sure": "Réussite assurée cette fois",
     "safe": "Ici, seule une secousse peut t'atteindre.",
+    "safeUnder": "Sous l'eau, rien ne peut t'atteindre.",
     "dangerHere": "Carte à craindre ici : {{echo}}.",
     "hunted": "Un rôdeur arrive ici à la fin de la manche.",
     "exerted": "Tu t'es dépassé : un jet de dé t'attend à la fin du tour, {{check}} ou plus.",
@@ -277,6 +314,8 @@
     "left": "Tourner à gauche",
     "right": "Tourner à droite",
     "other": "Voir l'autre salle",
+    "redraw_one": "Écarter la salle (encore {{count}} fois)",
+    "redraw_other": "Écarter la salle (encore {{count}} fois)",
     "place": "Poser ici",
     "placeAndEnter": "Poser ici et entrer",
     "watching": "{{name}} choisit où poser la salle."
@@ -288,7 +327,10 @@
     "found": "trouvée",
     "round": "Manche",
     "cards": "Avant la nuit",
-    "charges": "Charges",
+    "charges_one": "{{count}} charge",
+    "charges_other": "{{count}} charges",
+    "redraws_one": "{{count}} refus possible",
+    "redraws_other": "{{count}} refus possibles",
     "card": "Événement en cours : {{echo}}",
     "double": "×2",
     "twice": "Deux fois de suite.",
@@ -297,9 +339,10 @@
     "kept": "En réserve : {{feature}}",
     "outOf": "{{value}} / {{total}}",
     "crew": "Ordre du tour",
-    "breath": "{{breath}} souffles sur {{max}}",
+    "breath": "{{breath}} points de vie sur {{max}}",
     "first": "ouvre la manche",
     "down": "à terre",
+    "diving": "sous l'eau",
     "taken": "emporté",
     "out": "sur la sortie",
     "concealed": "caché",
@@ -316,13 +359,13 @@
     "moved": "{{name}} avance.",
     "rolledPassed": "{{name}} fait {{die}} : réussi.",
     "rolledFailed": "{{name}} fait {{die}} : raté.",
-    "breathLost": "{{name}} perd du souffle : {{cause}}.",
-    "breathGained": "{{name}} reprend son souffle.",
+    "breathLost": "{{name}} perd des points de vie : {{cause}}.",
+    "breathGained": "{{name}} récupère un point de vie.",
     "downed": "{{name}} est à terre.",
     "taken": "Le gouffre emporte {{name}}.",
     "exerted": "{{name}} se dépasse.",
     "hidden": "{{name}} se cache.",
-    "tileDiscarded": "Une salle sans issue est écartée : {{feature}}.",
+    "tileDiscarded": "Une salle qui bouche tout est écartée : {{feature}}.",
     "tilePlaced": "Nouvelle salle : {{feature}}.",
     "tileKept": "Salle mise en réserve : {{feature}}.",
     "cleared": "L'éboulis est déblayé.",
@@ -337,7 +380,11 @@
     "prowlerSpawned": "Un rôdeur sort de sa tanière.",
     "prowlerMoved": "Un rôdeur avance.",
     "prowlerLeft": "Un rôdeur perd la trace et s'en va.",
-    "prowlerDazed": "Un rôdeur est étourdi."
+    "prowlerRepelled": "Un rôdeur est chassé.",
+    "ordered": "Ordre du leader pour {{name}}.",
+    "dived": "{{name}} plonge.",
+    "surfaced": "{{name}} refait surface.",
+    "tileRefused": "Une salle est écartée : {{feature}}."
   },
   "end": {
     "gold": "Tout le monde est dehors",
@@ -355,28 +402,37 @@
   "help": {
     "title": "Comment on joue",
     "goal": "Le câble du monte-charge a rompu. Une autre sortie, le puits de lumière, se cache parmi les 6 dernières salles du gouffre. Trouvez-la, et rejoignez-la tous. Un absent vaut l'argent, deux le bronze, trois la défaite.",
+    "signsTitle": "Les signes",
+    "signs": {
+      "action": "Une action. Le nombre de chronos dit ce qu'une action coûte.",
+      "life": "Un point de vie. Sans aucun, un explorateur est à terre.",
+      "die": "Un jet de dé, et la plus petite face qui réussit."
+    },
+    "roomsTitle": "Les salles",
+    "rolesTitle": "Les explorateurs",
     "roundTitle": "Une manche",
     "round": "Chaque explorateur joue à son tour. Puis les rôdeurs avancent, et une carte de danger est tirée : elle reste affichée toute la manche suivante. Enfin, un autre explorateur ouvre la manche.",
     "turnTitle": "Ton tour",
-    "turn": "Tu as 2 actions. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Courir, soigner, nager, se faufiler, déblayer, fixer une corde et se cacher prennent 2 actions. Une fois par tour, tu peux te dépasser pour une action de plus. Les actions grisées disent pourquoi elles le sont.",
+    "turn": "Tu as [action 2] à dépenser. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Courir, soigner, nager, se faufiler, déblayer, fixer une corde et se cacher prennent [action 2]. Une fois par tour, tu peux te dépasser pour [action 1] de plus. Les actions grisées disent pourquoi elles le sont.",
     "dieTitle": "Le dé",
-    "die": "Un jet réussit sur 4 ou plus. Se cacher réussit à coup sûr à la troisième manche de suite.",
+    "die": "Un jet réussit sur [die 4]. Se cacher réussit à coup sûr à la troisième manche de suite.",
     "prowlersTitle": "Les rôdeurs",
-    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Partager leur salle te met à terre. Un équipier peut te relever en te soignant.",
+    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
     "echoesTitle": "Les dangers",
     "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case bleue pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
   },
   "risk": {
     "prowlerAhead": "Un rôdeur est là : il te mettrait à terre",
-    "sporesAhead": "L'air y est toxique : 2 souffles perdus",
-    "roughAhead": "1 souffle perdu si le dé est raté",
-    "exertion": "À la fin du tour, 1 souffle perdu si le dé est raté"
+    "sporesAhead": "L'air y est toxique : tu y perds [life 2]",
+    "roughAhead": "Tu perds [life 1] si le dé est raté",
+    "caveIn": "Provoque aussitôt un éboulement",
+    "exertion": "À la fin du tour, tu perds [life 1] si le dé est raté"
   },
   "die": {
     "exertion": "Après l'effort",
     "rope": "La corde",
     "hide": "Cachette",
-    "rough": "Dans le chaos",
+    "rough": "Sur le terrain accidenté",
     "tremor": "La secousse",
     "dark": "Dans le noir",
     "passed": "Réussi",
@@ -390,7 +446,7 @@
     "spores": "spores",
     "caveIn": "éboulement",
     "prowler": "rôdeur",
-    "rough": "chaos",
+    "rough": "terrain accidenté",
     "exertion": "effort"
   }
 }

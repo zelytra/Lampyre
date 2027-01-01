@@ -69,30 +69,53 @@
     }
   },
   "role": {
-    "guide": {
-      "name": "Guide",
-      "about": "In her room, a roll of the die passes on a 3 instead of a 4."
+    "diver": {
+      "name": "Diver",
+      "lives": "[life 3]",
+      "about": "Dives into a basin for [action 2], and comes up next turn in the basin of their choice. Water does not hurt them."
+    },
+    "scout": {
+      "name": "Scout",
+      "lives": "[life 3]",
+      "about": "May throw the room drawn back and take the next one, 3 times a game. Prowlers do nothing to them."
     },
     "geologist": {
       "name": "Geologist",
-      "about": "Keeps a room in reserve, and clears rubble for 1 action, even through a wall."
-    },
-    "diver": {
-      "name": "Diver",
-      "about": "Swims for 1 action, and floods do not hurt her."
+      "lives": "[life 3]",
+      "about": "Keeps a room in reserve and chooses at each draw. Clears rubble for [action 1], even through a wall."
     },
     "engineer": {
       "name": "Engineer",
-      "about": "Carries 3 charges, to open a way through a wall."
+      "lives": "[life 3]",
+      "about": "Carries 3 charges: blasting a wall takes [action 2] and sets off a cave-in, which only costs them [life 1]."
     },
-    "rescuer": {
-      "name": "Rescuer",
-      "about": "Gives back 2 breaths instead of one, and does not fear spores."
+    "climber": {
+      "name": "Climber",
+      "lives": "[life 3]",
+      "about": "Sets a rope for [action 1], without a roll. Walks into squeezes and rubble."
     },
-    "biologist": {
-      "name": "Biologist",
-      "about": "Dazes a prowler within 3 rooms: it does not move again this round."
+    "medic": {
+      "name": "Medic",
+      "lives": "[life 3]",
+      "about": "Heals a teammate for [action 1]. Sprints through 2 rooms for [action 1]."
+    },
+    "bodyguard": {
+      "name": "Bodyguard",
+      "lives": "[life 5]",
+      "about": "Drives a prowler off a room next door for [action 1]. In their room, dangers spare their teammates."
+    },
+    "leader": {
+      "name": "Leader",
+      "lives": "[life 3]",
+      "about": "For [action 1], once a turn, has a teammate play an action of [action 1] at once. Their rolls pass on [die 3]."
     }
+  },
+  "mark": {
+    "action_one": "{{count}} action",
+    "action_other": "{{count}} actions",
+    "life_one": "{{count}} life",
+    "life_other": "{{count}} lives",
+    "die": "{{count}} or more"
   },
   "feature": {
     "lift": {
@@ -101,7 +124,7 @@
     },
     "gallery": {
       "name": "Gallery",
-      "about": "Nothing to fear from the room itself."
+      "about": "Nothing to fear from the room itself. Some are dead ends."
     },
     "basin": {
       "name": "Basin",
@@ -109,7 +132,7 @@
     },
     "spores": {
       "name": "Mushroom grotto",
-      "about": "When spores are in the air, being there or going in costs 2 breaths."
+      "about": "When spores are in the air, being there or going in costs [life 2]."
     },
     "fault": {
       "name": "Fault",
@@ -121,19 +144,19 @@
     },
     "squeeze": {
       "name": "Squeeze",
-      "about": "You cannot walk in: you have to squeeze through, for 2 actions."
+      "about": "You cannot walk in: you have to squeeze through, for [action 2]."
     },
     "ledge": {
       "name": "Ledge",
       "about": "Nobody gets across without a rope set here."
     },
     "slide": {
-      "name": "Slide",
+      "name": "Drop",
       "about": "You go down freely. To climb back up, a rope has to be set here."
     },
     "rough": {
-      "name": "Boulder field",
-      "about": "Going in, a failed roll of the die costs 1 breath."
+      "name": "Rough ground",
+      "about": "Going in, a failed roll of the die costs [life 1]."
     },
     "skylight": {
       "name": "Skylight",
@@ -143,19 +166,19 @@
   "echo": {
     "tremor": {
       "name": "Tremor",
-      "about": "Everybody rolls the die. A failed roll costs 1 breath."
+      "about": "Everybody rolls the die. A failed roll costs [life 1]."
     },
     "flood": {
       "name": "Flood",
-      "about": "Every basin fills up. Being in one costs 1 breath."
+      "about": "Every basin fills up. Being in one costs [life 1]."
     },
     "spores": {
       "name": "Spores",
-      "about": "Being in a mushroom grotto, or going in, costs 2 breaths until the next card."
+      "about": "Being in a mushroom grotto, or going in, costs [life 2] until the next card."
     },
     "caveIn": {
       "name": "Cave-in",
-      "about": "A die says which faults come down. Being in one costs 3 breaths."
+      "about": "A die says which faults come down. Being in one costs [life 3]."
     },
     "prowl": {
       "name": "Prowl",
@@ -175,14 +198,20 @@
     "explore": "Explore",
     "place": "Place the room",
     "heal": "Heal {{name}}",
-    "healSelf": "Catch your breath",
+    "healSelf": "Heal yourself",
     "clear": "Clear: {{room}}",
     "clearHere": "Clear the room",
     "rope": "Set a rope",
     "hide": "Hide",
     "exert": "Push yourself: 1 more action",
     "blast": "Blast the {{side}} wall",
-    "stun": "Stun the prowler with ultrasound: {{way}}",
+    "repel": "Drive the prowler off: {{way}}",
+    "sprint": "Sprint: {{room}}",
+    "dive": "Dive",
+    "surface": "Come up: {{room}}",
+    "surfaceHere": "Come up here",
+    "order": "Give an order: {{name}}",
+    "decline": "Let the order pass",
     "endTurn": "End the turn"
   },
   "side": {
@@ -200,12 +229,12 @@
     "alreadyRoped": "There is a rope already",
     "stackEmpty": "There is no room left to find",
     "noFreeExit": "This room has no exit to the unknown left",
-    "fullBreath": "Breath already full",
+    "fullBreath": "No life to give back",
     "alreadyHidden": "Already out of sight",
     "alreadyExerted": "Only once a turn",
     "noChargeLeft": "No charge left",
-    "prowlerTooFar": "The prowler is too far",
-    "prowlerAlreadyDazed": "It is dazed already"
+    "noRedrawLeft": "No room left to throw back",
+    "alreadyOrdered": "Only one order a turn"
   },
   "refusal": {
     "impossible": "This action is no longer possible.",
@@ -221,15 +250,20 @@
     "chooseRoom": "Place the room so that ways stay open.",
     "reachSkylight": "The way out is found. Get there.",
     "waitOutside": "You are on the way out, out of danger. Wait for the others.",
-    "healAlly": "A teammate here is short of breath. Heal them.",
+    "healAlly": "A teammate here is hurt. Heal them.",
     "reachAlly": "A teammate is down. Go to them.",
-    "catchBreath": "You have little breath left. Catch it.",
+    "catchBreath": "You have few lives left. Heal yourself.",
     "exploreFurther": "The way out is still to be found. Explore further.",
     "lookFirst": "Reveal the room before you go in, it is safer.",
     "reachUnexplored": "Get to a room that still has an exit to the unknown.",
     "clearTheWay": "Rubble is in the way. Clear it.",
     "setRope": "A rope would open the way. Set it.",
-    "dazeProwler": "A prowler is very close. Stun it with ultrasound.",
+    "repelProwler": "A prowler is very close. Drive it off.",
+    "drawAgain": "This room does not help the team. Throw it back, and take the next one.",
+    "dive": "Water takes you further than your feet. Dive.",
+    "surface": "Come up where you are the most useful.",
+    "giveOrder": "A teammate can do better with this action. Give them an order.",
+    "decline": "Nothing useful to do with this order. Let it pass.",
     "hide": "A prowler is coming for you. Hide.",
     "pushOn": "One more action makes all the difference here. Push yourself.",
     "endTurn": "Nothing more worth doing. End your turn."
@@ -238,6 +272,8 @@
     "yours": "Your turn",
     "yoursAs": "You play: {{name}}",
     "theirs": "{{name}} plays",
+    "orderForYou": "An order for you: {{name}}",
+    "orderFor": "An order for {{name}}",
     "hunt": "The prowlers move",
     "danger": "The pit answers",
     "round": "Round {{round}}",
@@ -249,15 +285,16 @@
     "actions_one": "{{count}} action left",
     "actions_other": "{{count}} actions left",
     "cost_zero": "free",
-    "cost_one": "{{count}} action",
-    "cost_other": "{{count}} actions",
+    "cost_one": "[action {{count}}]",
+    "cost_other": "[action {{count}}]",
     "unknown": "Into the unknown",
     "around": "Around you",
     "here": "Here",
     "breaks": "Comes down if the die shows",
-    "check": "Die: {{check}} or more",
+    "check": "Die: [die {{check}}]",
     "sure": "Cannot fail this time",
     "safe": "Only a tremor can reach you here.",
+    "safeUnder": "Under water, nothing can reach you.",
     "dangerHere": "Card to fear here: {{echo}}.",
     "hunted": "A prowler gets here at the end of the round.",
     "exerted": "You pushed yourself: a roll awaits you at the end of the turn, {{check}} or more.",
@@ -277,6 +314,8 @@
     "left": "Turn left",
     "right": "Turn right",
     "other": "See the other room",
+    "redraw_one": "Throw it back ({{count}} left)",
+    "redraw_other": "Throw it back ({{count}} left)",
     "place": "Place it here",
     "placeAndEnter": "Place it here and go in",
     "watching": "{{name}} is choosing where to place the room."
@@ -288,7 +327,10 @@
     "found": "found",
     "round": "Round",
     "cards": "Before dark",
-    "charges": "Charges",
+    "charges_one": "{{count}} charge",
+    "charges_other": "{{count}} charges",
+    "redraws_one": "{{count}} throw-back",
+    "redraws_other": "{{count}} throw-backs",
     "card": "Event in force: {{echo}}",
     "double": "×2",
     "twice": "Twice in a row.",
@@ -297,9 +339,10 @@
     "kept": "In reserve: {{feature}}",
     "outOf": "{{value}} / {{total}}",
     "crew": "Turn order",
-    "breath": "{{breath}} breaths of {{max}}",
+    "breath": "{{breath}} lives of {{max}}",
     "first": "opens the round",
     "down": "down",
+    "diving": "under water",
     "taken": "taken",
     "out": "on the way out",
     "concealed": "hidden",
@@ -316,13 +359,13 @@
     "moved": "{{name}} moves.",
     "rolledPassed": "{{name}} rolls {{die}}: passed.",
     "rolledFailed": "{{name}} rolls {{die}}: failed.",
-    "breathLost": "{{name}} loses breath: {{cause}}.",
-    "breathGained": "{{name}} catches their breath.",
+    "breathLost": "{{name}} loses lives: {{cause}}.",
+    "breathGained": "{{name}} gets a life back.",
     "downed": "{{name}} is down.",
     "taken": "The pit takes {{name}}.",
     "exerted": "{{name}} pushes on.",
     "hidden": "{{name}} hides.",
-    "tileDiscarded": "A dead end is thrown away: {{feature}}.",
+    "tileDiscarded": "A room that would close everything is thrown away: {{feature}}.",
     "tilePlaced": "New room: {{feature}}.",
     "tileKept": "Room kept in reserve: {{feature}}.",
     "cleared": "The rubble is cleared.",
@@ -337,7 +380,11 @@
     "prowlerSpawned": "A prowler comes out of its den.",
     "prowlerMoved": "A prowler moves.",
     "prowlerLeft": "A prowler loses the scent and leaves.",
-    "prowlerDazed": "A prowler is dazed."
+    "prowlerRepelled": "A prowler is driven off.",
+    "ordered": "The leader gives {{name}} an order.",
+    "dived": "{{name}} dives.",
+    "surfaced": "{{name}} comes up.",
+    "tileRefused": "A room is thrown back: {{feature}}."
   },
   "end": {
     "gold": "Everybody is out",
@@ -355,28 +402,37 @@
   "help": {
     "title": "How to play",
     "goal": "The lift cable has snapped. Another way out, the skylight, hides among the last 6 rooms of the pit. Find it, and all get there. One missing earns silver, two bronze, three is a defeat.",
+    "signsTitle": "The signs",
+    "signs": {
+      "action": "One action. The number of stopwatches says what an action costs.",
+      "life": "One life. With none left, an explorer is down.",
+      "die": "A roll of the die, and the lowest face that passes."
+    },
+    "roomsTitle": "The rooms",
+    "rolesTitle": "The explorers",
     "roundTitle": "A round",
     "round": "Each explorer plays in turn. Then the prowlers move, and a danger card is drawn: it stays in view for the whole next round. Last, another explorer opens the round.",
     "turnTitle": "Your turn",
-    "turn": "You have 2 actions. Exploring draws a room and takes you into it, revealing draws it while you stay put. You then place it on the exit of your choice. Running, healing, swimming, squeezing in, clearing, setting a rope and hiding take 2 actions. Once a turn, you can push yourself for one more action. Greyed-out actions say why they are.",
+    "turn": "You have [action 2] to spend. Exploring draws a room and takes you into it, revealing draws it while you stay put. You then place it on the exit of your choice. Running, healing, swimming, squeezing in, clearing, setting a rope and hiding take [action 2]. Once a turn, you can push yourself for [action 1] more. Greyed-out actions say why they are.",
     "dieTitle": "The die",
-    "die": "A roll passes on 4 or more. Hiding cannot fail on the third round in a row.",
+    "die": "A roll passes on [die 4]. Hiding cannot fail on the third round in a row.",
     "prowlersTitle": "The prowlers",
-    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Sharing their room brings you down. A teammate can get you back up by healing you.",
+    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
     "echoesTitle": "The dangers",
     "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
   },
   "risk": {
     "prowlerAhead": "A prowler is there: it would bring you down",
-    "sporesAhead": "The air is toxic there: 2 breaths lost",
-    "roughAhead": "1 breath lost if the roll fails",
-    "exertion": "At the end of the turn, 1 breath lost if the roll fails"
+    "sporesAhead": "The air is toxic there: you lose [life 2]",
+    "roughAhead": "You lose [life 1] if the roll fails",
+    "caveIn": "Sets off a cave-in at once",
+    "exertion": "At the end of the turn, you lose [life 1] if the roll fails"
   },
   "die": {
     "exertion": "After the effort",
     "rope": "The rope",
     "hide": "Hiding",
-    "rough": "In the boulders",
+    "rough": "On rough ground",
     "tremor": "The tremor",
     "dark": "In the dark",
     "passed": "Passed",
@@ -390,7 +446,7 @@
     "spores": "spores",
     "caveIn": "cave-in",
     "prowler": "prowler",
-    "rough": "boulders",
+    "rough": "rough ground",
     "exertion": "effort"
   }
 }

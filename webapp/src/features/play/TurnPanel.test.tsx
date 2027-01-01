@@ -88,7 +88,7 @@ test('a prowler on its way is told apart from a card that may be drawn', () => {
 test('a player who leads several explorers is told which one plays', () => {
   const explorers = [explorer(), explorer({ seat: 1, role: 'diver' })];
   show({ view: view({ explorers, options }) });
-  expect(screen.getByRole('heading', { name: /À toi\s: Biologiste/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /À toi\s: Garde du corps/ })).toBeInTheDocument();
 });
 
 test('healing oneself and healing a teammate are told apart', () => {
@@ -98,7 +98,7 @@ test('healing oneself and healing a teammate are told apart', () => {
   ];
   const heals = [0, 1].map((seat) => option({ type: 'heal', seat }, { cost: 2 }));
   show({ view: view({ explorers, options: [...heals, END] }) });
-  expect(screen.getByRole('button', { name: /Reprendre son souffle/ })).toBeEnabled();
+  expect(screen.getByRole('button', { name: /Se soigner/ })).toBeEnabled();
   expect(screen.getByRole('button', { name: /Soigner Bob/ })).toBeEnabled();
 });
 
@@ -149,12 +149,31 @@ test('a room further away is told by the way that leads to it', () => {
   expect(screen.getByRole('button', { name: /Courir\s: Bassin, 2 est, 1 nord/ })).toBeEnabled();
 });
 
-test('a prowler to stun is told by the way that leads to it', () => {
-  const prowlers = [{ id: 4, pos: { x: -2, y: 0 }, dazed: false }];
-  show({ view: view({ prowlers, options: [option({ type: 'stun', prowler: 4 })] }) });
-  expect(
-    screen.getByRole('button', { name: /Étourdir le rôdeur aux ultrasons\s: 2 ouest/ }),
-  ).toBeEnabled();
+test('a prowler to drive off is told by the way that leads to it', () => {
+  const prowlers = [{ id: 4, pos: { x: -1, y: 0 } }];
+  show({ view: view({ prowlers, options: [option({ type: 'repel', prowler: 4 })] }) });
+  expect(screen.getByRole('button', { name: /Chasser le rôdeur\s: ouest/ })).toBeEnabled();
+});
+
+test('under water, there is nothing to fear but the dark', () => {
+  const explorers = [explorer({ role: 'diver', status: 'diving' })];
+  show({ view: view({ explorers }) });
+  expect(screen.getByText("Sous l'eau, rien ne peut t'atteindre.")).toBeInTheDocument();
+});
+
+test('an order is played by who gets it, for one action, or is let go', async () => {
+  const explorers = [
+    explorer({ role: 'leader' }),
+    explorer({ seat: 1, player: 1, name: 'Bob', role: 'medic' }),
+  ];
+  const turn = { ...view().turn, actions: 1, ordered: 1, led: true };
+  const ordered = [option({ type: 'heal', seat: 1 }, { cost: 1 }), option({ type: 'decline' })];
+  const { onAct } = show({ view: view({ explorers, turn, options: ordered }) });
+  expect(screen.getByRole('heading', { name: /Un ordre pour toi\s: Bob/ })).toBeInTheDocument();
+  expect(screen.getByText('1 action restante')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Se soigner/ })).toBeEnabled();
+  await userEvent.click(screen.getByRole('button', { name: "Laisser passer l'ordre" }));
+  expect(onAct).toHaveBeenCalledWith({ type: 'decline' });
 });
 
 test('looking into the unknown and going in are two choices, whatever the exit', async () => {

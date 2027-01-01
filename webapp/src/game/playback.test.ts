@@ -17,9 +17,12 @@ const board = (view: GameView) => ({
   cardsLeft: view.cardsLeft,
   spores: view.spores,
   charges: view.charges,
+  redraws: view.redraws,
   round: view.turn.round,
   first: view.turn.first,
   seat: view.turn.seat,
+  ordered: view.turn.ordered,
+  led: view.turn.led,
   outcome: view.outcome,
 });
 
@@ -48,7 +51,13 @@ test('the recorded game shows every kind of event', () => {
     'sporesSettled',
     'prowlerSpawned',
     'prowlerMoved',
-    'prowlerDazed',
+    'prowlerLeft',
+    'prowlerRepelled',
+    'tileRefused',
+    'ordered',
+    'orderOver',
+    'dived',
+    'surfaced',
     'ended',
   ]) {
     expect(seen).toContain(type);

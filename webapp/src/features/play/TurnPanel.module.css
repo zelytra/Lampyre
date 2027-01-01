@@ -65,20 +65,10 @@
   font-weight: 700;
 }
 
-.pips {
+.clocks {
   display: flex;
   gap: var(--space-1);
-}
-
-.pips span {
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 2px solid var(--flame);
-  border-radius: 50%;
-}
-
-.pips span[data-left='true'] {
-  background: var(--flame);
+  font-size: 1.35rem;
 }
 
 .group {

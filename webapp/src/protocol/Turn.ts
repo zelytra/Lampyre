@@ -12,4 +12,12 @@ exerted: boolean,
 /**
  * Whether they have tried to hide.
  */
-hid: boolean, };
+hid: boolean, 
+/**
+ * Who plays one action for the leader, in the middle of the leader's turn.
+ */
+ordered: number | null, 
+/**
+ * Whether the leader has given their order of the turn.
+ */
+led: boolean, };

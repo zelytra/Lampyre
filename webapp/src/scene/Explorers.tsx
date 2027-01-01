@@ -1,9 +1,10 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Group, MathUtils, type Mesh } from 'three';
 import { useExplorerName } from '../features/play/useExplorerName';
 import type { Opening } from '../features/play/useOpening';
 import { sameCell, tileAt } from '../game/grid';
+import { activeSeat } from '../game/selectors';
 import type { Cue } from '../game/store';
 import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
@@ -89,8 +90,13 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     if (towards !== null) heading.current = towards;
   }, [performer, move, towards, beat]);
 
-  // Somebody who was already down when the page opened does not fall again.
   const before = useRef(status);
+  useLayoutEffect(() => {
+    // Nobody saw the way they swam: they come up where they chose to.
+    if (before.current === 'diving' && status !== 'diving')
+      figure.current?.position.set(x + dx, target[1], z + dz);
+  });
+  // Somebody who was already down when the page opened does not fall again.
   useEffect(() => {
     if (before.current === 'standing' && status === 'down') performer.act('Fall');
     if (before.current === 'down' && status === 'standing') performer.act('Rise');
@@ -125,6 +131,8 @@ function ExplorerFigure(props: ExplorerFigureProps) {
       fade: upright ? undefined : 0.3,
     });
     performer.update(delta);
+    // Under water there is only a ring on the surface, and a name.
+    body.current.visible = status !== 'diving' || performer.acting;
     const acting = moving || performer.playing !== rest;
     const facing = acting ? heading.current : wrapped(heading.current) * AWAY;
     body.current.rotation.y = turn(body.current.rotation.y, facing, 10, delta);
@@ -159,7 +167,7 @@ export function Explorers({ view, cue, opening = null }: ExplorersProps) {
     const together = view.explorers.filter(
       (other) => sameCell(other.pos, explorer.pos) && other.status !== 'taken',
     );
-    const active = explorer.seat === view.turn.seat;
+    const active = explorer.seat === activeSeat(view);
     const hunted = view.prowlers.some(({ pos }) => sameCell(pos, explorer.pos));
     return (
       <ExplorerFigure

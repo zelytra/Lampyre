@@ -14,7 +14,6 @@ use crate::protocol::{
     ClientMessage, Hold, JoinError, Lobby, Phase, Player, Refusal, RolesEach, ServerMessage, Ticket,
 };
 
-pub const MAX_PLAYERS: usize = Role::ALL.len();
 const MAX_NAME: usize = 20;
 /// Messages a slow connection may lag behind before it is sent a fresh snapshot instead.
 const BACKLOG: usize = 64;
@@ -106,7 +105,7 @@ impl Session {
         if state.game.is_some() {
             return Err(JoinError::GameRunning);
         }
-        let free_seat = (0..MAX_PLAYERS as u8).find(|seat| state.member(*seat).is_none());
+        let free_seat = (0..*team_sizes().end() as u8).find(|seat| state.member(*seat).is_none());
         let seat = free_seat.ok_or(JoinError::SessionFull)?;
         let token = new_token();
         if state.members.is_empty() {
@@ -418,18 +417,17 @@ impl State {
     }
 }
 
-/// Ends the active turn, after settling the room it may have left in the air.
+/// Hands over for an explorer whose player is not there, after settling what they may have left in
+/// the air: a room in hand, a dive, or an order of the leader's, which leaves the leader their turn.
 fn skip_turn(game: &mut Game) -> Result<Vec<Event>, RuleError> {
+    let acting = |game: &Game| (game.turn().round, game.turn().seat, game.turn().ordered);
     let mut events = Vec::new();
-    let turn = (game.turn().round, game.turn().seat);
-    if game.awaits_room()
-        && let Some(advice) = game.advice()
+    let absent = acting(game);
+    // One step may have ended the turn already, or the game.
+    while acting(game) == absent
+        && let Some(action) = game.pass()
     {
-        events.extend(game.apply(game.active_player(), advice.action)?);
-    }
-    // Stepping into the room may have ended the turn already, or the game.
-    if game.outcome().is_none() && turn == (game.turn().round, game.turn().seat) {
-        events.extend(game.apply(game.active_player(), Action::EndTurn)?);
+        events.extend(game.apply(game.active_player(), action)?);
     }
     Ok(events)
 }
@@ -465,12 +463,14 @@ fn new_token() -> String {
 mod tests {
     use super::*;
 
-    /// Stepping into the room in hand may already end the turn: nobody else's has to go with it.
+    /// Settling what is in the air may already end the turn: nobody else's has to go with it.
     #[test]
     fn skipping_ends_one_turn_and_no_more() {
+        let [mut rooms, mut dives, mut orders] = [0; 3];
         for seed in 0..40 {
-            let seats: Vec<Seat> = (0..)
-                .zip(Role::ALL)
+            let team = Role::ALL.into_iter().cycle().skip(seed as usize % 8);
+            let seats: Vec<Seat> = (0..6)
+                .zip(team)
                 .map(|(player, role)| Seat {
                     player,
                     name: String::new(),
@@ -479,15 +479,27 @@ mod tests {
                 .collect();
             let mut game = Game::new(&seats, Difficulty::Steady, seed).unwrap();
             while let Some(advice) = game.advice() {
-                if game.awaits_room() {
-                    let events = skip_turn(&mut game.clone()).unwrap();
+                let ordered = game.turn().ordered.is_some();
+                let dive = matches!(advice.action, Action::Surface { .. });
+                if game.awaits_room() || dive || ordered {
+                    let mut skipped = game.clone();
+                    let events = skip_turn(&mut skipped).unwrap();
                     let over = |event: &&Event| {
                         matches!(event, Event::TurnStarted { .. } | Event::Ended { .. })
                     };
-                    assert_eq!(events.iter().filter(over).count(), 1, "seed {seed}");
+                    let turns = events.iter().filter(over).count();
+                    assert_eq!(turns, usize::from(!ordered), "seed {seed}");
+                    assert_eq!(skipped.turn().ordered, None);
+                    rooms += u32::from(game.awaits_room());
+                    dives += u32::from(dive);
+                    orders += u32::from(ordered);
                 }
                 game.apply(game.active_player(), advice.action).unwrap();
             }
         }
+        assert!(
+            rooms > 0 && dives > 0 && orders > 0,
+            "{rooms} {dives} {orders}"
+        );
     }
 }

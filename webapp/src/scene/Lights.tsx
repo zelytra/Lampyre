@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import { MathUtils, Object3D, type PointLight, type SpotLight } from 'three';
 import { cellKey } from '../game/grid';
-import { activeExplorer } from '../game/selectors';
+import { activeExplorer, activeSeat } from '../game/selectors';
 import type { GameView } from '../protocol/GameView';
 import { type Point, toWorld } from './layout';
 import { GLOW } from './palette';
@@ -33,7 +33,7 @@ function sourcesOf(view: GameView): Source[] {
   // One light for a room, however many lamps it holds: added up, they would burn the picture out.
   const lamps = new Map<string, Source>();
   for (const { seat, pos, status, hidden } of view.explorers) {
-    const active = seat === view.turn.seat;
+    const active = seat === activeSeat(view);
     if (status !== 'standing' || hidden || (dark && !active)) continue;
     const power = (lamps.get(cellKey(pos))?.power ?? 2.6) + (active ? 1 : 0.6);
     const color = dark ? GLOW.ember : GLOW.lamp;

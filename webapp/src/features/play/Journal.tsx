@@ -6,7 +6,7 @@ import styles from './Side.module.css';
 import { useExplorerName } from './useExplorerName';
 
 /** Told by the board or by another line already. */
-const SILENT: ReadonlySet<Event['type']> = new Set(['tileDrawn', 'ended']);
+const SILENT: ReadonlySet<Event['type']> = new Set(['tileDrawn', 'orderOver', 'ended']);
 const LINES = 12;
 
 export function Journal({ entries, view }: { entries: Cue[]; view: GameView }) {

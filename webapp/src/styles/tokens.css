@@ -16,6 +16,8 @@
   /* The lamp of an explorer: the actions they have left, and nothing else. */
   --flame: #ffc766;
   --danger: #ff8a80;
+  /* A life left: nothing else is that red. */
+  --life: #ff6f6b;
 
   --font-body: 'Alegreya Sans', system-ui, sans-serif;
 

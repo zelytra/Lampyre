@@ -38,6 +38,10 @@ cardsLeft: number,
  */
 spores: boolean, charges: number, 
 /**
+ * The rooms the scout may still throw back.
+ */
+redraws: number, 
+/**
  * The unexplored places the explorer whose turn it is can get to.
  */
 exits: Array<Cell>, outcome: Outcome | null, options: Array<ActionOption>, threats: Array<Threat>, advice: Advice | null, };

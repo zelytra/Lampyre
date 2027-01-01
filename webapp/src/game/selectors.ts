@@ -5,17 +5,20 @@ import type { GameView } from '../protocol/GameView';
 import type { Threat } from '../protocol/Threat';
 import type { Cue } from './store';
 
+/** Who acts now: whoever got the leader's order, else the explorer whose turn it is. */
+export const activeSeat = ({ turn }: GameView): number => turn.ordered ?? turn.seat;
+
 export const activeExplorer = (view: GameView): Explorer | undefined =>
-  view.explorers.find((explorer) => explorer.seat === view.turn.seat);
+  view.explorers.find((explorer) => explorer.seat === activeSeat(view));
 
 export const sameAction = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
 export const skylightFound = (view: GameView) =>
   view.tiles.some(({ feature }) => feature === 'skylight');
 
-/** What would strike the explorer whose turn it is if the round ended now. */
+/** What would strike whoever acts if the round ended now. */
 export const dangersHere = (view: GameView): Threat[] =>
-  view.threats.filter(({ seats }) => seats.includes(view.turn.seat));
+  view.threats.filter(({ seats }) => seats.includes(activeSeat(view)));
 
 export type Phase = 'act' | 'hunt' | 'danger';
 
@@ -44,9 +47,15 @@ const TARGETED: ReadonlySet<Action['type']> = new Set([
   'swim',
   'squeeze',
   'run',
+  'sprint',
+  'surface',
   'clear',
-  'stun',
+  'repel',
 ]);
+/** What there is to say when nothing more is worth doing. */
+const ENDING: ReadonlySet<Action['type']> = new Set(['endTurn', 'decline']);
+/** Chosen with a room in hand, in a panel of their own. */
+const IN_HAND: ReadonlySet<Action['type']> = new Set(['place', 'redraw']);
 
 export function groupOptions(options: ActionOption[]): OptionGroups {
   return {
@@ -56,9 +65,9 @@ export function groupOptions(options: ActionOption[]): OptionGroups {
       ({ action }) =>
         !TARGETED.has(action.type) &&
         !UNKNOWN.has(action.type) &&
-        action.type !== 'endTurn' &&
-        action.type !== 'place',
+        !ENDING.has(action.type) &&
+        !IN_HAND.has(action.type),
     ),
-    end: options.find(({ action }) => action.type === 'endTurn'),
+    end: options.find(({ action }) => ENDING.has(action.type)),
   };
 }

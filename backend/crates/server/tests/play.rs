@@ -201,10 +201,7 @@ async fn tokens_are_never_shown_to_the_others() {
     let (_, lobby) = server
         .request("GET", &format!("/api/sessions/{}", ada.code), "")
         .await;
-    b.send(ClientMessage::PickRole {
-        role: Role::Biologist,
-    })
-    .await;
+    b.send(ClientMessage::PickRole { role: Role::Medic }).await;
     let seen = serde_json::to_string(&b.next().await).unwrap();
     for text in [lobby, seen] {
         assert!(!text.contains(&ada.token) && !text.contains(&bob.token));
@@ -243,7 +240,7 @@ async fn a_role_belongs_to_one_player() {
     let role = Role::ALL[0];
     b.send(ClientMessage::PickRole { role }).await;
     assert_eq!(b.refusal().await, Refusal::RoleTaken);
-    let role = Role::Biologist;
+    let role = Role::Medic;
     b.send(ClientMessage::PickRole { role }).await;
     b.lobby(|l| {
         l.players
@@ -285,14 +282,14 @@ async fn alone_one_plays_four_to_six_explorers() {
     let mut a = server.connect(&ada.code, &ada.token).await;
     let lobby = a.lobby(|_| true).await;
     assert_eq!((lobby.roles_each.min, lobby.roles_each.max), (4, 6));
-    let [free, other] = [Role::Rescuer, Role::Biologist];
+    let [free, other] = [Role::Climber, Role::Medic];
     let has = |lobby: &Lobby, role| team(lobby)[0].contains(&role);
     for role in [free, other] {
         assert!(!has(&lobby, role));
         a.send(ClientMessage::PickRole { role }).await;
         a.lobby(|lobby| has(lobby, role)).await;
     }
-    let dropped = [Role::Guide, Role::Geologist];
+    let dropped = [Role::Diver, Role::Geologist];
     for role in dropped {
         a.send(ClientMessage::PickRole { role }).await;
         a.lobby(|lobby| !has(lobby, role)).await;
@@ -310,10 +307,10 @@ async fn alone_one_plays_four_to_six_explorers() {
 async fn picking_a_role_replaces_the_one_picked_first() {
     let server = Server::start().await;
     let (_, mut a, _, _b) = pair(&server).await;
-    let role = Role::Biologist;
+    let role = Role::Medic;
     a.send(ClientMessage::PickRole { role }).await;
     let lobby = a.lobby(|lobby| team(lobby)[0].contains(&role)).await;
-    assert_eq!(team(&lobby)[0], [Role::Geologist, Role::Biologist]);
+    assert_eq!(team(&lobby)[0], [Role::Scout, Role::Medic]);
 }
 
 #[tokio::test]

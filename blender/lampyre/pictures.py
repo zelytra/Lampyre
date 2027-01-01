@@ -183,12 +183,14 @@ def _chamber():
 
 TEAM = (
     # Who, doing what, where, and which way they look: 180 is towards the water.
-    ("engineer", "Idle", 40, -1.55, -4.0, 158),
-    ("geologist", "Idle", 110, -0.95, -3.75, 196),
-    ("guide", "Idle", 1, -0.1, -3.9, 176),
-    ("diver", "Idle", 70, 0.6, -3.65, 206),
-    ("biologist", "Idle", 140, 1.2, -4.0, 168),
-    ("rescuer", "Idle", 20, 1.95, -3.8, 148),
+    ("engineer", "Idle", 40, -1.75, -4.0, 158),
+    ("geologist", "Idle", 110, -1.2, -3.7, 196),
+    ("leader", "Read", 30, -0.62, -4.0, 176),
+    ("scout", "Scan", 20, -0.08, -3.55, 190),
+    ("bodyguard", "Idle", 60, 0.5, -3.95, 172),
+    ("diver", "Idle", 70, 1.0, -3.6, 206),
+    ("climber", "Idle", 140, 1.5, -4.0, 168),
+    ("medic", "Idle", 20, 2.1, -3.75, 148),
 )
 
 

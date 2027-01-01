@@ -1,4 +1,4 @@
-"""The six cavers: one skeleton and one set of moves, six trades, each with the gear of its own.
+"""The eight cavers: one skeleton and one set of moves, eight trades, each with the gear of its own.
 
 Everybody stands one unit tall without their helmet and looks towards -y, their left hand on +x.
 """
@@ -12,8 +12,8 @@ from mathutils import Vector
 from . import paint
 from . import rig as rigs
 from .body import BONES, CARRIED, Body
-from .kit import TAU, Model, ball, box, linear, loft, mix, ring, smoothstep, tube
-from .outfit import DARK, STEEL, WEB, Dresser, curve, gloves, head, helmet, lathe, muddy
+from .kit import TAU, Model, Part, ball, box, linear, loft, ring, tube
+from .outfit import STEEL, WEB, Dresser, curve, gloves, head, helmet, lathe, muddy, smooth
 from .paint import Each, blend
 
 # The hand closes around this line, which goes forward.
@@ -73,30 +73,94 @@ def _wetsuit(dress, color, panel):
     dress.model.take(body.points, body.faces, body.normals, muddy(Each(work), 0.2), body.ties, "soft")
 
 
-def _radio(dress, k=1):
-    """Clipped to the chest strap, its microphone wire along the collar."""
-    at, out = dress.body.skin((0.052 * k, -0.2, 0.755))
-    at = at + out * 0.013
+def _plate(dress, centre, angle, wide, tall, color, out=0.012, bone=None):
+    """A moulded plate on the suit, around a point inside it: it faces `angle`, 0 being ahead."""
+    loops, middle = [], Vector(centre)
+    ahead = lambda a: Vector((math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
+    # It bridges the hollows of the chest instead of sinking into them.
+    far = max((dress.body.around(middle, ahead(angle + d)) - middle).length for d in (-24, -12, 0, 12, 24))
+    for size, off in ((1, 0.0), (1, out * 0.75), (0.94, out), (0.6, out * 1.12), (0.2, out * 1.15)):
+        loop, ways = [], []
+        for index in range(28):
+            c, s = math.cos(index / 28 * TAU), math.sin(index / 28 * TAU)
+            # Between an ellipse and a box.
+            u, v = math.copysign(abs(c) ** 0.45, c) * size, math.copysign(abs(s) ** 0.45, s) * size
+            way = ahead(angle + u * wide)
+            at = middle + Vector((0, 0, v * tall))
+            loop.append(at + way * max((dress.body.around(at, way) - at).length, far * (0.95 if size < 1 else 0)))
+            ways.append(way)
+        loops.append([p + w * off for p, w in zip(smooth(loop, 2), ways)])
+    part = loft(loops, False, True)
+    a, b, c = (part.points[i] for i in part.faces[0][:3])
+    edge = sum(loops[0], Vector()) / 28
+    outwards = (b - a).cross(c - a).dot(a - edge + ahead(angle) * 0.01) > 0
+    dress.add(part if outwards else part.flipped(), color, bone, "soft", sharp=50)
+
+
+def _shoulder_straps(dress, color, width=0.015):
+    """What holds a pack that is not a tackle bag."""
+    for k in (1, -1):
+        dress.strap([(0.045 * k, 0.07, 0.78), (0.056 * k, 0.0, 0.86), (0.066 * k, -0.055, 0.79), (0.078 * k, -0.055, 0.7), (0.088 * k, 0.0, 0.64), (0.05 * k, 0.07, 0.63)], width, color, out=0.0035)
+
+
+def _scout(dress, look):
+    """Goes first, lightly: nothing that clinks, lights to leave behind, an eye for the dark."""
     model = dress.model
-    model.add(box(0.024, 0.015, 0.042).moved(at, (-8, 0, 0)), DARK, "chest", "soft", bevel=0.003)
-    model.add(box(0.016, 0.002, 0.011).moved(at + Vector((0, -0.0085, 0.009)), (-8, 0, 0)), "#7fe3c4", "chest", "glow")
-    model.add(tube([at + Vector((0.008, 0, 0.018)), at + Vector((0.009, 0.002, 0.075))], [0.0026, 0.0016], 6), "#111315", "chest", "soft")
+    _suit(dress, "#a3264f", "#26272d", wear=0.65)
+    ring_at = dress.harness("#ff8fb4")
+    dress.lanyards(ring_at, "#d8c8cd", "#c23a66")
+    helmet(model, "#e6dde0", "#26272d", stripe="#c02f61")
+    # A flat pack of water, and its hose over the shoulder.
+    pack = Vector((0, 0.096, 0.705))
+    model.add(box(0.106, 0.036, 0.176).moved(pack), muddy("#34343c", 0.5), "pack", bevel=0.014)
+    model.add(box(0.07, 0.012, 0.09).moved(pack + Vector((0, 0.019, -0.03))), muddy("#a3264f", 0.5), "pack", bevel=0.005)
+    _shoulder_straps(dress, WEB)
+    hose = [(0.03, 0.09, 0.79), (0.052, 0.045, 0.868), (0.064, -0.03, 0.845), (0.07, -0.075, 0.77), (0.06, -0.088, 0.715)]
+    model.add(tube(curve(hose, 5), 0.0042, 7), "#5fb4d8", lambda p: {"chest": 1.0}, "soft", sharp=80)
+    # Sticks that glow for hours, one left at every fork.
+    for z in (0.418, 0.388):
+        dress.belt((0.056, 0.0, z), 0.011, WEB, steps=14, thick=0.003, out=0.002)
+    for index, light in enumerate(("#8dfbe6", "#8dfbe6", "#ff9fc4", "#8dfbe6")):
+        a = math.radians(-78 + index * 30)
+        way = Vector((math.cos(a), math.sin(a), 0))
+        foot = dress.body.around((0.056, 0.0, 0.403), way) + way * 0.0095 - Vector((0, 0, 0.036))
+        model.add(tube([foot, foot + Vector((0, 0, 0.056))], 0.0056, 8), light, "leg.L", "glow")
+        model.add(tube([foot + Vector((0, 0, 0.056)), foot + Vector((0, 0, 0.07))], 0.0066, 8), "#17181b", "leg.L", "soft")
+    # A scarf up to the chin.
+    loops = []
+    for r, z in ((0.043, 0.838), (0.049, 0.846), (0.05, 0.858), (0.046, 0.868), (0.041, 0.874)):
+        loops.append(ring((0, 0.007, z), r, r * 1.02, 22, lambda a, z=z: 1 + 0.045 * math.sin(a * 3 + z * 300) + 0.03 * math.sin(a * 7 - z * 420)))
+    model.add(loft(loops, False, False), muddy("#3a3b44", 0.3), lambda p: {"neck": 1.0, "chest": 0.6}, sharp=80)
+    # The monocular that sees without a lamp.
+    g = GRIP
+    eye = lathe([(0.0, 0.05), (0.013, 0.05), (0.0145, 0.044), (0.0145, 0.03), (0.0175, 0.026), (0.0175, -0.042), (0.021, -0.05), (0.021, -0.078), (0.019, -0.078), (0.0, -0.07)], 18)
+    model.add(eye.moved(g + Vector((0, 0, 0.004)), (-90, 0, 0)), lambda p: linear("#c02f61") if -0.062 < p.y - g.y < -0.053 or 0.0 > p.y - g.y > -0.006 else linear("#23252a"), "tool", "soft")
+    model.add(lathe([(0.0, 0.0), (0.0185, 0.0), (0.012, 0.004), (0.0, 0.005)], 18).moved(g + Vector((0, -0.0735, 0.004)), (90, 0, 0)), "#8dfbe6", "tool", "glow")
+    model.add(box(0.012, 0.034, 0.01).moved(g + Vector((0, -0.016, 0.024))), "#3a3d44", "tool", "soft", bevel=0.003)
 
 
-def _guide(dress, look):
-    """Opens the way: two lamps on the helmet, one in the hand, the rope of the whole team."""
+def _climber(dress, look):
+    """Goes up where there is no way: the rope of the whole team, and metal for every wall."""
     model = dress.model
     _suit(dress, "#c98716", "#33373c")
     ring_at = dress.harness("#ffb347")
     dress.lanyards(ring_at, "#d8d4c6", "#c23a2e")
     dress.rack(-1, [STEEL, "#d8a13c", STEEL])
+    dress.rack(1, ["#d8a13c", "#c23a2e"])
     dress.coil("#e6e0cf", "#2c74c9", side=1)
-    _radio(dress, -1)
     helmet(model, "#ece7da", "#2b2f34", lamps=2, stripe="#f0a22e")
-    # The floodlight: a battery for a handle, and a wide head.
-    light = lathe([(0.011, -0.05), (0.0125, -0.046), (0.0125, 0.05), (0.02, 0.062), (0.036, 0.083), (0.038, 0.1), (0.034, 0.1)], 18)
-    model.add(light.moved(GRIP, (90, 0, 0)), lambda p: linear("#f0a22e") if p.y < GRIP.y - 0.078 else linear("#24282c"), "tool", "soft")
-    model.add(lathe([(0.0, 0.0), (0.0335, 0.0), (0.026, 0.004), (0.0, 0.005)], 18).moved(GRIP + Vector((0, -0.0985, 0)), (90, 0, 0)), "#fff6e0", "tool", "glow")
+    # A bag of anchors in the small of the back.
+    bag = dress.body.around((0, 0.006, 0.575), (-0.45, 1, 0)) + Vector((-0.006, 0.022, -0.03))
+    model.add(lathe([(0.0, -0.036), (0.022, -0.036), (0.027, -0.028), (0.028, 0.026), (0.03, 0.036), (0.024, 0.038), (0.0, 0.032)], 14).moved(bag), muddy("#8f3b25", 0.5), "gear.R", "soft", sharp=60)
+    # The handled ascender: a grip, a frame, a cam, and the loop for the foot.
+    g = GRIP
+    model.add(tube([g + Vector((0, 0.042, 0)), g + Vector((0, -0.05, 0))], (0.0105, 0.0125), 10), "#f0a22e", "tool", "soft")
+    frame = [g + Vector((0, 0.05, 0.0)), g + Vector((0, 0.05, 0.03)), g + Vector((0, 0.01, 0.046)), g + Vector((0, -0.06, 0.046)), g + Vector((0, -0.105, 0.036)), g + Vector((0, -0.108, 0.012)), g + Vector((0, -0.06, 0.0))]
+    model.add(tube(curve(frame, 3), (0.0038, 0.0075), 7), STEEL, "tool", "metal", sharp=60)
+    model.add(box(0.013, 0.05, 0.03).moved(g + Vector((0.002, -0.082, 0.024))), "#3a3f45", "tool", "metal", bevel=0.004)
+    model.add(box(0.008, 0.026, 0.012).moved(g + Vector((0.009, -0.08, 0.03)), (18, 0, 0)), "#c23a2e", "tool", "soft", bevel=0.003)
+    loop = [g + Vector((0, 0.048, 0)), g + Vector((0.004, 0.066, -0.05)), g + Vector((0, 0.058, -0.11)), g + Vector((-0.004, 0.044, -0.05)), g + Vector((0, 0.046, 0))]
+    model.add(tube(curve(loop, 3), (0.0016, 0.0055), 5), "#2c74c9", "tool", sharp=80)
 
 
 def _geologist(dress, look):
@@ -253,8 +317,8 @@ def _cross(model, at, turn, size, bone, patch="#1f9d55"):
         model.add(box(size * wide, 0.0042, size * tall).moved(at, turn), "#f4f6f0", bone, "soft")
 
 
-def _rescuer(dress, look):
-    """Brings everybody back: a bag of first aid, a stretcher, a mask against the spores."""
+def _medic(dress, look):
+    """Brings everybody round: a bag of first aid, a stretcher, a mask against the spores."""
     model = dress.model
     _suit(dress, "#a9c11f", "#2b3a33", bands=SILVER, wear=0.55)
     ring_at = dress.harness("#a5d75b")
@@ -299,59 +363,111 @@ def _rescuer(dress, look):
         model.add(tube([low + Vector((math.cos(a) * 0.0255, math.sin(a) * 0.0255, z)) for z in (0.014, 0.066)], 0.0022, 5), "#2b2f33", "tool", "soft")
 
 
-def _biologist(dress, look):
-    """Knows what lives down there: samples that glow, and a cry too high for us."""
-    model = dress.model
-    _suit(dress, "#6a4a86", "#26242e", wear=0.6)
-    ring_at = dress.harness("#dc86dc")
-    dress.lanyards(ring_at, "#b9a8c8", "#dc4fb8")
-    helmet(model, "#cbb9dc", "#2b2733", stripe="#8a4fb0")
-    # Tubes of samples across the chest, each with its own light.
-    belt = dress.strap([(0.095, -0.03, 0.62), (0.055, -0.1, 0.665), (0.0, -0.11, 0.725), (-0.05, -0.08, 0.79), (-0.066, -0.01, 0.858), (-0.03, 0.09, 0.78), (0.05, 0.09, 0.68), (0.098, 0.03, 0.62)], 0.026, "#2a2732", out=0.0055)
-    lights = ("#5ff2e0", "#7dff8a", "#5fb6ff", "#e67dff", "#5ff2e0")
-    for index, light in enumerate(lights):
-        at = belt[3 + index * 2 + index // 2]
-        _, out = dress.body.skin(at)
-        ahead = (belt[4 + index * 2 + index // 2] - at).normalized()
-        up = out.cross(ahead).normalized()
-        up = up if up.z > 0 else -up
-        foot = at + out * 0.0125 - up * 0.021
-        model.add(tube([foot, foot + up * 0.031], 0.0068, 9), light, dress.body.follow, "glow")
-        model.add(tube([foot + up * 0.031, foot + up * 0.042], 0.0078, 9), "#15171a", dress.body.follow, "soft")
-        model.add(tube([foot + up * 0.008 + out * 0.0005, foot + up * 0.014 + out * 0.0005], 0.0076, 9), "#3b3646", dress.body.follow)
-    # A case on the back, with a jar where something grows.
-    case = Vector((0, 0.118, 0.7))
-    model.add(box(0.122, 0.072, 0.175).moved(case), muddy("#37323f", 0.4), "pack", "soft", bevel=0.012)
-    for z in (-0.05, 0.035):
-        model.add(box(0.126, 0.076, 0.009).moved(case + Vector((0, 0, z))), "#1e1b24", "pack", "soft", bevel=0.002)
-    jar = case + Vector((0, 0.041, -0.03))
-    model.add(lathe([(0.0, 0.0), (0.026, 0.0), (0.028, 0.004), (0.028, 0.052), (0.02, 0.06)], 16).moved(jar), lambda p: mix(linear("#1b6f78"), linear("#8afff0"), 0.5 + 0.5 * math.sin(p.z * 210 + p.x * 160)), "pack", "glow")
-    model.add(lathe([(0.0265, 0.058), (0.0285, 0.06), (0.0285, 0.074), (0.0, 0.076)], 16).moved(jar), "#8a4fb0", "pack", "soft")
+def _bodyguard(dress, look):
+    """Stands between the team and what comes: plates over the suit, and a light nothing can face."""
+    model, body = dress.model, dress.body
+    _suit(dress, "#56428a", "#24262d", wear=0.9)
+    ring_at = dress.harness("#b79cff")
+    dress.lanyards(ring_at, "#b8b2c8", "#6a4fb5")
+    shell, edge = muddy("#3b3e49", 0.5), "#8d6fe0"
+    _plate(dress, (0.0, 0.006, 0.76), 0, 40, 0.046, shell)
+    _plate(dress, (0.0, 0.006, 0.668), 0, 38, 0.021, shell, 0.009)
     for k in (1, -1):
-        dress.strap([(0.045 * k, 0.07, 0.78), (0.056 * k, 0.0, 0.86), (0.066 * k, -0.055, 0.79), (0.078 * k, -0.055, 0.7), (0.088 * k, 0.0, 0.64), (0.05 * k, 0.07, 0.63)], 0.014, WEB, out=0.0035)
-    # The emitter: a grip, a body, and a dish that throws the sound.
+        side = ".L" if k > 0 else ".R"
+        # Shoulders, forearms, thighs.
+        at, out = body.skin((0.16 * k, 0.0, 0.84))
+        turn = [math.degrees(a) for a in Vector((0, 0, 1)).rotation_difference(out).to_euler()]
+        model.add(ball((0.046, 0.053, 0.03), 14, 8).moved(at - out * 0.006, turn), shell, "arm" + side, "soft")
+        model.add(loft([ring((0, 0, d), 0.0465 * r, 0.0535 * r, 18) for d, r in ((-0.006, 1.0), (-0.006, 1.06), (0.001, 1.06), (0.001, 1.0))], False, False).moved(at - out * 0.006, turn), edge, "arm" + side, "soft")
+        for centre, high, bone, size in (((0.2, -0.004, 0.565), 0.05, "fore", (0.013, 0.026)), ((0.098, -0.02, 0.405), 0.046, "leg", (0.013, 0.032))):
+            at, out = body.skin((centre[0] * k, centre[1], centre[2]))
+            turn = (0, 0, math.degrees(math.atan2(out.y, out.x)))
+            model.add(ball((size[0], size[1], high), 12, 8).moved(at, turn), shell, bone + side, "soft")
+    # The battery that feeds the light, and the cable between them.
+    case = Vector((0, 0.124, 0.7))
+    model.add(box(0.14, 0.072, 0.19).moved(case), muddy("#2a2c34", 0.5), "pack", "soft", bevel=0.012)
+    for z in (-0.062, 0.05):
+        model.add(box(0.145, 0.077, 0.012).moved(case + Vector((0, 0, z))), edge, "pack", "soft", bevel=0.003)
+    for index in range(4):
+        model.add(box(0.011, 0.003, 0.006).moved(case + Vector((-0.024 + index * 0.016, 0.0365, 0.0))), "#c9b6ff" if index < 3 else "#3a3350", "pack", "glow" if index < 3 else "soft")
+    _shoulder_straps(dress, WEB, 0.018)
+    helmet(model, "#33353f", "#1d1f25", lamps=2, stripe="#6f52c4")
+    # The floodlight: a grip, a cage, a face as wide as the head of a prowler.
     g = GRIP
-    model.add(tube([g + Vector((0, 0.045, 0)), g + Vector((0, -0.05, 0))], (0.0105, 0.012), 10), "#1b1d22", "tool", "soft")
-    model.add(box(0.034, 0.07, 0.036).moved(g + Vector((0, -0.072, 0.0))), "#8a4fb0", "tool", "soft", bevel=0.007)
-    model.add(box(0.02, 0.03, 0.003).moved(g + Vector((0, -0.07, 0.0185))), "#7df2ff", "tool", "glow")
-    dish = [ring((0, 0, d), r, r, 20) for d, r in ((0.0, 0.01), (0.004, 0.022), (0.013, 0.038), (0.028, 0.051), (0.0285, 0.0485), (0.0155, 0.035), (0.0085, 0.02), (0.006, 0.004))]
-    model.add(loft(dish).moved(g + Vector((0, -0.105, 0)), (90, 0, 0)), lambda p: linear("#d9d3e2") if p.y > g.y - 0.11 else linear("#b9a8cc"), "tool", "soft", sharp=50)
-    model.add(tube([g + Vector((0, -0.11, 0)), g + Vector((0, -0.145, 0))], [0.0045, 0.0045], 7), "#1b1d22", "tool", "soft")
-    model.add(ball(0.0085, 10, 7).moved(g + Vector((0, -0.147, 0))), "#e67dff", "tool", "glow")
+    model.add(tube([g + Vector((0, 0.05, 0)), g + Vector((0, -0.045, 0))], (0.0115, 0.013), 10), "#1b1d22", "tool", "soft")
+    lamp = lathe([(0.012, -0.045), (0.024, -0.055), (0.03, -0.075), (0.049, -0.1), (0.053, -0.104), (0.053, -0.124), (0.047, -0.124)], 20)
+    model.add(lamp.moved(g, (-90, 0, 0)), lambda p: linear("#8d6fe0") if p.y < g.y - 0.102 else linear("#2a2c34"), "tool", "soft")
+    model.add(lathe([(0.0, 0.0), (0.0465, 0.0), (0.036, 0.005), (0.0, 0.007)], 20).moved(g + Vector((0, -0.121, 0)), (90, 0, 0)), "#f4f0ff", "tool", "glow")
+    for a in (0, 90):
+        bar = [g + Vector((math.cos(math.radians(a + 45)) * r, -y, math.sin(math.radians(a + 45)) * r)) for r, y in ((-0.05, 0.123), (-0.03, 0.134), (0.0, 0.137), (0.03, 0.134), (0.05, 0.123))]
+        model.add(tube(bar, 0.0026, 5), STEEL, "tool", "metal")
+
+
+def _leader(dress, look):
+    """Keeps everybody together: the map of the cave, and a beacon to rally to."""
+    model = dress.model
+    _suit(dress, "#b9c6cf", "#26384b", wear=0.85)
+    ring_at = dress.harness("#7fb2dc")
+    dress.lanyards(ring_at, "#dfe6ea", "#2f6aa3")
+    dress.kitbag("#26384b", "#dfe9f0", tall=0.225, wide=0.058)
+    helmet(model, "#f1f4f6", "#26384b", lamps=2, stripe="#26384b")
+    # The armband of who answers for the others.
+    centre = Vector((0.1385, 0.0115, 0.69))
+    points = [dress.body.around(centre, (math.cos(a), math.sin(a), 0)) + Vector((math.cos(a), math.sin(a), 0)) * 0.0022 for a in (i / 20 * TAU for i in range(20))]
+    points = smooth(points, 3)
+    for low, high, tone in ((-0.017, 0.017, "#ffb938"), (-0.0035, 0.0035, "#26384b")):
+        lift = 0.0 if tone == "#ffb938" else 0.0008
+        rows = [[p + (p - centre).normalized() * (off + lift) + Vector((0, 0, z)) for p in points] for z, off in ((low, 0.0), (low, 0.0022), (high, 0.0022), (high, 0.0))]
+        model.add(loft(rows, False, False), tone, "arm.L", sharp=70)
+    # The beacon: a mast on the bag, and its light over every head.
+    foot = Vector((-0.046, 0.128, 0.64))
+    model.add(tube([foot, foot + Vector((0, 0.004, 0.42))], [0.0052, 0.0036], 7), "#2b2f34", "pack", "soft")
+    top = foot + Vector((0, 0.004, 0.42))
+    model.add(lathe([(0.0, -0.004), (0.0105, -0.004), (0.0115, 0.002), (0.0115, 0.008)], 14).moved(top), "#26384b", "pack", "soft")
+    model.add(lathe([(0.0105, 0.008), (0.0115, 0.012), (0.0115, 0.034), (0.007, 0.043), (0.0, 0.045)], 14).moved(top), "#ffd27a", "pack", "glow")
+    # A whistle on its cord, and a case for the papers on the hip.
+    cord = [(0.03, -0.04, 0.845), (0.03, -0.078, 0.79), (0.02, -0.09, 0.735)]
+    for k in (1, -1):
+        dress.strap([(x * k if index == 0 else x - (0.02 if k < 0 else 0) * (2 - index), y, z) for index, (x, y, z) in enumerate(cord)], 0.0032, "#e8b23c", thick=0.0022, out=0.0035)
+    at, out = dress.body.skin((0.02, -0.2, 0.722))
+    model.add(tube([at + out * 0.011 + Vector((-0.011, 0, 0)), at + out * 0.011 + Vector((0.013, 0, 0))], 0.0068, 9), "#e8b23c", "chest", "metal")
+    case = dress.body.around((0, 0.006, 0.57), (1, 0.1, 0)) + Vector((0.017, 0, -0.045))
+    model.add(box(0.02, 0.086, 0.11).moved(case, (0, -5, 0)), muddy("#26384b", 0.6), "gear.L", bevel=0.007)
+    model.add(box(0.005, 0.07, 0.05).moved(case + Vector((0.011, 0, 0.0)), (0, -5, 0)), "#dfe9f0", "gear.L", bevel=0.002)
+    # The map, drawn as the team goes: a tablet in a rugged shell, its screen towards the body.
+    g = GRIP + Vector((0.004, -0.075, -0.006))
+    model.add(box(0.014, 0.142, 0.1).moved(g), "#26384b", "tool", "soft", bevel=0.005)
+    for y in (0.066, -0.066):
+        model.add(box(0.019, 0.016, 0.106).moved(g + Vector((0, y, 0))), "#ffb938", "tool", "soft", bevel=0.005)
+    ways = ((-0.045, -0.018, 0.01), (-0.045, 0.012, 0.01), (0.01, 0.045, -0.02), (0.01, 0.03, 0.026))
+
+    def chart(p):
+        y, z = p.y - g.y, p.z - g.z
+        near = min([abs(z - c) if a <= y <= b else 1 for a, b, c in ways] + [abs(y - 0.01) if -0.02 < z < 0.026 else 1, abs(y + 0.018) if -0.03 < z < 0.01 else 1])
+        if math.hypot(y - 0.03, z - 0.026) < 0.0055:
+            return linear("#ffd27a")
+        return linear("#d9f6ff") if near < 0.0028 else linear("#1d6f96")
+
+    steps = [[g + Vector((0.0075, -0.054 + 0.108 * i / 18, -0.04 + 0.08 * j / 14)) for i in range(19)] for j in range(15)]
+    points = [p for row in steps for p in row]
+    faces = [(j * 19 + i, j * 19 + i + 1, (j + 1) * 19 + i + 1, (j + 1) * 19 + i) for j in range(14) for i in range(18)]
+    model.add(Part(points, faces), chart, "tool", "glow")
 
 
 LOOKS = {
-    "guide": {"wear": _guide, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95}, "face": {"skin": "#c98f6c", "hair": "#6b3318", "tail": True, "iris": "#3f6b4a", "fine": True}, "gloves": ("#3a3f45", "#8a6a3a"), "boots": "#2f3338"},
-    "geologist": {"wear": _geologist, "build": {"girth": 1.0}, "face": {"skin": "#6f4630", "hair": "#17110f", "beard": "#1c1512"}, "gloves": ("#8a6a3f", "#6b4f2c"), "boots": "#3b3a30"},
     "diver": {"wear": _diver, "build": {"bust": True, "girth": 0.95, "shoulders": 0.95, "hips": 1.02, "tight": True}, "face": {"skin": "#d8a27e", "hair": "#d8d3c8", "hood": "#16262b", "brows": "#8d7a5c", "iris": "#3a6f8f", "fine": True}, "gloves": ("#16262b", "#1f8f88"), "boots": "#14181a"},
+    "scout": {"wear": _scout, "build": {"bust": True, "girth": 0.88, "shoulders": 0.92}, "face": {"skin": "#8a5537", "hair": "#15100f", "tail": True, "fine": True}, "gloves": ("#2c2d34", "#a3264f"), "boots": "#35313a"},
+    "geologist": {"wear": _geologist, "build": {"girth": 1.0}, "face": {"skin": "#6f4630", "hair": "#17110f", "beard": "#1c1512"}, "gloves": ("#8a6a3f", "#6b4f2c"), "boots": "#3b3a30"},
     "engineer": {"wear": _engineer, "build": {"girth": 1.12, "shoulders": 1.04}, "face": {"skin": "#cf9672", "hair": "#6e3a1d", "beard": "#8a4520"}, "gloves": ("#b98a3c", "#7d5a26"), "boots": "#4a3a2c"},
-    "rescuer": {"wear": _rescuer, "build": {"girth": 1.03}, "face": {"skin": "#a8714f", "hair": "#241a15"}, "gloves": ("#2f6fb0", "#25588c"), "boots": "#2f3338"},
-    "biologist": {"wear": _biologist, "build": {"bust": True, "girth": 0.93, "shoulders": 0.92, "hips": 1.03}, "face": {"skin": "#e2b294", "hair": "#2a1d2e", "tail": True, "fine": True}, "gloves": ("#3b3646", "#6a4a86"), "boots": "#33303a"},
+    "climber": {"wear": _climber, "build": {"bust": True, "girth": 0.95, "shoulders": 0.98}, "face": {"skin": "#c98f6c", "hair": "#6b3318", "tail": True, "iris": "#3f6b4a", "fine": True}, "gloves": ("#3a3f45", "#8a6a3a"), "boots": "#2f3338"},
+    "medic": {"wear": _medic, "build": {"girth": 1.03}, "face": {"skin": "#a8714f", "hair": "#241a15"}, "gloves": ("#2f6fb0", "#25588c"), "boots": "#2f3338"},
+    "bodyguard": {"wear": _bodyguard, "build": {"girth": 1.16, "shoulders": 1.1}, "face": {"skin": "#5f3b28", "hair": "#120d0c"}, "gloves": ("#2a2c34", "#56428a"), "boots": "#25262c"},
+    "leader": {"wear": _leader, "build": {"bust": True, "girth": 0.98, "shoulders": 0.98}, "face": {"skin": "#d3a07e", "hair": "#b9bfc2", "brows": "#8b8f92", "tail": True, "iris": "#4f6f86", "fine": True}, "gloves": ("#26384b", "#1b2836"), "boots": "#2b2f36"},
 }
 
 
 def build(only=None, pictures=None):
-    """The rig and the six figures. `pictures` is where what they wear gets drawn."""
+    """The rig and the eight figures. `pictures` is where what they wear gets drawn."""
     models = []
     for role, look in LOOKS.items():
         if only and role not in only:

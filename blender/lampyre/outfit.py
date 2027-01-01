@@ -54,7 +54,7 @@ def rope(color, fleck):
     return Each(work)
 
 
-def _smooth(points, times=2, closed=True):
+def smooth(points, times=2, closed=True):
     for _ in range(times):
         moved = []
         for i, p in enumerate(points):
@@ -111,7 +111,7 @@ class Dresser:
             at = Vector(centre) + Vector((0, 0, lift(a) if lift else 0))
             points.append(self.body.around(at, way))
             ways.append(way)
-        points = [p + w * out for p, w in zip(_smooth(points, 2, whole), ways)]
+        points = [p + w * out for p, w in zip(smooth(points, 2, whole), ways)]
         self.add(_band(points, ways, width, thick, whole), color, look=look, sharp=100)
         return points
 
@@ -127,8 +127,8 @@ class Dresser:
                 at, normal = self.body.skin(p)
                 points.append(at)
                 ways.append(normal)
-        ways = [w.normalized() for w in _smooth(ways, 3, False)]
-        points = [p + w * out for p, w in zip(_smooth(points, 2, False), ways)]
+        ways = [w.normalized() for w in smooth(ways, 3, False)]
+        points = [p + w * out for p, w in zip(smooth(points, 2, False), ways)]
         self.add(_band(points, ways, width, thick, False), color, look=look, sharp=100)
         return points
 
@@ -201,7 +201,7 @@ class Dresser:
                 wave = math.sin(a * 3 + strand * 1.9) * 0.0035
                 across = Vector((-lift * side, 0, 1)).normalized()
                 points.append(self.body.around(centre, way) + way.normalized() * (0.008 + high * thick * 1.7) + across * (row * thick * 1.9 + wave))
-            points = _smooth(points[:-1], 2)
+            points = smooth(points[:-1], 2)
             self.add(tube([*points, points[0]], thick, 5, False), tone, lambda p: {"chest": smoothstep(0.58, 0.72, p.z) + 0.01, "hips": smoothstep(0.66, 0.56, p.z), "spine": 0.25}, sharp=80, detail=0.5)
         for a in (0.9, 3.9):
             # Two turns that hold the strands together.
@@ -255,7 +255,7 @@ class Dresser:
             for p in _curve(path, 5):
                 near, out = self.body.skin(p)
                 shown.append(near + out * 0.0075 if (p - near).length < 0.03 else p)
-            self.add(tube(_smooth(shown, 2, False), (0.0085, 0.0028), 6), WEB, lambda p: {"chest": 1.0} if p.z > 0.68 and p.y < 0.06 else {"chest": 0.5, "pack": 0.5}, sharp=80)
+            self.add(tube(smooth(shown, 2, False), (0.0085, 0.0028), 6), WEB, lambda p: {"chest": 1.0} if p.z > 0.68 and p.y < 0.06 else {"chest": 0.5, "pack": 0.5}, sharp=80)
 
 
 def _curve(path, per):

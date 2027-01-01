@@ -239,19 +239,6 @@ def _walk(t):
     }
 
 
-def _dazed(t):
-    reel = _wave(t)
-    return {
-        "body": {"at": (reel * 0.04, 0, -0.24 + _wave(t, 2) * 0.012), "turn": (10 + _wave(t, 1, 0.25) * 6, reel * 11, reel * 7)},
-        "maw": {"turn": (26, reel * 10, 0), "size": 0.86},
-        "mid": (6, 0, reel * 6),
-        "rear": (12, 0, reel * 10),
-        "feeler.L": (20, reel * 24, 0),
-        "feeler.R": (20, reel * 24, 0),
-        **_legs(lambda index, _: (reel * 4, 21 + _wave(t, 1, index * 0.2) * 3, 6)),
-    }
-
-
 def _buried(deep, curl):
     """Legs gathered over the body, as it fits through its hole."""
     return {"root": {"at": (0, 0, deep)}, "maw": (24, 0, 0), **_legs(lambda index, _: (0, 34 * curl, 74 * curl))}
@@ -278,7 +265,6 @@ SLAM = {
 def animate_all(rig):
     animate(rig, "Idle", cycle(96, 24, _idle), loops=True)
     animate(rig, "Walk", cycle(24, 12, _walk), loops=True)
-    animate(rig, "Dazed", cycle(72, 12, _dazed), loops=True)
     animate(rig, "Strike", {1: _idle(0), 9: REAR_UP, 13: REAR_UP, 17: SLAM, 23: SLAM, 36: _idle(0)})
     animate(rig, "Emerge", {1: _buried(-1.35, 1), 10: _buried(-0.62, 1), 17: _buried(-0.5, 0.7), 26: {**_idle(0), "body": {"at": (0, 0, 0.1), "turn": (-14, 0, 0)}}, 34: {**_idle(0), "body": {"at": (0, 0, -0.07)}}, 40: _idle(0)})
     animate(rig, "Leave", {1: _idle(0), 8: {**_idle(0), "body": {"at": (0, 0, -0.16)}}, 16: _buried(-0.5, 0.8), 26: _buried(-1.35, 1)})
