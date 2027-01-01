@@ -7,6 +7,8 @@ export const CORNER = APOTHEM * Math.SQRT2;
 /** How thick a tile is. Pawns stand at zero, so the table is that far under. */
 export const THICK = 0.11;
 export const TABLE = -THICK;
+/** Half a side of a slip, the small tile laid across the border of two rooms. */
+export const SLIP_HALF = 0.46;
 
 export type Point = readonly [x: number, y: number, z: number];
 export type Spot = readonly [x: number, z: number];

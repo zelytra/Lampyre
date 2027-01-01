@@ -16,7 +16,7 @@ import {
 } from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BRIM, HEAD, LAMP, traceBody } from '../shared/profile';
-import { APOTHEM, randomFrom, THICK } from './layout';
+import { APOTHEM, randomFrom, SLIP_HALF, THICK } from './layout';
 
 /** Every piece of the box, cut once and used for the whole game. */
 
@@ -158,7 +158,7 @@ export const GAS = mergeGeometries(
 
 /** A slip, a small tile of thinner board, as wide as a passage and lying across a border. */
 export const SLIP = (() => {
-  const [half, thick] = [0.46, 0.03];
+  const [half, thick] = [SLIP_HALF, 0.03];
   const face = new ShapeGeometry(square(half, 0.05), 5);
   const { position, uv } = face.attributes;
   for (let index = 0; index < position.count; index += 1)

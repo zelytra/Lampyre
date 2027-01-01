@@ -166,11 +166,12 @@ export function Rooms({ tiles, spores }: { tiles: Tile[]; spores: boolean }) {
   ));
 }
 
-const PRINTS = { rope: printRope, breach: printHole } as const;
-
 /** A rope or a breach: it lies across the border of the two rooms it links. */
-function Link({ slip: { kind, at, dir } }: { slip: Slip }) {
-  const texture = useMemo(() => printed(PRINTS[kind], 224, 224), [kind]);
+function Link({ slip: { at, dir, on } }: { slip: Slip }) {
+  const texture = useMemo(
+    () => printed((pen, size) => (on ? printRope(pen, size, on) : printHole(pen, size)), 224, 224),
+    [on],
+  );
   const [x, y, z] = toWorld(at);
   const [aside, along] = turnedBy(dir, [APOTHEM, 0]);
   return (
