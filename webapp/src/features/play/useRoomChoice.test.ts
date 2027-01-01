@@ -9,14 +9,14 @@ const pending: Pending = {
   enter: true,
   offers: [
     {
-      room: { feature: 'gallery', openings: 0b0101 },
+      room: { feature: 'gallery', breaks: null, openings: 0b0101 },
       spots: [
         { at: EAST, rotations: [0, 2] },
         { at: SOUTH, rotations: [1, 3] },
       ],
     },
     {
-      room: { feature: 'basin', openings: 0b0111 },
+      room: { feature: 'basin', breaks: null, openings: 0b0111 },
       spots: [
         { at: EAST, rotations: [1, 2, 3] },
         { at: NORTH, rotations: [0] },

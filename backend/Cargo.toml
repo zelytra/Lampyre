@@ -27,6 +27,10 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 
+# Its tests play hundreds of games.
+[profile.dev.package.lampyre-engine]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 strip = true

@@ -17,11 +17,11 @@ mod tests;
 
 pub use advice::{Advice, AdviceReason};
 pub use game::{
-    Action, Defeat, Difficulty, Echo, Event, Explorer, Game, Outcome, Pending, Prowler, Role,
-    RuleError, Seat, Spot, Status, TileOffer, Turn,
+    Action, Card, Cause, Difficulty, Echo, Event, Explorer, Game, Medal, Outcome, Pending, Prowler,
+    Role, RuleError, Seat, Spot, Status, Test, TileOffer, Turn,
 };
 pub use grid::{Cell, Dir, SIDES, opposite};
 pub use options::{ActionOption, Block, Risk};
-pub use rules::check_rules;
+pub use rules::{check_rules, team_sizes};
 pub use tile::{Feature, Openings, Room, Tile};
 pub use view::{GameView, Threat};

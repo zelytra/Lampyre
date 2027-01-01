@@ -1,6 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { tileAt } from '../../game/grid';
-import { activeExplorer, dangersHere, groupOptions, sameAction } from '../../game/selectors';
+import {
+  activeExplorer,
+  dangersHere,
+  groupOptions,
+  phaseOf,
+  sameAction,
+} from '../../game/selectors';
 import type { Cue } from '../../game/store';
 import type { Action } from '../../protocol/Action';
 import type { ActionOption } from '../../protocol/ActionOption';
@@ -8,9 +14,10 @@ import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
 import { Button } from '../../shared/Button';
 import { RoleBadge } from '../../shared/RoleBadge';
-import { useNameList } from '../../shared/useNameList';
+import { Breaks } from './Breaks';
 import styles from './TurnPanel.module.css';
 import { useActionLabel } from './useActionLabel';
+import { useExplorerName } from './useExplorerName';
 
 interface TurnPanelProps {
   view: GameView;
@@ -22,29 +29,28 @@ interface TurnPanelProps {
   onSkip: () => void;
 }
 
-/** Whether the events on stage are the pit's: an echo was drawn since the turn began. */
-function pitIsAnswering(journal: Cue[]): boolean {
-  const last = journal.findLast(
-    ({ event }) => event.type === 'echoDrawn' || event.type === 'turnStarted',
-  );
-  return last?.event.type === 'echoDrawn';
-}
-
 export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: TurnPanelProps) {
   const { t } = useTranslation();
   const label = useActionLabel(view);
-  const list = useNameList();
+  const nameOf = useExplorerName(view);
   const me = activeExplorer(view);
   if (!me) return null;
 
-  const answering = busy && pitIsAnswering(journal);
+  const phase = busy ? phaseOf(journal) : 'act';
   const playable = mine && !busy;
   const { unknown, targeted, standing, end } = groupOptions(view.options);
   const here = tileAt(view.tiles, me.pos);
-  const dangers = dangersHere(view);
-  const absent = lobby.players.find(({ seat }) => seat === me.seat)?.connected === false;
-  const step = answering ? 'answer' : view.turn.actions > 0 ? 'act' : 'end';
+  const absent = lobby.players.find(({ seat }) => seat === me.player)?.connected === false;
+  const several = view.explorers.some(
+    ({ seat, player }) => player === me.player && seat !== me.seat,
+  );
+  const name = nameOf(me.seat);
 
+  const title = () => {
+    if (phase !== 'act') return t(`turn.${phase}`);
+    if (!mine) return t('turn.theirs', { name });
+    return several ? t('turn.yoursAs', { name }) : t('turn.yours');
+  };
   const button = (option: ActionOption) => (
     <ActionButton
       key={JSON.stringify(option.action)}
@@ -62,27 +68,23 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
         <RoleBadge role={me.role} />
         <div>
           <h2 id="turn" aria-live="polite">
-            {answering
-              ? t('turn.pit')
-              : mine
-                ? t('turn.yours')
-                : t('turn.theirs', { name: me.name })}
+            {title()}
           </h2>
           <p className={styles.talent}>{t(`role.${me.role}.about`)}</p>
         </div>
       </header>
 
-      <ol className={styles.steps}>
-        {(['act', 'end', 'answer'] as const).map((name) => (
-          <li key={name} aria-current={name === step ? 'step' : undefined}>
-            {t(`turn.steps.${name}`)}
+      <ol className={styles.steps} aria-label={t('turn.round', { round: view.turn.round })}>
+        {(['act', 'hunt', 'danger'] as const).map((step) => (
+          <li key={step} aria-current={step === phase ? 'step' : undefined}>
+            {t(`turn.steps.${step}`)}
           </li>
         ))}
       </ol>
 
       {absent && !busy && (
         <Button look="primary" onClick={onSkip}>
-          {t('turn.skip', { name: me.name })}
+          {t('turn.skip', { name })}
         </Button>
       )}
 
@@ -124,7 +126,7 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
         {here && (
           <p className={styles.here}>
             <strong>{t(`feature.${here.feature}.name`)}</strong>
-            {here.burning ? t('turn.burning') : t(`feature.${here.feature}.about`)}
+            {t(`feature.${here.feature}.about`)} <Breaks faces={here.breaks} />
           </p>
         )}
         {mine && standing.map(button)}
@@ -132,12 +134,7 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
 
       {end && (
         <div className={styles.end}>
-          <p data-danger={dangers.length > 0}>
-            {t(`turn.${dangers.length > 0 ? 'danger' : 'safe'}${mine ? '' : 'Theirs'}`, {
-              echoes: list(dangers.map((echo) => t(`echo.${echo}.name`))),
-              name: me.name,
-            })}
-          </p>
+          <Warnings view={view} check={end.check} />
           {mine && (
             <Button
               look="primary"
@@ -151,6 +148,26 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
       )}
     </section>
   );
+}
+
+/** What the explorer whose turn it is should know before they stop here. */
+function Warnings({ view, check }: { view: GameView; check: number | null }) {
+  const { t } = useTranslation();
+  const dangers = dangersHere(view);
+  const feared = dangers.find(({ certain }) => !certain);
+  const out = tileAt(view.tiles, activeExplorer(view)!.pos)?.feature === 'skylight';
+  const warnings = [
+    check !== null && t('turn.exerted', { check }),
+    dangers.some(({ certain }) => certain) && t('turn.hunted'),
+    feared && t('turn.dangerHere', { echo: t(`echo.${feared.echo}.name`) }),
+    !out && view.cardsLeft === 0 && t(view.card?.echo === 'dark' ? 'turn.dark' : 'turn.darkNext'),
+  ].filter((warning) => typeof warning === 'string');
+  if (warnings.length === 0) return <p>{t(out ? 'feature.skylight.about' : 'turn.safe')}</p>;
+  return warnings.map((warning) => (
+    <p key={warning} data-danger="true">
+      {warning}
+    </p>
+  ));
 }
 
 interface ActionButtonProps {
@@ -167,8 +184,9 @@ interface ActionButtonProps {
  */
 function ActionButton({ option, label, advised, playable, onAct }: ActionButtonProps) {
   const { t } = useTranslation();
-  const { action, blocked, cost, risk } = option;
+  const { action, blocked, cost, risk, check } = option;
   const refused = blocked !== null || !playable;
+  const danger = risk ?? (action.type === 'exert' ? 'exertion' : null);
   return (
     <button
       type="button"
@@ -182,7 +200,13 @@ function ActionButton({ option, label, advised, playable, onAct }: ActionButtonP
       <span className={styles.label}>{label}</span>
       <span className={styles.cost}>{t('turn.cost', { count: cost })}</span>
       {blocked && <span className={styles.why}>{t(`block.${blocked}`)}</span>}
-      {risk && !blocked && <span className={styles.risk}>{t(`turn.${risk}`)}</span>}
+      {danger && !blocked && <span className={styles.risk}>{t(`risk.${danger}`)}</span>}
+      {check !== null && !blocked && (
+        <span className={styles.why}>{t('turn.check', { check })}</span>
+      )}
+      {action.type === 'hide' && check === null && !blocked && (
+        <span className={styles.why}>{t('turn.sure')}</span>
+      )}
     </button>
   );
 }

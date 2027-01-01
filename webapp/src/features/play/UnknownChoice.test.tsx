@@ -1,11 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ActionOption } from '../../protocol/ActionOption';
-import { view } from '../../test/views';
+import { option, view } from '../../test/views';
 import { UnknownChoice } from './UnknownChoice';
 
-const option = (type: 'explore' | 'reveal', blocked: ActionOption['blocked'] = null) =>
-  ({ action: { type }, cost: 1, blocked, risk: null }) satisfies ActionOption;
+const draw = (type: 'explore' | 'reveal') => option({ type }, { cost: 1 });
 
 function show(options: ActionOption[]) {
   const onChoose = vi.fn();
@@ -15,7 +14,7 @@ function show(options: ActionOption[]) {
 }
 
 test('pressing an unknown room asks whether to reveal it or to go in', async () => {
-  const { onChoose } = show([option('explore'), option('reveal')]);
+  const { onChoose } = show([draw('explore'), draw('reveal')]);
   expect(screen.getByRole('dialog')).toHaveAccessibleName("Vers l'inconnu");
   expect(screen.getByRole('button', { name: /Révéler.*Tu restes/ })).toHaveTextContent('1 action');
   await userEvent.click(screen.getByRole('button', { name: /Explorer.*Tu y entres/ }));
@@ -23,7 +22,7 @@ test('pressing an unknown room asks whether to reveal it or to go in', async () 
 });
 
 test('the choice can be left without playing', async () => {
-  const { onChoose, onClose } = show([option('explore'), option('reveal')]);
+  const { onChoose, onClose } = show([draw('explore'), draw('reveal')]);
   await userEvent.keyboard('{Escape}');
   expect(onClose).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole('button', { name: 'Annuler' }));

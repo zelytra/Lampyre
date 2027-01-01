@@ -1,14 +1,14 @@
+import type { Cell } from '../protocol/Cell';
 import type { Event } from '../protocol/Event';
 import type { Explorer } from '../protocol/Explorer';
 import type { GameView } from '../protocol/GameView';
-import type { Cell } from '../protocol/Cell';
 import type { Prowler } from '../protocol/Prowler';
 import type { Tile } from '../protocol/Tile';
-import { sameCell } from './grid';
+import { neighbour, opposite, sameCell, sideTowards } from './grid';
 
-const patchTile = (view: GameView, at: Cell, patch: Partial<Tile>): GameView => ({
+const patchTile = (view: GameView, at: Cell, patch: (tile: Tile) => Partial<Tile>): GameView => ({
   ...view,
-  tiles: view.tiles.map((tile) => (sameCell(tile.pos, at) ? { ...tile, ...patch } : tile)),
+  tiles: view.tiles.map((tile) => (sameCell(tile.pos, at) ? { ...tile, ...patch(tile) } : tile)),
 });
 
 const patchExplorer = (view: GameView, seat: number, patch: Partial<Explorer>): GameView => ({
@@ -21,71 +21,86 @@ const patchProwler = (view: GameView, id: number, patch: Partial<Prowler>): Game
   prowlers: view.prowlers.map((p) => (p.id === id ? { ...p, ...patch } : p)),
 });
 
+const openSide = (side: number) => (tile: Tile) => ({
+  openings: tile.openings | (1 << side),
+  blasted: tile.blasted | (1 << side),
+});
+
+const explorerAt = (view: GameView, seat: number) => view.explorers.find((e) => e.seat === seat);
+
 /**
  * The board once `event` has happened. Playing every event of an update on the previous view
  * gives the board of the next one, which `playback.test.ts` checks on a recorded game.
  */
 export function applyEvent(view: GameView, event: Event): GameView {
   switch (event.type) {
-    case 'turnStarted':
-      return { ...view, turn: { ...view.turn, seat: event.seat } };
-    case 'moved':
-      return patchExplorer(view, event.seat, { pos: event.to });
-    case 'tilePlaced':
-      return { ...view, pending: null, tiles: [...view.tiles, event.tile] };
-    case 'lanternPlaced':
-      return { ...patchTile(view, event.at, { lantern: true }), lanterns: view.lanterns - 1 };
-    case 'lanternTaken':
-    case 'lanternSpent':
-      return { ...patchTile(view, event.at, { lantern: false }), lanterns: view.lanterns + 1 };
-    case 'hearthLit': {
-      const hadLantern = view.tiles.some((t) => sameCell(t.pos, event.at) && t.lantern);
+    case 'roundStarted':
       return {
-        ...patchTile(view, event.at, { burning: true, lantern: false }),
-        lanterns: view.lanterns + (hadLantern ? 1 : 0),
+        ...view,
+        turn: { ...view.turn, round: event.round, first: event.first },
+        explorers: view.explorers.map((explorer) => ({ ...explorer, hidden: false })),
+        prowlers: view.prowlers.map((prowler) => ({ ...prowler, dazed: false })),
       };
+    case 'turnStarted':
+      return { ...view, turn: { ...view.turn, seat: event.seat, exerted: false, hid: false } };
+    case 'moved': {
+      const from = explorerAt(view, event.seat)?.pos;
+      const side = from ? sideTowards(event.to, from) : -1;
+      const entered = { pos: event.to, side: side < 0 ? null : side };
+      return patchExplorer(view, event.seat, entered);
     }
-    case 'cleared':
-      return patchTile(view, event.at, { rubble: false });
-    case 'shored':
-      return patchTile(view, event.at, { shored: true });
     case 'breathGained':
       return patchExplorer(view, event.seat, { breath: event.breath, status: 'standing' });
     case 'breathLost':
       return patchExplorer(view, event.seat, { breath: event.breath });
     case 'downed':
-      return patchExplorer(view, event.seat, { status: 'down' });
-    case 'ascended':
-      return patchExplorer(view, event.seat, { status: 'ascended' });
-    case 'oilBurned':
-    case 'oilLost':
-      return { ...view, oil: event.oil };
-    case 'drained':
-      return { ...view, tiles: view.tiles.map((tile) => ({ ...tile, flooded: false })) };
+      return patchExplorer(view, event.seat, { status: 'down', hidden: false });
+    case 'taken':
+      return patchExplorer(view, event.seat, { status: 'taken' });
+    case 'hidden':
+      return patchExplorer(view, event.seat, { hidden: true });
+    case 'exerted':
+      return { ...view, turn: { ...view.turn, exerted: true } };
+    case 'tileDrawn':
+      // The surveyor chooses between the room drawn and the one kept: both are in hand.
+      return explorerAt(view, view.turn.seat)?.role === 'surveyor' ? { ...view, kept: null } : view;
+    case 'tileKept':
+      return { ...view, kept: event.room };
+    case 'tilePlaced':
+      return { ...view, pending: null, tiles: [...view.tiles, event.tile] };
+    case 'cleared':
+      return patchTile(view, event.at, () => ({ rubble: false }));
+    case 'roped':
+      return patchTile(view, event.at, () => ({ roped: true }));
+    case 'blasted': {
+      const { at, side } = event;
+      const opened = patchTile(view, at, openSide(side));
+      const both = patchTile(opened, neighbour(at, side), openSide(opposite(side)));
+      return { ...both, charges: view.charges - 1 };
+    }
+    case 'echoDrawn':
+      return { ...view, card: event.card, cardsLeft: Math.max(view.cardsLeft - 1, 0) };
     case 'flooded':
-      return patchTile(view, event.at, { flooded: true });
+      return patchTile(view, event.at, () => ({ flooded: true }));
     case 'collapsed':
-      return patchTile(view, event.at, { rubble: true });
+      return patchTile(view, event.at, () => ({ rubble: true }));
+    case 'sporesReleased':
+      return { ...view, spores: true };
+    case 'sporesSettled':
+      return { ...view, spores: false };
     case 'prowlerSpawned':
-      return {
-        ...view,
-        prowlers: [...view.prowlers, { id: event.id, pos: event.at, dazed: false }],
-      };
+      return { ...view, prowlers: [...view.prowlers, event.prowler] };
     case 'prowlerMoved':
       return patchProwler(view, event.id, { pos: event.to });
     case 'prowlerDazed':
       return patchProwler(view, event.id, { dazed: true });
-    case 'prowlerRecovered':
-      return patchProwler(view, event.id, { dazed: false });
-    case 'echoDrawn':
-      return { ...view, echo: event.echo };
-    case 'vigilPassed':
-      return { ...view, vigil: event.vigil };
+    case 'prowlerLeft':
+      return { ...view, prowlers: view.prowlers.filter(({ id }) => id !== event.id) };
     case 'ended':
       return { ...view, outcome: event.outcome };
-    case 'tileDrawn':
-    case 'sporesReleased':
-    case 'prowlerStruck':
+    case 'rolled':
+    case 'rumbled':
+    case 'tileDiscarded':
       return view;
   }
 }
@@ -95,26 +110,29 @@ export function durationOf(event: Event): number {
   switch (event.type) {
     case 'echoDrawn':
       return 2600;
-    case 'vigilPassed':
-      return 1700;
-    case 'hearthLit':
+    case 'rumbled':
       return 1500;
-    case 'collapsed':
+    case 'rolled':
+      // Everybody rolls in a tremor: each of them has to be quick.
+      return event.test === 'tremor' ? 900 : 1250;
+    case 'roundStarted':
+      return 1100;
     case 'sporesReleased':
-      return 1000;
-    case 'flooded':
     case 'prowlerSpawned':
-    case 'prowlerStruck':
+    case 'blasted':
     case 'downed':
-    case 'ascended':
-      return 850;
-    case 'lanternSpent':
+    case 'taken':
+      return 900;
+    // Several may come in a row, one for each room.
+    case 'collapsed':
+    case 'flooded':
+      return 500;
     case 'breathLost':
       return 650;
     case 'tilePlaced':
     case 'moved':
     case 'prowlerMoved':
-    case 'drained':
+    case 'prowlerLeft':
     case 'turnStarted':
       return 550;
     default:

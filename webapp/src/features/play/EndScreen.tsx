@@ -5,6 +5,7 @@ import type { Outcome } from '../../protocol/Outcome';
 import { Button } from '../../shared/Button';
 import { useNameList } from '../../shared/useNameList';
 import styles from './EndScreen.module.css';
+import { useExplorerName } from './useExplorerName';
 
 interface EndScreenProps {
   outcome: Outcome;
@@ -16,19 +17,19 @@ interface EndScreenProps {
 export function EndScreen({ outcome, explorers, isHost, onAgain }: EndScreenProps) {
   const { t } = useTranslation();
   const list = useNameList();
-  const lost = outcome.type === 'victory' ? outcome.lost : [];
-  const names = explorers.filter(({ seat }) => lost.includes(seat)).map(({ name }) => name);
-  const ending = outcome.type === 'defeat' ? outcome.cause : lost.length > 0 ? 'partial' : 'whole';
+  const nameOf = useExplorerName({ explorers });
+  const ending = outcome.type === 'victory' ? outcome.medal : 'defeat';
   return (
     <div className={styles.veil}>
       <section
         className={styles.card}
-        data-won={outcome.type === 'victory'}
+        data-ending={ending}
         role="alertdialog"
         aria-labelledby="ending"
       >
+        {outcome.type === 'victory' && <span className={styles.medal} aria-hidden="true" />}
         <h2 id="ending">{t(`end.${ending}`)}</h2>
-        <p>{t(`end.${ending}About${names.length > 1 ? '_many' : ''}`, { names: list(names) })}</p>
+        <p>{t(`end.${ending}About`, { names: list(outcome.lost.map(nameOf)) })}</p>
         {isHost ? (
           <Button look="primary" onClick={onAgain}>
             {t('end.again')}

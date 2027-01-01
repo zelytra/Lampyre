@@ -3,6 +3,14 @@ import type { Cell } from "./Cell";
 import type { Echo } from "./Echo";
 
 /**
- * A room that `echo` would strike if it was drawn at the end of this turn.
+ * Something that would strike the explorers in a room at the end of the round.
  */
-export type Threat = { at: Cell, echo: Echo, shielded: boolean, };
+export type Threat = { at: Cell, echo: Echo, 
+/**
+ * A prowler gets there whatever card is drawn.
+ */
+certain: boolean, 
+/**
+ * Those it would strike, as they stand.
+ */
+seats: Array<number>, };

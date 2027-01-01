@@ -3,4 +3,4 @@
 /**
  * Something the player should know before confirming an allowed action.
  */
-export type Risk = "prowlerAhead";
+export type Risk = "prowlerAhead" | "sporesAhead" | "roughAhead";

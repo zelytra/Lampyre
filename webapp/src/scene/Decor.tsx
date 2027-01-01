@@ -1,17 +1,13 @@
+import { Sparkles } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import {
-  DoubleSide,
-  type Group,
-  MathUtils,
-  type Mesh,
-  type MeshStandardMaterial,
-  RingGeometry,
-} from 'three';
+import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { DoubleSide, MathUtils, type Mesh, RingGeometry } from 'three';
+import { isOpen, SIDES } from '../game/grid';
 import { prefersReducedMotion } from '../game/store';
 import type { Feature } from '../protocol/Feature';
 import type { Tile } from '../protocol/Tile';
-import { randomFrom } from './layout';
+import { PIPS } from '../shared/pips';
+import { angleOf, APOTHEM, randomFrom } from './layout';
 import { GLOW } from './palette';
 import { buildRubble, POOL_RADIUS } from './rock';
 
@@ -116,20 +112,156 @@ function Cracks({ seed }: { seed: number }) {
   ));
 }
 
-function Shoring() {
-  return (
-    <group>
-      {[-0.55, 0.55].map((x) => (
-        <mesh key={x} position={[x, 0.42, 0]} castShadow>
-          <boxGeometry args={[0.1, 0.85, 0.1]} />
-          <meshStandardMaterial color={TIMBER} />
+/** Turns what it holds, drawn as if it went down to the east, towards `dir`. */
+function Towards({ dir, children }: { dir: number; children: ReactNode }) {
+  return <group rotation={[0, -angleOf(dir), 0]}>{children}</group>;
+}
+
+const PIP = 0.075;
+
+/** The faces that bring a fault down, as two worn dice set in the floor. */
+function DiceOfFault({ faces }: { faces: [number, number] }) {
+  return faces.map((face, index) => (
+    <group key={face} position={[index * 0.38 - 0.19, 0.03, 0.6]}>
+      <mesh>
+        <boxGeometry args={[0.3, 0.06, 0.3]} />
+        <meshStandardMaterial color="#f0dfba" emissive="#f0dfba" emissiveIntensity={0.35} />
+      </mesh>
+      {PIPS[face].map(([x, y]) => (
+        <mesh
+          key={`${x}${y}`}
+          position={[(x - 1) * PIP, 0.032, (y - 1) * PIP]}
+          rotation={[-Math.PI / 2, 0, 0]}
+        >
+          <circleGeometry args={[0.03, 10]} />
+          <meshBasicMaterial color="#2a1703" />
         </mesh>
       ))}
-      <mesh position={[0, 0.88, 0]} castShadow>
-        <boxGeometry args={[1.35, 0.1, 0.13]} />
-        <meshStandardMaterial color={TIMBER} />
-      </mesh>
     </group>
+  ));
+}
+
+/** Four tall stones that leave a slit at each end of the room. */
+function Squeeze() {
+  return [-0.74, 0.74].map((x) =>
+    [-1, 1].map((side) => (
+      <mesh
+        key={side}
+        position={[x, 0.42, side * 0.33]}
+        rotation={[side * -0.16, x * 2, 0]}
+        scale={[0.2, 0.62, 0.21]}
+        castShadow
+      >
+        <icosahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color="#6a7682" flatShading roughness={0.95} />
+      </mesh>
+    )),
+  );
+}
+
+/** Two posts and the lines between them, over a drop or along a slope. */
+function Rope({ from, to }: { from: number; to: number }) {
+  return (
+    <group>
+      {[from, to].map((x) => (
+        <mesh key={x} position={[x, 0.24, 0]} castShadow>
+          <cylinderGeometry args={[0.035, 0.05, 0.5, 6]} />
+          <meshStandardMaterial color={TIMBER} flatShading />
+        </mesh>
+      ))}
+      {[0.16, 0.42].map((y) => (
+        <mesh key={y} position={[(from + to) / 2, y, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.022, 0.022, to - from, 6]} />
+          <meshStandardMaterial color="#e3cd9a" emissive="#e3cd9a" emissiveIntensity={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** A black gap across the room: nothing to walk on until a rope hangs over it. */
+function Ledge({ seed, roped }: { seed: number; roped: boolean }) {
+  const lips = useMemo(() => {
+    const random = randomFrom(seed + 31);
+    return Array.from({ length: 18 }, (_, index) => ({
+      x: (index % 2 ? 0.76 : 0.32) + (random() - 0.5) * 0.07,
+      z: -0.86 + Math.floor(index / 2) * 0.215,
+      size: 0.07 + random() * 0.05,
+    }));
+  }, [seed]);
+  return (
+    <group>
+      <mesh position={[0.54, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.46, 1.84]} />
+        <meshBasicMaterial color="#010203" />
+      </mesh>
+      {lips.map(({ x, z, size }) => (
+        <mesh key={`${x}${z}`} position={[x, 0.01, z]} scale={[size, size * 0.6, size * 1.3]}>
+          <icosahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color="#8d977f" flatShading />
+        </mesh>
+      ))}
+      {roped && <Rope from={0.24} to={0.86} />}
+    </group>
+  );
+}
+
+/** A polished slope, with arrows that go the way it goes down. */
+function Slide({ roped }: { roped: boolean }) {
+  return (
+    <group>
+      <mesh position={[0.1, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.9, 0.78]} />
+        <meshStandardMaterial color="#8fb9c4" roughness={0.12} metalness={0.35} />
+      </mesh>
+      {[-0.5, 0, 0.5].map((x) => (
+        <mesh key={x} position={[x, 0.02, 0]} rotation={[0, Math.PI / 2, 0]} scale={[1, 1, 0.7]}>
+          <cylinderGeometry args={[0.24, 0.24, 0.012, 3]} />
+          <meshBasicMaterial color="#e9fbff" transparent opacity={0.55} depthWrite={false} />
+        </mesh>
+      ))}
+      {roped && (
+        <group position={[0, 0, 0.44]}>
+          <Rope from={-0.7} to={0.8} />
+        </group>
+      )}
+    </group>
+  );
+}
+
+/** Fallen blocks with sharp edges, everywhere but in the middle. */
+function Boulders({ seed }: { seed: number }) {
+  const blocks = useMemo(() => {
+    const random = randomFrom(seed + 37);
+    return Array.from({ length: 15 }, (_, index) => {
+      const angle = index * 0.42 + random() * 0.2;
+      const out = 0.42 + random() * 0.44;
+      return {
+        at: [Math.cos(angle) * out, 0.05, Math.sin(angle) * out] as const,
+        turn: random() * 6,
+        size: 0.1 + random() * 0.12,
+      };
+    });
+  }, [seed]);
+  return blocks.map(({ at, turn, size }) => (
+    <mesh key={turn} position={[...at]} rotation={[turn, turn * 2, 0.5]} scale={size} castShadow>
+      <tetrahedronGeometry args={[1.5, 0]} />
+      <meshStandardMaterial color="#9a8f80" flatShading roughness={0.9} />
+    </mesh>
+  ));
+}
+
+/** The air of a mushroom grotto while its spores fly. */
+function Toxic() {
+  return (
+    <Sparkles
+      count={34}
+      scale={[1.9, 1.2, 1.9]}
+      position={[0, 0.7, 0]}
+      size={5}
+      speed={prefersReducedMotion() ? 0 : 0.8}
+      color={GLOW.spores}
+    />
   );
 }
 
@@ -187,55 +319,6 @@ function Den() {
   );
 }
 
-function Hearth({ burning }: { burning: boolean }) {
-  const flames = useRef<Group>(null);
-  useFrame(({ clock }, delta) => {
-    const group = flames.current;
-    if (!group) return;
-    const size = MathUtils.damp(group.scale.x, burning ? 1 : 0.001, 2, delta);
-    group.scale.setScalar(size);
-    group.children.forEach((flame, index) => {
-      flame.scale.y = 1 + Math.sin(clock.elapsedTime * (5 + index) + index * 2) * 0.18;
-    });
-  });
-  return (
-    <group>
-      <mesh position={[0, 0.16, 0]} castShadow>
-        <cylinderGeometry args={[0.44, 0.3, 0.32, 9]} />
-        <meshStandardMaterial color="#39322f" flatShading />
-      </mesh>
-      <mesh position={[0, 0.325, 0]}>
-        <cylinderGeometry args={[0.36, 0.36, 0.02, 9]} />
-        <meshStandardMaterial
-          color={burning ? GLOW.flame : '#14100f'}
-          emissive={GLOW.flame}
-          emissiveIntensity={burning ? 1.5 : 0}
-        />
-      </mesh>
-      <group ref={flames} position={[0, 0.34, 0]} scale={0.001}>
-        {[
-          [0, 0, 0.26, 0.85],
-          [0.14, 0.08, 0.15, 0.55],
-          [-0.13, 0.1, 0.14, 0.5],
-          [0.02, -0.15, 0.13, 0.46],
-        ].map(([x, z, width, height]) => (
-          <mesh key={height} position={[x, height / 2, z]}>
-            <coneGeometry args={[width, height, 7]} />
-            <meshStandardMaterial
-              color={GLOW.flame}
-              emissive="#ff8a2b"
-              emissiveIntensity={2.4}
-              transparent
-              opacity={0.88}
-              flatShading
-            />
-          </mesh>
-        ))}
-      </group>
-    </group>
-  );
-}
-
 /** Daylight falling down a shaft, ferns where it lands, and a rope to climb. */
 function Skylight({ seed }: { seed: number }) {
   const ferns = useMemo(() => {
@@ -278,25 +361,6 @@ function Skylight({ seed }: { seed: number }) {
   );
 }
 
-function Lantern() {
-  const core = useRef<MeshStandardMaterial>(null);
-  useFrame(({ clock }) => {
-    if (core.current) core.current.emissiveIntensity = 2.6 + Math.sin(clock.elapsedTime * 7) * 0.3;
-  });
-  return (
-    <group position={[0.42, 0, -0.52]}>
-      <mesh position={[0, 0.3, 0]}>
-        <cylinderGeometry args={[0.018, 0.026, 0.6, 6]} />
-        <meshStandardMaterial color={IRON} />
-      </mesh>
-      <mesh position={[0, 0.66, 0]}>
-        <octahedronGeometry args={[0.12, 0]} />
-        <meshStandardMaterial ref={core} color={GLOW.flame} emissive={GLOW.flame} />
-      </mesh>
-    </group>
-  );
-}
-
 function Rubble({ seed }: { seed: number }) {
   const heap = useRef<Mesh>(null);
   const geometry = useMemo(() => buildRubble(seed), [seed]);
@@ -311,29 +375,56 @@ function Rubble({ seed }: { seed: number }) {
   );
 }
 
-/** What makes each kind of room recognizable at a glance, empty or not. */
-export function FeatureDecor({
-  feature,
-  seed,
-  tile,
-}: {
+/** A room as it is drawn, whether it is on the board or still in hand. */
+export interface DrawnRoom {
   feature: Feature;
-  seed: number;
-  tile?: Tile;
-}) {
+  openings: number;
+  slope: number | null;
+  breaks: [number, number] | null;
+  flooded?: boolean;
+  roped?: boolean;
+  rubble?: boolean;
+}
+
+/** What makes each kind of room recognizable at a glance, empty or not. */
+export function FeatureDecor({ room, seed }: { room: DrawnRoom; seed: number }) {
+  const { feature, slope, breaks, flooded = false, roped = false, rubble = false } = room;
   switch (feature) {
     case 'lift':
       return <Lift />;
     case 'basin':
-      return <Water flooded={tile?.flooded ?? false} />;
+      return <Water flooded={flooded} />;
     case 'fault':
-      return <Cracks seed={seed} />;
+      return (
+        <>
+          <Cracks seed={seed} />
+          {breaks && !rubble && <DiceOfFault faces={breaks} />}
+        </>
+      );
     case 'spores':
       return <Mushrooms seed={seed} />;
     case 'den':
       return <Den />;
-    case 'hearth':
-      return <Hearth burning={tile?.burning ?? false} />;
+    case 'squeeze':
+      return (
+        <Towards dir={SIDES.find((dir) => isOpen(room.openings, dir)) ?? 0}>
+          <Squeeze />
+        </Towards>
+      );
+    case 'ledge':
+      return (
+        <Towards dir={slope ?? 0}>
+          <Ledge seed={seed} roped={roped} />
+        </Towards>
+      );
+    case 'slide':
+      return (
+        <Towards dir={slope ?? 0}>
+          <Slide roped={roped} />
+        </Towards>
+      );
+    case 'rough':
+      return <Boulders seed={seed} />;
     case 'skylight':
       return <Skylight seed={seed} />;
     case 'gallery':
@@ -342,12 +433,19 @@ export function FeatureDecor({
 }
 
 /** What happened to a room since it was found. */
-export function StateDecor({ tile, seed }: { tile: Tile; seed: number }) {
+export function StateDecor({ tile, seed, toxic }: { tile: Tile; seed: number; toxic: boolean }) {
   return (
     <>
-      {tile.lantern && <Lantern />}
-      {tile.shored && <Shoring />}
       {tile.rubble && <Rubble seed={seed} />}
+      {toxic && <Toxic />}
+      {SIDES.filter((dir) => isOpen(tile.blasted, dir)).map((dir) => (
+        <Towards key={dir} dir={dir}>
+          <mesh position={[APOTHEM * 0.82, 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.34, 9]} />
+            <meshBasicMaterial color="#0c0a09" transparent opacity={0.75} depthWrite={false} />
+          </mesh>
+        </Towards>
+      ))}
     </>
   );
 }

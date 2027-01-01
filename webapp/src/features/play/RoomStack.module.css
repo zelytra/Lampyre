@@ -3,6 +3,7 @@
   top: var(--space-3);
   right: var(--space-3);
   display: grid;
+  grid-template-columns: 100%;
   justify-items: center;
   width: 4.5rem;
   font-variant-numeric: lining-nums tabular-nums;
@@ -53,6 +54,35 @@
 .near {
   color: #d8efff;
   font-size: 0.85rem;
+}
+
+/* A long name goes over the board, never out of the screen. */
+.kept {
+  display: grid;
+  justify-items: end;
+  justify-self: end;
+  margin-top: var(--space-3);
+  color: #6db6ff;
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.kept svg {
+  width: 2.2rem;
+}
+
+.kept rect {
+  fill: var(--slate-raised);
+}
+
+.kept path {
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 3.5;
+}
+
+.kept path[data-open='true'] {
+  stroke-dasharray: 5 10;
 }
 
 @keyframes leave {

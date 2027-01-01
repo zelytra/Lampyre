@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { Echo } from '../protocol/Echo';
 import { Dialog } from './Dialog';
 
-const SECTIONS = ['turn', 'light', 'echo', 'time'] as const;
-const ECHOES: Echo[] = ['silence', 'flood', 'tremor', 'spores', 'prowl', 'draft'];
+const SECTIONS = ['round', 'turn', 'die', 'prowlers'] as const;
+const ECHOES: Echo[] = ['tremor', 'flood', 'spores', 'caveIn', 'prowl', 'dark'];
 
 export function HelpDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();

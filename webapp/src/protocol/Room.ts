@@ -5,4 +5,8 @@ import type { Openings } from "./Openings";
 /**
  * A room still in the stack: no place, no orientation.
  */
-export type Room = { feature: Feature, openings: Openings, };
+export type Room = { feature: Feature, openings: Openings, 
+/**
+ * The faces of the die that bring it down, for a fault.
+ */
+breaks: [number, number] | null, };

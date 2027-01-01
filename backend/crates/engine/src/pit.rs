@@ -1,239 +1,238 @@
-//! The pit's answer at the end of a turn.
+//! What the pit does between two rounds: the prowlers hunt, then a card is drawn.
 
 use std::collections::{HashMap, VecDeque};
 
 use rand::RngExt;
 
-use crate::game::{Defeat, Echo, Event, Game, Prowler, Role, Status};
+use crate::game::{Card, Cause, Echo, Event, Game, Prowler, Status, Test, Turn};
 use crate::grid::Cell;
 use crate::rules::rules;
 use crate::tile::{Feature, Tile};
 
 impl Game {
-    pub(crate) fn answer(&mut self, events: &mut Vec<Event>) {
-        let index = self.rng.random_range(0..self.bag.len());
-        let echo = self.bag.swap_remove(index);
-        self.drawn.push(echo);
-        self.echo = Some(echo);
-        events.push(Event::EchoDrawn { echo });
-        match echo {
-            Echo::Silence => self.drain(events),
-            Echo::Flood => self.flood(events),
-            Echo::Tremor => self.quake(events),
-            Echo::Spores => self.release_spores(events),
-            Echo::Prowl => self.prowl(events),
-            Echo::Draft => self.draft(events),
-        }
+    /// Prowlers, danger, and the marker goes to the next explorer.
+    pub(crate) fn finish_round(&mut self, events: &mut Vec<Event>) {
+        self.prowlers_hunt(events);
         self.settle(events);
-        if self.outcome.is_none() && self.bag.is_empty() {
-            self.pass_vigil(events);
+        if self.outcome.is_some() {
+            return;
+        }
+        self.draw_danger(events);
+        self.settle(events);
+        if self.outcome.is_some() {
+            return;
+        }
+        for explorer in &mut self.explorers {
+            explorer.hidden = false;
+        }
+        for prowler in &mut self.prowlers {
+            prowler.dazed = false;
+        }
+        let round = self.turn.round.saturating_add(1);
+        let first = (self.turn.first + 1) % self.explorers.len() as u8;
+        events.push(Event::RoundStarted { round, first });
+        // `settle` has ended the game when nobody stands, so there is always somebody.
+        if let Some(seat) = self.next_standing(first, 0) {
+            self.start_turn(Turn::of(round, first, seat), events);
         }
     }
 
-    /// Rooms an echo would strike if the turn ended now, whether or not a lantern shields them.
-    pub(crate) fn exposed_to(&self, echo: Echo) -> Vec<&Tile> {
-        let feature = match echo {
-            Echo::Flood => Feature::Basin,
-            Echo::Tremor => Feature::Fault,
-            Echo::Spores => Feature::Spores,
-            Echo::Silence | Echo::Prowl | Echo::Draft => return Vec::new(),
+    fn draw_danger(&mut self, events: &mut Vec<Event>) {
+        if std::mem::take(&mut self.spores) {
+            events.push(Event::SporesSettled);
+        }
+        let dark = Card {
+            echo: Echo::Dark,
+            twice: false,
         };
-        let from = self.current().pos;
-        self.tiles
-            .iter()
-            .filter(|tile| tile.feature == feature && tile.pos.distance(from) <= rules().echo_reach)
-            .filter(|tile| !(echo == Echo::Tremor && (tile.shored || tile.rubble)))
-            .collect()
-    }
-
-    /// The rooms `echo` really strikes, once the lanterns in its way have been spent.
-    fn struck_by(&mut self, echo: Echo, events: &mut Vec<Event>) -> Vec<Cell> {
-        let exposed: Vec<Cell> = self.exposed_to(echo).iter().map(|tile| tile.pos).collect();
-        exposed
-            .into_iter()
-            .filter(|&at| !self.spend_lantern(at, events))
-            .collect()
-    }
-
-    /// Puts out the lantern at `at`, if any, and says whether there was one.
-    fn spend_lantern(&mut self, at: Cell, events: &mut Vec<Event>) -> bool {
-        let spent = std::mem::take(&mut self.tile_mut(at).lantern);
-        if spent {
-            self.lanterns += 1;
-            events.push(Event::LanternSpent { at });
+        let card = self.pile.pop().unwrap_or(dark);
+        self.card = Some(card);
+        events.push(Event::EchoDrawn { card });
+        let times = if card.twice { 2 } else { 1 };
+        if card.echo == Echo::Prowl {
+            (0..times).for_each(|_| self.prowlers_hunt(events));
+            (0..times).for_each(|_| self.spawn_prowler(events));
+            return;
         }
-        spent
+        for _ in 0..times {
+            match card.echo {
+                Echo::Tremor => self.shake(events),
+                Echo::Flood => self.flood(events),
+                Echo::Spores => self.release_spores(events),
+                Echo::CaveIn => self.cave_in(events),
+                Echo::Dark => self.swallow(events),
+                Echo::Prowl => {}
+            }
+        }
     }
 
-    fn drain(&mut self, events: &mut Vec<Event>) {
-        let mut drained = false;
-        for tile in &mut self.tiles {
-            drained |= std::mem::take(&mut tile.flooded);
-        }
-        if drained {
-            events.push(Event::Drained);
+    fn shake(&mut self, events: &mut Vec<Event>) {
+        for seat in self.seats(|game, seat| game.explorer(seat).is_standing() && !game.is_out(seat))
+        {
+            if !self.roll(seat, Test::Tremor, events) {
+                self.hurt(seat, rules().damage.tremor, Cause::Tremor, events);
+            }
         }
     }
 
     fn flood(&mut self, events: &mut Vec<Event>) {
-        for at in self.struck_by(Echo::Flood, events) {
-            self.tile_mut(at).flooded = true;
-            events.push(Event::Flooded { at });
-            self.hurt_all(
-                &[at],
-                rules().damage.flood,
-                Echo::Flood,
-                Some(Role::Dowser),
-                events,
-            );
+        for tile in &mut self.tiles {
+            if tile.feature == Feature::Basin && !tile.flooded {
+                tile.flooded = true;
+                events.push(Event::Flooded { at: tile.pos });
+            }
         }
-    }
-
-    fn quake(&mut self, events: &mut Vec<Event>) {
-        for at in self.struck_by(Echo::Tremor, events) {
-            self.tile_mut(at).rubble = true;
-            events.push(Event::Collapsed { at });
-            self.hurt_all(&[at], rules().damage.tremor, Echo::Tremor, None, events);
-        }
+        self.hurt_in(
+            |tile| tile.flooded,
+            rules().damage.flood,
+            Cause::Flood,
+            events,
+        );
     }
 
     fn release_spores(&mut self, events: &mut Vec<Event>) {
-        for at in self.struck_by(Echo::Spores, events) {
-            events.push(Event::SporesReleased { at });
-            let mut cloud: Vec<Cell> = self.connected(at).iter().map(|tile| tile.pos).collect();
-            cloud.push(at);
-            self.hurt_all(
-                &cloud,
-                rules().damage.spores,
-                Echo::Spores,
-                Some(Role::Herbalist),
-                events,
-            );
-        }
+        self.spores = true;
+        events.push(Event::SporesReleased);
+        let full = |tile: &Tile| tile.feature == Feature::Spores;
+        self.hurt_in(full, rules().damage.spores, Cause::Spores, events);
     }
 
-    fn draft(&mut self, events: &mut Vec<Event>) {
-        if self.oil > 0 {
-            self.oil -= 1;
-            events.push(Event::OilLost { oil: self.oil });
-        } else {
-            self.hurt(self.turn.seat, rules().damage.draft, Echo::Draft, events);
-        }
-    }
-
-    fn prowl(&mut self, events: &mut Vec<Event>) {
-        let awake: Vec<u8> = self.prowlers.iter().map(|prowler| prowler.id).collect();
-        self.spawn_prowler(events);
-        for id in awake {
-            self.advance_prowler(id, events);
-        }
-    }
-
-    /// One prowler per den at most, out of the empty den closest to whoever just played.
-    fn spawn_prowler(&mut self, events: &mut Vec<Event>) {
-        let from = self.current().pos;
-        let dens = self.tiles.iter().filter(|t| t.feature == Feature::Den);
-        if self.prowlers.len() >= dens.clone().count() {
-            return;
-        }
-        let den = dens
-            .filter(|t| !t.lantern && !t.rubble && self.prowlers.iter().all(|p| p.pos != t.pos))
-            .map(|t| t.pos)
-            .min_by_key(|pos| (pos.distance(from), *pos));
-        if let Some(at) = den {
-            let id = self.prowlers.len() as u8;
-            self.prowlers.push(Prowler {
-                id,
-                pos: at,
-                dazed: false,
-            });
-            events.push(Event::ProwlerSpawned { id, at });
-        }
-    }
-
-    fn advance_prowler(&mut self, id: u8, events: &mut Vec<Event>) {
-        let index = usize::from(id);
-        if std::mem::take(&mut self.prowlers[index].dazed) {
-            events.push(Event::ProwlerRecovered { id });
-            return;
-        }
-        let path = self.path_to_prey(self.prowlers[index].pos);
-        for to in path.into_iter().take(rules().prowl_steps) {
-            if self.spend_lantern(to, events) {
-                break;
-            }
-            self.prowlers[index].pos = to;
-            events.push(Event::ProwlerMoved { id, to });
-        }
-        let at = self.prowlers[index].pos;
-        if self
-            .explorers
-            .iter()
-            .any(|e| e.pos == at && e.status == Status::Standing)
-        {
-            events.push(Event::ProwlerStruck { id });
-            self.hurt_all(&[at], rules().damage.prowl, Echo::Prowl, None, events);
-        }
-    }
-
-    /// Steps to the closest standing explorer. Empty when one is already here, or when rubble
-    /// and safe rooms leave no way to any of them.
-    fn path_to_prey(&self, from: Cell) -> Vec<Cell> {
-        let mut came_from: HashMap<Cell, Cell> = HashMap::new();
-        let mut queue = VecDeque::from([from]);
-        while let Some(at) = queue.pop_front() {
-            if self
-                .explorers
-                .iter()
-                .any(|e| e.pos == at && e.status == Status::Standing)
-            {
-                let mut path = Vec::new();
-                let mut step = at;
-                while step != from {
-                    path.push(step);
-                    step = came_from[&step];
-                }
-                path.reverse();
-                return path;
-            }
-            for next in self.connected(at) {
-                let open = !next.rubble && !next.is_haven();
-                if open && next.pos != from && !came_from.contains_key(&next.pos) {
-                    came_from.insert(next.pos, at);
-                    queue.push_back(next.pos);
-                }
+    fn cave_in(&mut self, events: &mut Vec<Event>) {
+        let die = self.rng.random_range(1..=6);
+        events.push(Event::Rumbled { die });
+        let mut fallen = Vec::new();
+        for tile in &mut self.tiles {
+            if !tile.rubble && tile.breaks.is_some_and(|faces| faces.contains(&die)) {
+                tile.rubble = true;
+                fallen.push(tile.pos);
+                events.push(Event::Collapsed { at: tile.pos });
             }
         }
-        Vec::new()
+        let under = |tile: &Tile| fallen.contains(&tile.pos);
+        self.hurt_in(under, rules().damage.cave_in, Cause::CaveIn, events);
     }
 
-    fn hurt_all(
+    /// The lamps are dead: whoever is still in there may be taken, on their feet or not.
+    fn swallow(&mut self, events: &mut Vec<Event>) {
+        let inside =
+            |game: &Game, seat| !game.is_out(seat) && game.explorer(seat).status != Status::Taken;
+        for seat in self.seats(inside) {
+            if !self.roll(seat, Test::Dark, events) {
+                self.explorer_mut(seat).status = Status::Taken;
+                events.push(Event::Taken { seat });
+            }
+        }
+    }
+
+    fn hurt_in(
         &mut self,
-        places: &[Cell],
+        strikes: impl Fn(&Tile) -> bool,
         amount: u8,
-        cause: Echo,
-        immune: Option<Role>,
+        cause: Cause,
         events: &mut Vec<Event>,
     ) {
-        let seats: Vec<u8> = self
-            .explorers
-            .iter()
-            .filter(|e| places.contains(&e.pos) && Some(e.role) != immune)
-            .map(|e| e.seat)
-            .collect();
-        for seat in seats {
+        let struck = |game: &Game, seat| {
+            let pos = game.explorer(seat).pos;
+            game.tile(pos).is_some_and(&strikes)
+        };
+        for seat in self.seats(struck) {
             self.hurt(seat, amount, cause, events);
         }
     }
 
-    fn pass_vigil(&mut self, events: &mut Vec<Event>) {
-        if self.vigil == self.vigils {
-            self.end(Defeat::PitClosed, events);
+    fn seats(&self, wanted: impl Fn(&Game, u8) -> bool) -> Vec<u8> {
+        (0..self.explorers.len() as u8)
+            .filter(|&seat| wanted(self, seat))
+            .collect()
+    }
+
+    /// Every prowler takes a step towards its prey, or leaves when there is none to smell.
+    fn prowlers_hunt(&mut self, events: &mut Vec<Event>) {
+        for id in self.prowlers.iter().map(|p| p.id).collect::<Vec<_>>() {
+            let Some(index) = self.prowlers.iter().position(|p| p.id == id) else {
+                continue;
+            };
+            if self.prowlers[index].dazed {
+                continue;
+            }
+            match self.path_to_prey(self.prowlers[index].pos) {
+                None => {
+                    self.prowlers.remove(index);
+                    events.push(Event::ProwlerLeft { id });
+                }
+                Some(path) => {
+                    if let Some(&to) = path.first() {
+                        self.prowlers[index].pos = to;
+                        events.push(Event::ProwlerMoved { id, to });
+                    }
+                    self.maul(self.prowlers[index].pos, events);
+                }
+            }
+        }
+    }
+
+    /// One more prowler, out of the free den that is the closest to somebody.
+    fn spawn_prowler(&mut self, events: &mut Vec<Event>) {
+        if self.prowlers.len() >= rules().prowlers.max {
             return;
         }
-        self.vigil += 1;
-        self.bag = std::mem::take(&mut self.drawn);
-        self.bag.push(Echo::Prowl);
-        events.push(Event::VigilPassed { vigil: self.vigil });
+        let den = self
+            .tiles
+            .iter()
+            .filter(|tile| tile.feature == Feature::Den)
+            .filter(|tile| self.prowlers.iter().all(|p| p.pos != tile.pos))
+            .filter_map(|tile| Some((self.path_to_prey(tile.pos)?.len(), tile.pos)))
+            .min();
+        let Some((_, pos)) = den else { return };
+        let prowler = Prowler {
+            id: self.next_prowler,
+            pos,
+            dazed: false,
+        };
+        self.next_prowler = self.next_prowler.wrapping_add(1);
+        self.prowlers.push(prowler.clone());
+        events.push(Event::ProwlerSpawned { prowler });
+        self.maul(pos, events);
+    }
+
+    /// Whoever shares a room with a prowler loses all their breath, hidden or not.
+    pub(crate) fn maul(&mut self, at: Cell, events: &mut Vec<Event>) {
+        for seat in self.seats(|game, seat| game.explorer(seat).pos == at) {
+            let breath = self.explorer(seat).breath;
+            self.hurt(seat, breath, Cause::Prowler, events);
+        }
+    }
+
+    /// The steps from `from` to the closest explorer a prowler can smell: nothing stops it but
+    /// walls and distance. Of two as close, the one with the lowest rank.
+    pub(crate) fn path_to_prey(&self, from: Cell) -> Option<Vec<Cell>> {
+        let mut came_from: HashMap<Cell, Cell> = HashMap::new();
+        let mut distance: HashMap<Cell, usize> = HashMap::from([(from, 0)]);
+        let mut queue = VecDeque::from([from]);
+        while let Some(at) = queue.pop_front() {
+            if distance[&at] == rules().prowlers.reach {
+                continue;
+            }
+            for tile in self.connected(at) {
+                if !distance.contains_key(&tile.pos) {
+                    distance.insert(tile.pos, distance[&at] + 1);
+                    came_from.insert(tile.pos, at);
+                    queue.push_back(tile.pos);
+                }
+            }
+        }
+        let (_, _, prey) = self
+            .explorers
+            .iter()
+            .filter(|e| e.is_standing() && !e.hidden && !self.is_out(e.seat))
+            .filter_map(|e| Some((*distance.get(&e.pos)?, e.role, e.pos)))
+            .min()?;
+        let mut path = vec![prey];
+        while let Some(&before) = path.last().and_then(|at| came_from.get(at)) {
+            path.push(before);
+        }
+        path.pop();
+        path.reverse();
+        Some(path)
     }
 }

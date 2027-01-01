@@ -3,13 +3,15 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use lampyre_engine::{Action, Difficulty, Event, Game, GameView, Role, RuleError, Seat};
+use lampyre_engine::{
+    Action, Difficulty, Event, Game, GameView, Role, RuleError, Seat, team_sizes,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::broadcast;
 
 use crate::protocol::{
-    ClientMessage, Hold, JoinError, Lobby, Phase, Player, Refusal, ServerMessage, Ticket,
+    ClientMessage, Hold, JoinError, Lobby, Phase, Player, Refusal, RolesEach, ServerMessage, Ticket,
 };
 
 pub const MAX_PLAYERS: usize = Role::ALL.len();
@@ -32,7 +34,7 @@ pub enum Signal {
 struct Member {
     seat: u8,
     name: String,
-    role: Role,
+    roles: Vec<Role>,
     token: String,
     /// More than one when the same player has several tabs open.
     #[serde(skip)]
@@ -105,12 +107,7 @@ impl Session {
             return Err(JoinError::GameRunning);
         }
         let free_seat = (0..MAX_PLAYERS as u8).find(|seat| state.member(*seat).is_none());
-        let free_role = Role::ALL
-            .into_iter()
-            .find(|role| state.members.iter().all(|m| m.role != *role));
-        let (Some(seat), Some(role)) = (free_seat, free_role) else {
-            return Err(JoinError::SessionFull);
-        };
+        let seat = free_seat.ok_or(JoinError::SessionFull)?;
         let token = new_token();
         if state.members.is_empty() {
             state.host = seat;
@@ -118,10 +115,11 @@ impl Session {
         state.members.push(Member {
             seat,
             name,
-            role,
+            roles: Vec::new(),
             token: token.clone(),
             connections: 0,
         });
+        state.share_roles();
         state.touched = Instant::now();
         self.publish_lobby(&state);
         Ok(Ticket {
@@ -171,16 +169,7 @@ impl Session {
             ClientMessage::Hello { .. } => return Err(Refusal::Malformed),
             ClientMessage::PickRole { role } => {
                 state.expect_phase(Phase::Gathering)?;
-                if state
-                    .members
-                    .iter()
-                    .any(|m| m.role == role && m.seat != seat)
-                {
-                    return Err(Refusal::RoleTaken);
-                }
-                if let Some(member) = state.members.iter_mut().find(|m| m.seat == seat) {
-                    member.role = role;
-                }
+                state.pick(seat, role)?;
             }
             ClientMessage::SetDifficulty { difficulty } => {
                 state.expect_host(seat)?;
@@ -237,7 +226,7 @@ impl Session {
                 let active = state
                     .game
                     .as_ref()
-                    .map(Game::active_seat)
+                    .map(Game::active_player)
                     .ok_or(Refusal::WrongPhase)?;
                 if state.member(active).is_some_and(|m| m.connections > 0) {
                     return Err(Refusal::NotAbsent);
@@ -267,6 +256,7 @@ impl Session {
 
     fn remove(&self, state: &mut State, seat: u8) {
         state.members.retain(|m| m.seat != seat);
+        state.share_roles();
         if state.host == seat
             && let Some(next) = state.members.first()
         {
@@ -300,10 +290,11 @@ impl Session {
                 .map(|m| Player {
                     seat: m.seat,
                     name: m.name.clone(),
-                    role: m.role,
+                    roles: m.roles.clone(),
                     connected: m.connections > 0,
                 })
                 .collect(),
+            roles_each: state.roles_each(),
         }
     }
 
@@ -354,14 +345,73 @@ impl State {
         (self.host == seat).then_some(()).ok_or(Refusal::NotHost)
     }
 
+    /// A team is four to six explorers, whoever plays them: alone, one chooses how many; two or
+    /// three players have two each.
+    fn roles_each(&self) -> RolesEach {
+        let team = team_sizes();
+        let players = self.members.len().max(1);
+        let min = team.start().div_ceil(players);
+        let max = if players == 1 { *team.end() } else { min };
+        RolesEach {
+            min: min as u8,
+            max: max as u8,
+        }
+    }
+
+    /// Gives everybody the number of roles the size of the group asks for, keeping their choices.
+    fn share_roles(&mut self) {
+        let RolesEach { min, max } = self.roles_each();
+        for member in &mut self.members {
+            member.roles.truncate(usize::from(max));
+        }
+        for index in 0..self.members.len() {
+            while self.members[index].roles.len() < usize::from(min) {
+                let free = Role::ALL
+                    .into_iter()
+                    .find(|&role| self.holder(role).is_none());
+                let Some(role) = free else { break };
+                self.members[index].roles.push(role);
+            }
+        }
+    }
+
+    fn holder(&self, role: Role) -> Option<u8> {
+        let holds = |m: &&Member| m.roles.contains(&role);
+        self.members.iter().find(holds).map(|m| m.seat)
+    }
+
+    fn pick(&mut self, seat: u8, role: Role) -> Result<(), Refusal> {
+        let RolesEach { min, max } = self.roles_each();
+        if self.holder(role).is_some_and(|holder| holder != seat) {
+            return Err(Refusal::RoleTaken);
+        }
+        let member = self.members.iter_mut().find(|m| m.seat == seat);
+        let roles = &mut member.ok_or(Refusal::Impossible)?.roles;
+        if roles.contains(&role) {
+            if roles.len() <= usize::from(min) {
+                return Err(Refusal::Impossible);
+            }
+            roles.retain(|mine| *mine != role);
+            return Ok(());
+        }
+        if roles.len() == usize::from(max) {
+            roles.remove(0);
+        }
+        roles.push(role);
+        Ok(())
+    }
+
+    /// Everybody's first explorer around the table, then everybody's second one.
     fn deal(&self) -> Result<Game, RuleError> {
-        let seats: Vec<Seat> = self
-            .members
-            .iter()
-            .map(|m| Seat {
-                id: m.seat,
-                name: m.name.clone(),
-                role: m.role,
+        let seats: Vec<Seat> = (0..Role::ALL.len())
+            .flat_map(|nth| {
+                self.members.iter().filter_map(move |member| {
+                    Some(Seat {
+                        player: member.seat,
+                        name: member.name.clone(),
+                        role: *member.roles.get(nth)?,
+                    })
+                })
             })
             .collect();
         Game::new(&seats, self.difficulty, rand::random())
@@ -371,12 +421,16 @@ impl State {
 /// Ends the active turn, after settling the room it may have left in the air.
 fn skip_turn(game: &mut Game) -> Result<Vec<Event>, RuleError> {
     let mut events = Vec::new();
+    let turn = (game.turn().round, game.turn().seat);
     if game.awaits_room()
         && let Some(advice) = game.advice()
     {
-        events.extend(game.apply(game.active_seat(), advice.action)?);
+        events.extend(game.apply(game.active_player(), advice.action)?);
     }
-    events.extend(game.apply(game.active_seat(), Action::EndTurn)?);
+    // Stepping into the room may have ended the turn already, or the game.
+    if game.outcome().is_none() && turn == (game.turn().round, game.turn().seat) {
+        events.extend(game.apply(game.active_player(), Action::EndTurn)?);
+    }
     Ok(events)
 }
 
@@ -405,4 +459,35 @@ fn clean_name(name: &str) -> Result<String, JoinError> {
 /// 128 bits from the thread's cryptographically secure generator.
 fn new_token() -> String {
     format!("{:032x}", rand::random::<u128>())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Stepping into the room in hand may already end the turn: nobody else's has to go with it.
+    #[test]
+    fn skipping_ends_one_turn_and_no_more() {
+        for seed in 0..40 {
+            let seats: Vec<Seat> = (0..)
+                .zip(Role::ALL)
+                .map(|(player, role)| Seat {
+                    player,
+                    name: String::new(),
+                    role,
+                })
+                .collect();
+            let mut game = Game::new(&seats, Difficulty::Steady, seed).unwrap();
+            while let Some(advice) = game.advice() {
+                if game.awaits_room() {
+                    let events = skip_turn(&mut game.clone()).unwrap();
+                    let over = |event: &&Event| {
+                        matches!(event, Event::TurnStarted { .. } | Event::Ended { .. })
+                    };
+                    assert_eq!(events.iter().filter(over).count(), 1, "seed {seed}");
+                }
+                game.apply(game.active_player(), advice.action).unwrap();
+            }
+        }
+    }
 }

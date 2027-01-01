@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useGame } from '../../game/store';
-import { lobby, view } from '../../test/views';
+import { explorer, lobby, view } from '../../test/views';
 import PlayScreen from './PlayScreen';
 
 const show = () =>
@@ -34,17 +34,23 @@ test('a browser whose scrollTo returns a promise can leave the screen', () => {
   expect(unmount).not.toThrow();
 });
 
-test('the end says who was left behind', () => {
-  const explorers = [
-    { ...view().explorers[0], status: 'ascended' as const },
-    { ...view().explorers[0], seat: 1, name: 'Bob', status: 'down' as const },
-  ];
-  const outcome = { type: 'victory', ascended: [0], lost: [1] } as const;
-  const game = view({ explorers, outcome: { ...outcome, ascended: [0], lost: [1] } });
+test('the end gives the medal and says who was left behind', () => {
+  const explorers = [explorer(), explorer({ seat: 1, player: 1, name: 'Bob', status: 'down' })];
+  const outcome = { type: 'victory' as const, medal: 'silver' as const, out: [0], lost: [1] };
+  const game = view({ explorers, outcome });
   useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game });
   show();
   const ending = screen.getByRole('alertdialog');
-  expect(ending).toHaveTextContent("Bob n'est pas remonté");
+  expect(ending).toHaveTextContent("Médaille d'argent. Bob n'est pas sorti");
+});
+
+test('a player acts for each of the explorers they lead', () => {
+  const explorers = [explorer(), explorer({ seat: 1, role: 'dowser' })];
+  const turn = { ...view().turn, seat: 1 };
+  const game = view({ explorers, turn });
+  useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game });
+  show();
+  expect(screen.getByRole('button', { name: 'Finir le tour' })).toBeEnabled();
 });
 
 test('the others are told where the room in hand is held, but not by those who watch', () => {
@@ -54,7 +60,7 @@ test('the others are told where the room in hand is held, but not by those who w
     enter: false,
     offers: [
       {
-        room: { feature: 'gallery' as const, openings: 0b1111 },
+        room: { feature: 'gallery' as const, openings: 0b1111, breaks: null },
         spots: [
           { at: { x: 1, y: 0 }, rotations: [0, 1] },
           { at: { x: 0, y: 1 }, rotations: [0, 1] },

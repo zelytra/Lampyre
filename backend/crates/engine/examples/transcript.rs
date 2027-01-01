@@ -2,7 +2,7 @@
 //!
 //! `cargo run --example transcript > ../webapp/src/test/transcript.json`
 
-use lampyre_engine::{Difficulty, Event, Game, GameView, Role, Seat};
+use lampyre_engine::{Action, ActionOption, Difficulty, Event, Game, GameView, Role, Seat};
 
 #[derive(serde::Serialize)]
 struct Step {
@@ -16,13 +16,18 @@ fn main() {
         .nth(1)
         .and_then(|n| n.parse().ok())
         .unwrap_or(SEED);
-    let roles = [Role::Whistler, Role::Herbalist, Role::Timberer];
+    let roles = [
+        Role::Whistler,
+        Role::Herbalist,
+        Role::Timberer,
+        Role::Surveyor,
+    ];
     let seats: Vec<Seat> = roles
         .into_iter()
-        .enumerate()
-        .map(|(id, role)| Seat {
-            id: id as u8,
-            name: format!("P{id}"),
+        .zip(0..)
+        .map(|(role, player)| Seat {
+            player,
+            name: format!("P{player}"),
             role,
         })
         .collect();
@@ -32,9 +37,10 @@ fn main() {
         view: Some(board(&game)),
     }];
     while let Some(advice) = game.advice() {
+        let action = first_blast(&game).unwrap_or(advice.action);
         let events = game
-            .apply(game.active_seat(), advice.action)
-            .expect("the advice is always allowed");
+            .apply(game.active_player(), action)
+            .expect("both come from the options");
         let keep = steps.len() % VIEW_EVERY == 0 || game.outcome().is_some();
         let view = keep.then(|| board(&game));
         steps.push(Step { events, view });
@@ -42,14 +48,24 @@ fn main() {
     println!("{}", serde_json::to_string(&steps).expect("plain data"));
 }
 
-/// The options and threats are left out: they are the server's alone and weigh the most.
+/// The advice never spends a charge, and the web app has to show one going off.
+fn first_blast(game: &Game) -> Option<Action> {
+    let view = game.view();
+    let unused = view.tiles.iter().all(|tile| tile.blasted.0 == 0);
+    let blast = |option: &ActionOption| matches!(option.action, Action::Blast { .. });
+    let allowed = view.options.into_iter().filter(|o| o.blocked.is_none());
+    allowed.filter(|_| unused).find(blast).map(|o| o.action)
+}
+
+/// The options, threats and exits are left out: they are the server's alone and weigh the most.
 fn board(game: &Game) -> GameView {
     let mut view = game.view();
     view.options.clear();
     view.threats.clear();
+    view.exits.clear();
     view
 }
 
-const SEED: u64 = 201;
+const SEED: u64 = 1240;
 /// One view in so many is kept: the events alone carry the board from one to the next.
 const VIEW_EVERY: usize = 12;

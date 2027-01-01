@@ -46,11 +46,21 @@ pub enum Phase {
 pub struct Player {
     pub seat: u8,
     pub name: String,
-    pub role: Role,
+    /// Their explorers, the one picked first ahead.
+    pub roles: Vec<Role>,
     pub connected: bool,
 }
 
+/// How many explorers each player has to play, for a team of the right size.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RolesEach {
+    pub min: u8,
+    pub max: u8,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Lobby {
     pub code: String,
@@ -58,6 +68,7 @@ pub struct Lobby {
     pub difficulty: Difficulty,
     pub host: u8,
     pub players: Vec<Player>,
+    pub roles_each: RolesEach,
 }
 
 /// Where a drawn room is held before it is placed: everybody decides together.
@@ -77,6 +88,7 @@ pub enum ClientMessage {
     Hello {
         token: String,
     },
+    /// Takes a role, or gives it back when it is already theirs.
     PickRole {
         role: Role,
     },

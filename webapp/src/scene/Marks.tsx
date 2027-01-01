@@ -1,16 +1,23 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import { DoubleSide, type Group, type MeshBasicMaterial } from 'three';
-import { cellKey, freeExits, sameCell } from '../game/grid';
-import { activeExplorer } from '../game/selectors';
+import { cellKey, sameCell } from '../game/grid';
 import type { Action } from '../protocol/Action';
 import type { GameView } from '../protocol/GameView';
 import type { Cell } from '../protocol/Cell';
 import { CORNER, toWorld } from './layout';
 import { GLOW } from './palette';
 
+interface OutlineProps {
+  at: Cell;
+  color: string;
+  width: number;
+  y: number;
+  opacity?: number;
+}
+
 /** A square lying on the ground, aligned with the rooms. */
-function Outline({ at, color, width, y }: { at: Cell; color: string; width: number; y: number }) {
+function Outline({ at, color, width, y, opacity = 0.9 }: OutlineProps) {
   const [x, , z] = toWorld(at);
   return (
     <mesh position={[x, y, z]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -18,7 +25,7 @@ function Outline({ at, color, width, y }: { at: Cell; color: string; width: numb
       <meshBasicMaterial
         color={color}
         transparent
-        opacity={0.9}
+        opacity={opacity}
         side={DoubleSide}
         depthWrite={false}
       />
@@ -80,6 +87,8 @@ function Target({ at, color, lit = false, onPick }: TargetProps) {
 function placeOf(action: Action): Cell | null {
   switch (action.type) {
     case 'move':
+    case 'swim':
+    case 'squeeze':
     case 'run':
       return action.to;
     case 'clear':
@@ -119,8 +128,6 @@ interface MarksProps {
 
 /** What can be done, what is advised and what is threatened, drawn on the board itself. */
 export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProps) {
-  const from = activeExplorer(view)?.pos;
-  if (!from) return null;
   if (view.pending) {
     const others = choice.spots.filter((at) => !choice.at || !sameCell(at, choice.at));
     if (!playable) return null;
@@ -128,22 +135,24 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
       <Target key={cellKey(at)} at={at} color={GLOW.explore} onPick={() => choice.moveTo(at)} />
     ));
   }
-  const targets = view.options.flatMap(({ action, blocked }) => {
+  // Nobody walks into a prowler by a slip of the finger: that one is only among the buttons.
+  const targets = view.options.flatMap(({ action, blocked, risk }) => {
     const at = placeOf(action);
-    return at && !blocked ? [{ action, at }] : [];
+    return at && !blocked && risk !== 'prowlerAhead' ? [{ action, at }] : [];
   });
   const draws = view.options.some(
     ({ action, blocked }) => (action.type === 'explore' || action.type === 'reveal') && !blocked,
   );
-  const unknown = draws ? freeExits(view.tiles, from) : [];
+  const unknown = draws ? view.exits : [];
   const advised = view.advice && placeOf(view.advice.action);
   return (
     <>
-      {view.threats.map(({ at, echo, shielded }) => (
+      {view.threats.map(({ at, echo, certain }) => (
         <Outline
           key={`${cellKey(at)}${echo}`}
           at={at}
-          color={shielded ? GLOW.flame : GLOW.danger}
+          color={GLOW.danger}
+          opacity={certain ? 0.95 : 0.4}
           width={0.035}
           y={0.045}
         />

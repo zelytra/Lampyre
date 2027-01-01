@@ -3,4 +3,8 @@ import type { Action } from "./Action";
 import type { Block } from "./Block";
 import type { Risk } from "./Risk";
 
-export type ActionOption = { action: Action, cost: number, blocked: Block | null, risk: Risk | null, };
+export type ActionOption = { action: Action, cost: number, blocked: Block | null, risk: Risk | null, 
+/**
+ * The lowest face of the die that passes the check it calls for.
+ */
+check: number | null, };

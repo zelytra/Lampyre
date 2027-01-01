@@ -23,7 +23,7 @@
   "failure": {
     "badName": "Choisis un nom de 1 à 20 caractères.",
     "unknownSession": "Aucune expédition ne porte ce code. Vérifie-le, ou ouvre la tienne.",
-    "sessionFull": "Cette expédition compte déjà six explorateurs.",
+    "sessionFull": "Cette expédition compte déjà six joueurs.",
     "gameRunning": "Cette expédition est déjà descendue. Attends sa prochaine partie.",
     "serverFull": "Trop d'expéditions sont en cours. Réessaie dans quelques minutes.",
     "network": "Le serveur ne répond pas. Vérifie ta connexion, puis réessaie."
@@ -39,13 +39,16 @@
     "inviteHint": "Envoie ce lien, ou dicte le code.",
     "copy": "Copier le lien",
     "copied": "Lien copié",
-    "crew_one": "{{count}} explorateur",
-    "crew_other": "{{count}} explorateurs",
+    "crew_one": "{{count}} joueur",
+    "crew_other": "{{count}} joueurs",
     "host": "Chef d'expédition",
     "you": "toi",
     "away": "absent",
     "remove": "Retirer {{name}}",
-    "roles": "Choisis ton rôle",
+    "role": "Choisis ton explorateur",
+    "roles": "Choisis tes explorateurs",
+    "each": "Une équipe compte 4 à 6 explorateurs : à {{players}}, chacun en mène {{count}}.",
+    "alone": "Seul, tu mènes toute l'équipe : de {{min}} à {{max}} explorateurs.",
     "takenBy": "Pris par {{name}}",
     "difficulty": "Difficulté",
     "start": "Descendre",
@@ -55,80 +58,132 @@
   "difficulty": {
     "calm": {
       "name": "Tranquille",
-      "about": "6 souffles, de la lumière et de l'huile. Pour apprendre."
+      "about": "Le plus de temps, et aucune carte double. Pour apprendre."
     },
     "steady": {
       "name": "Soutenue",
-      "about": "6 souffles, moins de réserves et de silences. L'expérience prévue."
+      "about": "Moins de temps, et des cartes qui frappent deux fois."
     },
     "ruthless": {
       "name": "Impitoyable",
-      "about": "5 souffles, peu d'huile, et beaucoup de rôdeurs."
+      "about": "Très peu de temps. Les rôdeurs et les cartes doubles reviennent plus souvent."
     }
   },
   "role": {
     "lamplighter": {
       "name": "Allumeuse",
-      "about": "Sa première lanterne posée à chaque tour est gratuite."
+      "about": "Dans sa salle, un jet de dé réussit dès 3 au lieu de 4."
     },
     "surveyor": {
       "name": "Arpenteur",
-      "about": "Tire deux salles au lieu d'une, et choisit."
+      "about": "Garde une salle en réserve, et déblaie pour 1 action, même à travers une paroi."
     },
     "dowser": {
       "name": "Sourcière",
-      "about": "L'eau ne la ralentit pas et la crue ne la blesse pas."
+      "about": "Nage pour 1 action, et la crue ne la blesse pas."
     },
     "timberer": {
       "name": "Charpentier",
-      "about": "Déblaie pour 1 action, et étaie les failles pour de bon."
+      "about": "Porte 3 charges, pour percer un passage dans une paroi."
     },
     "herbalist": {
       "name": "Herboriste",
-      "about": "Secourt de 3 souffles, et ne craint pas les spores."
+      "about": "Rend 2 souffles au lieu d'un, et ne craint pas les spores."
     },
     "whistler": {
       "name": "Siffleur",
-      "about": "Étourdit un rôdeur à 3 cases ou moins."
+      "about": "Étourdit un rôdeur à 3 cases ou moins : il ne bouge plus de la manche."
     }
   },
   "feature": {
-    "lift": { "name": "Monte-charge", "about": "Toujours sûr, mais son câble a rompu." },
-    "gallery": { "name": "Galerie", "about": "Rien à craindre de la salle elle-même." },
-    "basin": { "name": "Bassin", "about": "Une crue l'inonde." },
-    "fault": { "name": "Faille", "about": "Une secousse la fait s'ébouler." },
+    "lift": {
+      "name": "Monte-charge",
+      "about": "Le départ. Son câble a rompu."
+    },
+    "gallery": {
+      "name": "Galerie",
+      "about": "Rien à craindre de la salle elle-même."
+    },
+    "basin": {
+      "name": "Bassin",
+      "about": "Une crue l'inonde pour de bon. Il faut alors nager pour y entrer."
+    },
     "spores": {
       "name": "Champignonnière",
-      "about": "Ses spores touchent aussi les salles reliées."
+      "about": "Quand les spores volent, y être ou y entrer coûte 2 souffles."
     },
-    "den": { "name": "Tanière", "about": "Un rôdeur peut en sortir." },
-    "hearth": { "name": "Foyer", "about": "Une fois rallumé, il est toujours sûr." },
-    "skylight": { "name": "Puits de lumière", "about": "La sortie. Toujours sûr." }
+    "fault": {
+      "name": "Faille",
+      "about": "Un éboulement peut la combler."
+    },
+    "den": {
+      "name": "Tanière",
+      "about": "Un rôdeur peut en sortir."
+    },
+    "squeeze": {
+      "name": "Étroiture",
+      "about": "On n'y entre pas en marchant : il faut s'y faufiler, pour 2 actions."
+    },
+    "ledge": {
+      "name": "Ressaut",
+      "about": "On ne passe pas de l'autre côté sans y avoir fixé une corde."
+    },
+    "slide": {
+      "name": "Toboggan",
+      "about": "On le descend librement. Pour le remonter, il faut y fixer une corde."
+    },
+    "rough": {
+      "name": "Chaos",
+      "about": "En y entrant, un jet de dé raté coûte 1 souffle."
+    },
+    "skylight": {
+      "name": "Puits de lumière",
+      "about": "La sortie. Plus rien ne peut t'y atteindre."
+    }
   },
   "echo": {
-    "silence": { "name": "Silence", "about": "Les eaux se retirent." },
-    "flood": { "name": "Crue", "about": "Les bassins proches se remplissent." },
-    "tremor": { "name": "Secousse", "about": "Les failles proches s'éboulent." },
-    "spores": { "name": "Spores", "about": "Les champignonnières proches crachent." },
-    "prowl": { "name": "Rôde", "about": "Les rôdeurs sortent et avancent." },
-    "draft": { "name": "Courant d'air", "about": "L'huile se consume, ou ton souffle." }
+    "tremor": {
+      "name": "Secousse",
+      "about": "Chacun lance le dé. Un jet raté coûte 1 souffle."
+    },
+    "flood": {
+      "name": "Crue",
+      "about": "Tous les bassins s'inondent. Y être coûte 1 souffle."
+    },
+    "spores": {
+      "name": "Spores",
+      "about": "Être ou entrer dans une champignonnière coûte 2 souffles, jusqu'à la prochaine carte."
+    },
+    "caveIn": {
+      "name": "Éboulement",
+      "about": "Un dé désigne les failles qui s'effondrent. Y être coûte 3 souffles."
+    },
+    "prowl": {
+      "name": "Rôde",
+      "about": "Les rôdeurs avancent d'une salle, puis un de plus sort d'une tanière."
+    },
+    "dark": {
+      "name": "Nuit noire",
+      "about": "Les lampes sont mortes. À chaque manche, hors de la sortie, un jet raté et le gouffre t'emporte."
+    }
   },
   "action": {
-    "move": "Avancer : {{room}}",
-    "run": "Courir : {{room}}",
+    "move": "Avancer : {{room}}",
+    "swim": "Nager : {{room}}",
+    "squeeze": "Se faufiler : {{room}}",
+    "run": "Courir : {{room}}",
     "reveal": "Révéler",
     "explore": "Explorer",
     "place": "Poser la salle",
-    "placeLantern": "Poser une lanterne",
-    "takeLantern": "Reprendre la lanterne",
-    "lightHearth": "Allumer le foyer",
-    "clear": "Déblayer : {{room}}",
-    "rescue": "Secourir {{name}}",
-    "rest": "Se reposer",
-    "shore": "Étayer la faille",
-    "whistle": "Siffler le rôdeur",
-    "burnOil": "Brûler de l'huile (+1 action)",
-    "ascend": "Remonter",
+    "heal": "Soigner {{name}}",
+    "healSelf": "Reprendre son souffle",
+    "clear": "Déblayer : {{room}}",
+    "clearHere": "Déblayer la salle",
+    "rope": "Fixer une corde",
+    "hide": "Se cacher",
+    "exert": "Se dépasser : 1 action de plus",
+    "blast": "Percer la paroi {{side}}",
+    "whistle": "Siffler le rôdeur : {{way}}",
     "endTurn": "Finir le tour"
   },
   "side": {
@@ -140,25 +195,16 @@
   "block": {
     "gameOver": "La partie est finie",
     "notYourTurn": "Ce n'est pas ton tour",
-    "placeRoomFirst": "Pose d'abord la salle découverte",
     "notEnoughActions": "Plus assez d'actions",
     "rubble": "Un éboulis bloque la salle",
+    "noRope": "Il faut d'abord fixer une corde ici",
+    "alreadyRoped": "Une corde est déjà fixée",
     "stackEmpty": "Il n'y a plus de salle à découvrir",
     "noFreeExit": "Cette salle n'a plus de sortie vers l'inconnu",
-    "alreadyBright": "La salle est déjà éclairée",
-    "roomFlooded": "La salle est inondée",
-    "prowlerHere": "Un rôdeur est dans la salle",
-    "noLanternLeft": "La réserve de lanternes est vide",
-    "noLanternHere": "Il n'y a pas de lanterne ici",
-    "notOnHearth": "Tu n'es pas sur un foyer",
-    "hearthAlreadyLit": "Ce foyer brûle déjà",
-    "notOnSkylight": "Tu n'es pas sous le puits de lumière",
-    "fullBreath": "Son souffle est déjà au maximum",
-    "roomTooDark": "Il faut une salle éclairée",
-    "noOilLeft": "Il n'y a plus d'huile",
-    "oilAlreadyBurned": "Une dose d'huile par tour",
-    "notOnFault": "Tu n'es pas sur une faille",
-    "alreadyShored": "Cette faille est déjà étayée",
+    "fullBreath": "Souffle déjà au maximum",
+    "alreadyHidden": "Déjà à l'abri des regards",
+    "alreadyExerted": "Une seule fois par tour",
+    "noChargeLeft": "Il n'y a plus de charge",
     "prowlerTooFar": "Le rôdeur est trop loin",
     "prowlerAlreadyDazed": "Il est déjà étourdi"
   },
@@ -173,44 +219,51 @@
   "advice": {
     "title": "Conseil",
     "follow": "Suivre",
-    "chooseRoom": "Place la salle pour garder des sorties ouvertes.",
-    "ascend": "Tu es sous le puits de lumière : remonte.",
-    "lightHearth": "Tu es à bout de souffle sur un foyer. Rallume-le : tu y seras à l'abri.",
-    "rescueAlly": "Un équipier est à terre ici. Relève-le.",
-    "reachAlly": "Un équipier est à terre. Va vers lui.",
-    "catchBreath": "Tu es à bout de souffle et cette salle est éclairée. Repose-toi.",
+    "chooseRoom": "Place la salle pour garder des passages ouverts.",
     "reachSkylight": "La sortie est trouvée. Rejoins-la.",
+    "waitOutside": "Tu es sur la sortie, hors de danger. Attends les autres.",
+    "healAlly": "Un équipier manque de souffle ici. Soigne-le.",
+    "reachAlly": "Un équipier est à terre. Va vers lui.",
+    "catchBreath": "Il te reste peu de souffle. Reprends-le.",
     "exploreFurther": "La sortie reste à trouver. Explore plus loin.",
+    "lookFirst": "Révèle la salle avant d'y entrer, c'est plus sûr.",
     "reachUnexplored": "Rejoins une salle qui a encore une sortie vers l'inconnu.",
     "clearTheWay": "Un éboulis barre le chemin. Déblaie-le.",
+    "setRope": "Une corde ouvrirait le passage. Fixe-la.",
     "dazeProwler": "Un rôdeur est tout près. Siffle pour l'étourdir.",
-    "shieldRoom": "Cette salle est menacée. Protège-la avant de finir ton tour.",
-    "leaveDanger": "Ne finis pas ton tour ici : mets-toi à l'abri.",
+    "hide": "Un rôdeur vient vers toi. Cache-toi.",
+    "pushOn": "Une action de plus change tout ici. Dépasse-toi.",
     "endTurn": "Rien d'utile à faire de plus. Finis ton tour."
   },
   "turn": {
     "yours": "À toi de jouer",
+    "yoursAs": "À toi : {{name}}",
     "theirs": "Au tour de {{name}}",
-    "pit": "Le gouffre répond",
+    "hunt": "Les rôdeurs avancent",
+    "danger": "Le gouffre répond",
+    "round": "Manche {{round}}",
+    "steps": {
+      "act": "Actions",
+      "hunt": "Rôdeurs",
+      "danger": "Danger"
+    },
     "actions_one": "{{count}} action restante",
     "actions_other": "{{count}} actions restantes",
     "cost_zero": "gratuit",
     "cost_one": "{{count}} action",
     "cost_other": "{{count}} actions",
     "unknown": "Vers l'inconnu",
-    "steps": {
-      "act": "Agir",
-      "end": "Finir le tour",
-      "answer": "Le gouffre répond"
-    },
     "around": "Autour de toi",
     "here": "Sur place",
-    "burning": "Il brûle : plus rien ne peut frapper ici.",
-    "prowlerAhead": "Un rôdeur est là : -1 souffle",
-    "safe": "Aucune salle proche ne te menace.",
-    "danger": "Ce qui te menace ici : {{echoes}}.",
-    "safeTheirs": "Aucune salle proche ne menace {{name}}.",
-    "dangerTheirs": "Ce qui menace {{name}} ici : {{echoes}}.",
+    "breaks": "S'effondre si le dé donne",
+    "check": "Dé : {{check}} ou plus",
+    "sure": "Réussite assurée cette fois",
+    "safe": "Ici, seule une secousse peut t'atteindre.",
+    "dangerHere": "Carte à craindre ici : {{echo}}.",
+    "hunted": "Un rôdeur arrive ici à la fin de la manche.",
+    "exerted": "Tu t'es dépassé : un jet de dé t'attend à la fin du tour, {{check}} ou plus.",
+    "darkNext": "Le paquet est vide : à la fin de la manche, les lampes meurent.",
+    "dark": "Les lampes sont mortes : à la fin de chaque manche, hors de la sortie, le dé décide de ton sort.",
     "skip": "Passer le tour de {{name}}, absent"
   },
   "unknown": {
@@ -234,77 +287,109 @@
     "exit": "Sortie",
     "hidden": "cachée",
     "found": "trouvée",
-    "card": "Événement en cours : {{echo}}",
-    "vigil": "Veille",
-    "echoes": "Échos restants",
-    "oil": "Huile",
-    "lanterns": "Lanternes",
-    "stack": "Salles à découvrir : {{left}} sur {{total}}",
+    "round": "Manche",
+    "cards": "Avant la nuit",
+    "charges": "Charges",
+    "card": "Événement en cours : {{echo}}",
+    "double": "×2",
+    "twice": "Deux fois de suite.",
+    "stack": "Salles à découvrir : {{left}} sur {{total}}",
     "exitNear": "La sortie est proche",
+    "kept": "En réserve : {{feature}}",
     "outOf": "{{value}} / {{total}}",
-    "crew": "Équipe",
+    "crew": "Ordre du tour",
     "breath": "{{breath}} souffles sur {{max}}",
+    "first": "ouvre la manche",
     "down": "à terre",
-    "ascended": "remonté",
+    "taken": "emporté",
+    "out": "sur la sortie",
+    "concealed": "caché",
     "journal": "Journal",
     "help": "Aide",
     "recenter": "Recentrer la vue",
     "noWebgl": "Ton navigateur n'affiche pas la 3D. Active WebGL ou essaie un autre navigateur : tu peux quand même jouer avec les boutons."
   },
   "journal": {
+    "roundStarted": "Manche {{round}}",
     "turnStarted": "Au tour de {{name}}.",
     "moved": "{{name}} avance.",
-    "tilePlaced": "Nouvelle salle : {{feature}}.",
-    "lanternPlaced": "Une lanterne est posée.",
-    "lanternTaken": "Une lanterne est reprise.",
-    "lanternSpent": "Une lanterne s'éteint et protège la salle.",
-    "hearthLit": "Un foyer s'embrase. Cette salle est désormais sûre.",
-    "cleared": "L'éboulis est déblayé.",
-    "shored": "La faille est étayée.",
+    "rolledPassed": "{{name}} fait {{die}} : réussi.",
+    "rolledFailed": "{{name}} fait {{die}} : raté.",
+    "breathLost": "{{name}} perd du souffle : {{cause}}.",
     "breathGained": "{{name}} reprend son souffle.",
-    "breathLost": "{{name}} perd du souffle.",
     "downed": "{{name}} est à terre.",
-    "ascended": "{{name}} remonte à la surface.",
-    "oilBurned": "Une dose d'huile est brûlée.",
-    "oilLost": "Un courant d'air emporte une dose d'huile.",
-    "echoDrawn": "Écho : {{echo}}.",
-    "drained": "Les eaux se retirent.",
+    "taken": "Le gouffre emporte {{name}}.",
+    "exerted": "{{name}} se dépasse.",
+    "hidden": "{{name}} se cache.",
+    "tileDiscarded": "Une salle sans issue est écartée : {{feature}}.",
+    "tilePlaced": "Nouvelle salle : {{feature}}.",
+    "tileKept": "Salle mise en réserve : {{feature}}.",
+    "cleared": "L'éboulis est déblayé.",
+    "roped": "Une corde est fixée.",
+    "blasted": "Une paroi vole en éclats.",
+    "echoDrawn": "Carte : {{echo}}.",
     "flooded": "Un bassin est inondé.",
-    "collapsed": "Une faille s'éboule.",
-    "sporesReleased": "Un nuage de spores se répand.",
+    "rumbled": "Le dé des failles donne {{die}}.",
+    "collapsed": "Une faille s'effondre.",
+    "sporesReleased": "L'air des champignonnières devient toxique.",
+    "sporesSettled": "Les spores retombent.",
     "prowlerSpawned": "Un rôdeur sort de sa tanière.",
     "prowlerMoved": "Un rôdeur avance.",
-    "prowlerStruck": "Un rôdeur frappe.",
-    "prowlerDazed": "Un rôdeur est étourdi.",
-    "prowlerRecovered": "Un rôdeur reprend ses esprits.",
-    "vigilPassed": "Veille {{vigil}}. Le gouffre se resserre."
+    "prowlerLeft": "Un rôdeur perd la trace et s'en va.",
+    "prowlerDazed": "Un rôdeur est étourdi."
   },
   "end": {
-    "whole": "Tout le monde est remonté",
-    "wholeAbout": "Vous avez trouvé le puits de lumière, et personne ne manque à l'appel.",
-    "partial": "Une remontée au goût de cendre",
-    "partialAbout": "La sortie est trouvée, mais {{names}} n'est pas remonté.",
-    "partialAbout_many": "La sortie est trouvée, mais {{names}} ne sont pas remontés.",
-    "allDown": "Le gouffre vous a pris",
-    "allDownAbout": "Plus personne ne tient debout. La prochaine fois, éclairez les salles où vous vous arrêtez.",
-    "pitClosed": "Le gouffre s'est refermé",
-    "pitClosedAbout": "La dernière veille est passée. La prochaine fois, séparez-vous plus tôt pour explorer.",
+    "gold": "Tout le monde est dehors",
+    "goldAbout": "Médaille d'or. Personne ne manque à l'appel.",
+    "silver": "Il manque une lampe",
+    "silverAbout": "Médaille d'argent. {{names}} n'est pas sorti.",
+    "bronze": "Il manque deux lampes",
+    "bronzeAbout": "Médaille de bronze. {{names}} ne sont pas sortis.",
+    "defeat": "Le gouffre vous a pris",
+    "defeatAbout": "{{names}} ne sont pas sortis. À trois disparus ou plus, c'est perdu.",
     "again": "Repartir",
     "waiting": "Le chef d'expédition peut relancer une descente.",
     "home": "Accueil"
   },
   "help": {
     "title": "Comment on joue",
-    "goal": "Le câble du monte-charge a rompu. Une autre sortie, le puits de lumière, se cache parmi les 5 dernières salles du gouffre. Trouvez-la, et remontez tous.",
+    "goal": "Le câble du monte-charge a rompu. Une autre sortie, le puits de lumière, se cache parmi les 6 dernières salles du gouffre. Trouvez-la, et rejoignez-la tous. Un absent vaut l'argent, deux le bronze, trois la défaite.",
+    "roundTitle": "Une manche",
+    "round": "Chaque explorateur joue à son tour. Puis les rôdeurs avancent, et une carte de danger est tirée : elle reste affichée toute la manche suivante. Enfin, un autre explorateur ouvre la manche.",
     "turnTitle": "Ton tour",
-    "turn": "Tu as 2 actions. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Avancer fait un pas, et courir en fait 3 pour 2 actions, si rien ne barre le chemin. Les actions grisées disent pourquoi elles le sont.",
-    "lightTitle": "La lumière protège",
-    "light": "Une salle éclairée résiste au gouffre : la lanterne s'éteint à sa place et revient dans la réserve.",
-    "echoTitle": "Le gouffre répond",
-    "echo": "À la fin de ton tour, une carte d'écho est tirée. Elle frappe les salles à 2 cases ou moins de toi, et reste affichée jusqu'à la suivante. Les salles menacées sont cerclées de rouge.",
-    "echoesTitle": "Les échos",
-    "timeTitle": "Le temps presse",
-    "time": "Quand le paquet d'échos est vide, une veille passe. Après la dernière, le gouffre se referme.",
-    "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case verte pour révéler ou explorer. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
+    "turn": "Tu as 2 actions. Explorer tire une salle et t'y fait entrer, révéler la tire sans que tu bouges. Tu la poses ensuite sur la sortie de ton choix. Courir, soigner, nager, se faufiler, déblayer, fixer une corde et se cacher prennent 2 actions. Une fois par tour, tu peux te dépasser pour une action de plus. Les actions grisées disent pourquoi elles le sont.",
+    "dieTitle": "Le dé",
+    "die": "Un jet réussit sur 4 ou plus. Se cacher réussit à coup sûr à la troisième manche de suite.",
+    "prowlersTitle": "Les rôdeurs",
+    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Partager leur salle te met à terre. Un équipier peut te relever en te soignant.",
+    "echoesTitle": "Les dangers",
+    "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case verte pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
+  },
+  "risk": {
+    "prowlerAhead": "Un rôdeur est là : il te mettrait à terre",
+    "sporesAhead": "L'air y est toxique : 2 souffles perdus",
+    "roughAhead": "1 souffle perdu si le dé est raté",
+    "exertion": "À la fin du tour, 1 souffle perdu si le dé est raté"
+  },
+  "die": {
+    "exertion": "Après l'effort",
+    "rope": "La corde",
+    "hide": "Cachette",
+    "rough": "Dans le chaos",
+    "tremor": "La secousse",
+    "dark": "Dans le noir",
+    "passed": "Réussi",
+    "failed": "Raté",
+    "face": "Dé : {{die}}",
+    "rumbled": "Ces failles s'effondrent"
+  },
+  "cause": {
+    "tremor": "secousse",
+    "flood": "crue",
+    "spores": "spores",
+    "caveIn": "éboulement",
+    "prowler": "rôdeur",
+    "rough": "chaos",
+    "exertion": "effort"
   }
 }

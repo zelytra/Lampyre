@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { DoubleSide, type Group, type Mesh, type MeshBasicMaterial } from 'three';
+import { cellKey } from '../game/grid';
 import { placeOfEvent } from '../game/places';
 import type { Cue } from '../game/store';
 import type { Event } from '../protocol/Event';
@@ -67,29 +68,34 @@ function Burst({ at, color, seed }: { at: Cell; color: string; seed: number }) {
 }
 
 const RIPPLES: Partial<Record<Event['type'], { color: string; reach: number }>> = {
-  hearthLit: { color: GLOW.flame, reach: 7 },
-  lanternPlaced: { color: GLOW.flame, reach: 1.4 },
-  lanternSpent: { color: GLOW.flame, reach: 2.2 },
   flooded: { color: GLOW.water, reach: 1.8 },
+  roped: { color: GLOW.reach, reach: 1.3 },
+  hidden: { color: GLOW.daylight, reach: 1 },
   breathLost: { color: GLOW.danger, reach: 1.1 },
   breathGained: { color: GLOW.explore, reach: 1.1 },
+  taken: { color: GLOW.danger, reach: 2.2 },
   prowlerSpawned: { color: GLOW.danger, reach: 1.6 },
-  prowlerStruck: { color: GLOW.danger, reach: 1.5 },
   prowlerDazed: { color: '#dc86dc', reach: 1.6 },
 };
 
+const DUSTY: ReadonlySet<Event['type']> = new Set(['collapsed', 'blasted', 'cleared']);
+
 export function Effects({ cue, view }: { cue: Cue | null; view: GameView }) {
   if (!cue) return null;
+  if (cue.event.type === 'sporesReleased') {
+    return view.tiles
+      .filter(({ feature }) => feature === 'spores')
+      .map(({ pos }) => (
+        <Burst key={`${cue.id}${cellKey(pos)}`} at={pos} color={GLOW.spores} seed={cue.id} />
+      ));
+  }
   const at = placeOfEvent(cue.event, view);
   if (!at) return null;
   const ripple = RIPPLES[cue.event.type];
   return (
     <>
       {ripple && <Ripple key={`r${cue.id}`} at={at} {...ripple} />}
-      {cue.event.type === 'sporesReleased' && (
-        <Burst key={`s${cue.id}`} at={at} color={GLOW.spores} seed={cue.id} />
-      )}
-      {cue.event.type === 'collapsed' && (
+      {DUSTY.has(cue.event.type) && (
         <Burst key={`d${cue.id}`} at={at} color={GLOW.dust} seed={cue.id} />
       )}
     </>

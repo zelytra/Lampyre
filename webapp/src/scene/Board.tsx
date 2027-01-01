@@ -8,6 +8,7 @@ import type { RoomChoice } from '../features/play/useRoomChoice';
 import { activeExplorer } from '../game/selectors';
 import { type Cue, prefersReducedMotion } from '../game/store';
 import type { Action } from '../protocol/Action';
+import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
 import type { Cell } from '../protocol/Cell';
 import { Effects } from './Effects';
@@ -78,6 +79,10 @@ function Quake({ trigger, children }: { trigger: number | null; children: ReactN
   return <group ref={group}>{children}</group>;
 }
 
+const shakes = (event: Event) =>
+  ['rumbled', 'collapsed', 'blasted'].includes(event.type) ||
+  (event.type === 'echoDrawn' && event.card.echo === 'tremor');
+
 export interface BoardProps {
   view: GameView;
   cue: Cue | null;
@@ -94,8 +99,7 @@ export function Board(props: BoardProps) {
   const { view, cue, playable, choice, asked, recenter, onAct, onAsk, onTurnRoom } = props;
   const focus = (cue && placeOfEvent(cue.event, view)) ??
     activeExplorer(view)?.pos ?? { x: 0, y: 0 };
-  const quakes =
-    cue && (cue.event.type === 'collapsed' || cue.event.type === 'vigilPassed') ? cue.id : null;
+  const quakes = cue && shakes(cue.event) ? cue.id : null;
   return (
     <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 42, position: [...CAMERA_OFFSET] }}>
       <color attach="background" args={[DARK]} />
@@ -103,7 +107,7 @@ export function Board(props: BoardProps) {
       <Camera focus={focus} recenter={recenter} />
       <Lights view={view} />
       <Quake trigger={quakes}>
-        <Rooms tiles={view.tiles} />
+        <Rooms tiles={view.tiles} spores={view.spores} />
         {view.pending && choice.at && (
           <PendingRoom
             pending={view.pending}
@@ -113,7 +117,7 @@ export function Board(props: BoardProps) {
             onTurn={onTurnRoom}
           />
         )}
-        <Explorers explorers={view.explorers} active={view.turn.seat} />
+        <Explorers view={view} />
         <Prowlers prowlers={view.prowlers} />
         <Marks
           view={view}

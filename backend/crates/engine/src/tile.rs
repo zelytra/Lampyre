@@ -5,7 +5,7 @@ use rand::seq::SliceRandom;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::grid::{Cell, Dir, SIDES};
+use crate::grid::{Cell, Dir, SIDES, opposite};
 use crate::rules::Rooms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
@@ -15,16 +15,22 @@ pub enum Feature {
     Lift,
     Gallery,
     Basin,
-    Fault,
     Spores,
+    Fault,
     Den,
-    Hearth,
+    /// Entered by squeezing in, never by walking.
+    Squeeze,
+    /// A drop in the middle: nobody crosses it without a rope.
+    Ledge,
+    /// Goes down, never up without a rope.
+    Slide,
+    Rough,
     /// The way out.
     Skylight,
 }
 
 /// A set of open sides, one bit per direction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Openings(pub u8);
 
@@ -44,6 +50,10 @@ impl Openings {
     pub fn rotated(self, turns: u8) -> Self {
         Self::of(&self.iter().map(|dir| dir + turns).collect::<Vec<_>>())
     }
+
+    pub fn with(self, dir: Dir) -> Self {
+        Self(self.0 | 1 << (dir % SIDES))
+    }
 }
 
 /// A room still in the stack: no place, no orientation.
@@ -52,6 +62,36 @@ impl Openings {
 pub struct Room {
     pub feature: Feature,
     pub openings: Openings,
+    /// The faces of the die that bring it down, for a fault.
+    pub breaks: Option<[u8; 2]>,
+}
+
+impl Room {
+    pub fn new(feature: Feature, sides: &[Dir]) -> Self {
+        Self {
+            feature,
+            openings: Openings::of(sides),
+            breaks: None,
+        }
+    }
+
+    /// The side a ledge or a slide goes down to, before it is turned.
+    fn slope(&self) -> Option<Dir> {
+        matches!(self.feature, Feature::Ledge | Feature::Slide).then_some(0)
+    }
+
+    /// The quarter turns that open it on `side`, where the explorer who places it stands. A ledge
+    /// and a slide always go down away from them.
+    pub(crate) fn turns_towards(&self, side: Dir) -> Vec<u8> {
+        (0..SIDES)
+            .filter(|&turns| {
+                self.openings.rotated(turns).has(side)
+                    && self
+                        .slope()
+                        .is_none_or(|slope| opposite(slope + turns) == side)
+            })
+            .collect()
+    }
 }
 
 /// A room on the board.
@@ -60,12 +100,16 @@ pub struct Room {
 pub struct Tile {
     pub pos: Cell,
     pub feature: Feature,
+    /// Every open side, those opened by a charge included.
     pub openings: Openings,
-    pub lantern: bool,
+    /// The sides opened by a charge.
+    pub blasted: Openings,
+    /// The side a ledge or a slide goes down to.
+    pub slope: Option<Dir>,
+    pub breaks: Option<[u8; 2]>,
     pub flooded: bool,
     pub rubble: bool,
-    pub shored: bool,
-    pub burning: bool,
+    pub roped: bool,
 }
 
 impl Tile {
@@ -74,64 +118,54 @@ impl Tile {
             pos,
             feature: room.feature,
             openings: room.openings.rotated(turns),
-            lantern: false,
+            blasted: Openings::default(),
+            slope: room.slope().map(|slope| (slope + turns) % SIDES),
+            breaks: room.breaks,
             flooded: false,
             rubble: false,
-            shored: false,
-            burning: false,
+            roped: false,
         }
     }
 
     pub fn lift() -> Self {
-        let room = Room {
-            feature: Feature::Lift,
-            openings: Openings::of(&[0, 1, 2, 3]),
-        };
-        Self::new(Cell::ORIGIN, room, 0)
+        Self::new(Cell::ORIGIN, Room::new(Feature::Lift, &[0, 1, 2, 3]), 0)
     }
 
-    /// Out of reach of the pit for good, unlike a lantern that is spent by the first hit.
-    pub fn is_haven(&self) -> bool {
-        matches!(self.feature, Feature::Lift | Feature::Skylight) || self.burning
+    pub(crate) fn blast(&mut self, side: Dir) {
+        self.openings = self.openings.with(side);
+        self.blasted = self.blasted.with(side);
     }
 
-    pub fn is_bright(&self) -> bool {
-        self.lantern || self.is_haven()
+    /// Whether an explorer who came in by `from` can leave by `to` without a rope.
+    pub(crate) fn lets_through(&self, from: Option<Dir>, to: Dir) -> bool {
+        if self.roped || from == Some(to) || self.blasted.has(to) {
+            return true;
+        }
+        match self.feature {
+            Feature::Ledge => from.is_none(),
+            Feature::Slide => self.slope == Some(to),
+            _ => true,
+        }
     }
 }
 
-/// Shuffles the rooms, hides one hearth in each equal share of the stack so that they cannot come
-/// out together, and the skylight among the last rooms.
+/// Shuffles the rooms, then hides the skylight among the last ones.
 pub(crate) fn build_stack(rules: &Rooms, rng: &mut impl RngExt) -> Vec<Room> {
-    let mut rooms: Vec<Room> = rules
-        .stack
-        .iter()
-        .flat_map(|room| std::iter::repeat_n(room.feature, room.count))
-        .enumerate()
-        .map(|(index, feature)| Room {
-            feature,
-            openings: Openings::of(&rules.shapes[index % rules.shapes.len()]),
-        })
-        .collect();
-    rooms.shuffle(rng);
-
-    let hearth = Room {
-        feature: Feature::Hearth,
-        openings: Openings::of(&rules.hearth_shape),
-    };
-    let mut stack = Vec::with_capacity(rooms.len() + rules.hearths);
-    let start = |share: usize| share * rooms.len() / rules.hearths;
-    for share in 0..rules.hearths {
-        let mut pile = rooms[start(share)..start(share + 1)].to_vec();
-        // In the second half of its pile: a hearth next to the lift would cost nothing to reach.
-        pile.insert(rng.random_range(pile.len() / 2..=pile.len()), hearth);
-        stack.extend(pile);
+    let mut stack: Vec<Room> = Vec::new();
+    for group in &rules.stack {
+        for nth in 0..group.count {
+            let dealt = &rules.shapes[stack.len() % rules.shapes.len()];
+            let mut room = Room::new(group.feature, group.shape.as_ref().unwrap_or(dealt));
+            if group.feature == Feature::Fault {
+                // One fault in three comes down, whatever the die says.
+                let face = (nth % 3) as u8 * 2 + 1;
+                room.breaks = Some([face, face + 1]);
+            }
+            stack.push(room);
+        }
     }
-
-    let skylight = Room {
-        feature: Feature::Skylight,
-        openings: Openings::of(&rules.skylight_shape),
-    };
+    stack.shuffle(rng);
+    let skylight = Room::new(Feature::Skylight, &rules.skylight_shape);
     let first = stack.len() + 1 - rules.skylight_among_last;
     stack.insert(rng.random_range(first..=stack.len()), skylight);
     stack

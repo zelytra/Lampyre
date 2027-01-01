@@ -1,35 +1,48 @@
 import { useTranslation } from 'react-i18next';
-import { tileAt, wayTowards } from '../../game/grid';
+import { sameCell, tileAt, wayTowards } from '../../game/grid';
 import { activeExplorer } from '../../game/selectors';
 import type { Action } from '../../protocol/Action';
-import type { GameView } from '../../protocol/GameView';
 import type { Cell } from '../../protocol/Cell';
+import type { GameView } from '../../protocol/GameView';
+import { useExplorerName } from './useExplorerName';
 
 /** Names an action in words, for the buttons: "Avancer : bassin, est". */
 export function useActionLabel(view: GameView) {
   const { t } = useTranslation();
+  const nameOf = useExplorerName(view);
   const from = activeExplorer(view)?.pos;
-  const room = (at: Cell) => {
-    const feature = tileAt(view.tiles, at)?.feature ?? 'gallery';
-    const way = from ? wayTowards(from, at) : [];
-    const alone = way.length === 1 && way[0].steps === 1;
-    return [
-      t(`feature.${feature}.name`),
-      ...way.map(({ dir, steps }) => (alone ? '' : `${steps} `) + t(`side.${dir}`)),
-    ].join(', ');
+  const way = (at: Cell) => {
+    const steps = from ? wayTowards(from, at) : [];
+    const next = steps.length === 1 && steps[0].steps === 1;
+    return steps
+      .map(({ dir, steps: count }) => (next ? '' : `${count} `) + t(`side.${dir}`))
+      .join(', ');
   };
+  const room = (at: Cell) =>
+    [t(`feature.${tileAt(view.tiles, at)?.feature ?? 'gallery'}.name`), way(at)]
+      .filter(Boolean)
+      .join(', ');
   return (action: Action): string => {
     switch (action.type) {
       case 'move':
-        return t('action.move', { room: room(action.to) });
+      case 'swim':
+      case 'squeeze':
       case 'run':
-        return t('action.run', { room: room(action.to) });
+        return t(`action.${action.type}`, { room: room(action.to) });
       case 'clear':
-        return t('action.clear', { room: room(action.at) });
-      case 'rescue':
-        return t('action.rescue', {
-          name: view.explorers.find(({ seat }) => seat === action.seat)?.name,
-        });
+        return from && sameCell(action.at, from)
+          ? t('action.clearHere')
+          : t('action.clear', { room: room(action.at) });
+      case 'heal':
+        return action.seat === view.turn.seat
+          ? t('action.healSelf')
+          : t('action.heal', { name: nameOf(action.seat) });
+      case 'blast':
+        return t('action.blast', { side: t(`side.${action.side}`) });
+      case 'whistle': {
+        const at = view.prowlers.find(({ id }) => id === action.prowler)?.pos;
+        return t('action.whistle', { way: at ? way(at) : '' });
+      }
       default:
         return t(`action.${action.type}`);
     }

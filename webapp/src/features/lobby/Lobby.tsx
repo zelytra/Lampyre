@@ -21,6 +21,8 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
   const send = useGame((state) => state.send);
   const [copied, setCopied] = useState(false);
   const isHost = seat === lobby.host;
+  const { min, max } = lobby.rolesEach;
+  const mine = lobby.players.find((player) => player.seat === seat)?.roles ?? [];
   const invitation = `${location.origin}/e/${lobby.code}`;
 
   const copy = async () => {
@@ -59,12 +61,16 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
         <ul>
           {lobby.players.map((player) => (
             <li key={player.seat} data-away={!player.connected}>
-              <RoleBadge role={player.role} />
+              <span className={styles.badges}>
+                {player.roles.map((role) => (
+                  <RoleBadge key={role} role={role} />
+                ))}
+              </span>
               <span className={styles.who}>
                 <strong>{player.name}</strong>
                 <span>
                   {[
-                    t(`role.${player.role}.name`),
+                    ...player.roles.map((role) => t(`role.${role}.name`)),
                     player.seat === seat && t('lobby.you'),
                     player.seat === lobby.host && t('lobby.host'),
                     !player.connected && t('lobby.away'),
@@ -90,24 +96,33 @@ export function Lobby({ lobby }: { lobby: LobbyState }) {
       </section>
 
       <fieldset className={styles.roles}>
-        <legend>{t('lobby.roles')}</legend>
+        <legend>{t(max > 1 ? 'lobby.roles' : 'lobby.role')}</legend>
+        {max > min && <p className={styles.about}>{t('lobby.alone', { min, max })}</p>}
+        {max === min && max > 1 && (
+          <p className={styles.about}>
+            {t('lobby.each', { count: max, players: lobby.players.length })}
+          </p>
+        )}
         {ROLES.map((role) => {
-          const holder = lobby.players.find((player) => player.role === role);
-          const mine = holder?.seat === seat;
+          const holder = lobby.players.find((player) => player.roles.includes(role));
+          const chosen = mine.includes(role);
           return (
             <button
               key={role}
               type="button"
               className={styles.role}
-              aria-pressed={mine}
-              disabled={holder !== undefined && !mine}
-              onClick={() => send({ type: 'pickRole', role })}
+              aria-pressed={chosen}
+              disabled={holder !== undefined && !chosen}
+              onClick={() => {
+                // The team would be too small without them: another one has to take their place.
+                if (!chosen || mine.length > min) send({ type: 'pickRole', role });
+              }}
             >
               <RoleBadge role={role} />
               <span>
                 <strong>{t(`role.${role}.name`)}</strong>
                 <span className={styles.about}>
-                  {holder && !mine
+                  {holder && !chosen
                     ? t('lobby.takenBy', { name: holder.name })
                     : t(`role.${role}.about`)}
                 </span>

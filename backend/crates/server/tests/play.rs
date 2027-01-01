@@ -143,6 +143,11 @@ impl Client {
     }
 }
 
+/// The player whose explorer acts.
+fn playing(view: &GameView) -> u8 {
+    view.explorers[usize::from(view.turn.seat)].player
+}
+
 /// Two connected players in the lobby, host first.
 async fn pair(server: &Server) -> (Ticket, Client, Ticket, Client) {
     let ada = server.open("Ada").await;
@@ -162,12 +167,12 @@ async fn an_invited_player_joins_and_both_see_the_same_game() {
     a.send(ClientMessage::Start).await;
     let (seen_by_a, seen_by_b) = (a.update().await, b.update().await);
     assert_eq!(seen_by_a, seen_by_b);
-    assert_eq!(seen_by_a.turn.seat, ada.seat);
+    assert_eq!(playing(&seen_by_a), ada.seat);
 
     a.act(Action::EndTurn).await;
     let view = b.update().await;
     assert_eq!(view, a.update().await);
-    assert_ne!(view.turn.seat, ada.seat);
+    assert_ne!(playing(&view), ada.seat);
 }
 
 #[tokio::test]
@@ -221,6 +226,11 @@ async fn only_the_host_sets_up_the_session() {
         .await;
 }
 
+/// The explorers of everybody, by seat.
+fn team(lobby: &Lobby) -> Vec<Vec<Role>> {
+    lobby.players.iter().map(|p| p.roles.clone()).collect()
+}
+
 #[tokio::test]
 async fn a_role_belongs_to_one_player() {
     let server = Server::start().await;
@@ -233,9 +243,88 @@ async fn a_role_belongs_to_one_player() {
     b.lobby(|l| {
         l.players
             .iter()
-            .any(|p| p.seat == bob.seat && p.role == role)
+            .any(|p| p.seat == bob.seat && p.roles.contains(&role))
     })
     .await;
+}
+
+#[tokio::test]
+async fn small_teams_play_several_explorers_each() {
+    let server = Server::start().await;
+    let ada = server.open("Ada").await;
+    let mut a = server.connect(&ada.code, &ada.token).await;
+    let mut names = ["Bob", "Cleo", "Dan", "Eve", "Fay"].into_iter();
+    for (players, each) in [(1, 4), (2, 2), (3, 2), (4, 1), (5, 1), (6, 1)] {
+        let lobby = a.lobby(|lobby| lobby.players.len() == players).await;
+        let team = team(&lobby);
+        assert!(team.iter().all(|roles| roles.len() == each), "{team:?}");
+        let mut roles = team.concat();
+        roles.sort_unstable();
+        roles.dedup();
+        assert_eq!(roles.len(), players * each, "no role twice");
+        if let Some(name) = names.next() {
+            server.try_join(&ada.code, name).await.unwrap();
+        }
+    }
+    a.send(ClientMessage::Remove { seat: 5 }).await;
+    a.send(ClientMessage::Remove { seat: 4 }).await;
+    a.send(ClientMessage::Remove { seat: 3 }).await;
+    let lobby = a.lobby(|lobby| lobby.players.len() == 3).await;
+    assert!(team(&lobby).iter().all(|roles| roles.len() == 2));
+}
+
+#[tokio::test]
+async fn alone_one_plays_four_to_six_explorers() {
+    let server = Server::start().await;
+    let ada = server.open("Ada").await;
+    let mut a = server.connect(&ada.code, &ada.token).await;
+    let lobby = a.lobby(|_| true).await;
+    assert_eq!((lobby.roles_each.min, lobby.roles_each.max), (4, 6));
+    let [free, other] = [Role::Herbalist, Role::Whistler];
+    let has = |lobby: &Lobby, role| team(lobby)[0].contains(&role);
+    for role in [free, other] {
+        assert!(!has(&lobby, role));
+        a.send(ClientMessage::PickRole { role }).await;
+        a.lobby(|lobby| has(lobby, role)).await;
+    }
+    let dropped = [Role::Lamplighter, Role::Surveyor];
+    for role in dropped {
+        a.send(ClientMessage::PickRole { role }).await;
+        a.lobby(|lobby| !has(lobby, role)).await;
+    }
+    // Four are needed: one more cannot go.
+    a.send(ClientMessage::PickRole { role: free }).await;
+    assert_eq!(a.refusal().await, Refusal::Impossible);
+    a.send(ClientMessage::Start).await;
+    let view = a.update().await;
+    assert_eq!(view.explorers.len(), 4);
+    assert!(view.explorers.iter().all(|e| e.player == ada.seat));
+}
+
+#[tokio::test]
+async fn picking_a_role_replaces_the_one_picked_first() {
+    let server = Server::start().await;
+    let (_, mut a, _, _b) = pair(&server).await;
+    let role = Role::Whistler;
+    a.send(ClientMessage::PickRole { role }).await;
+    let lobby = a.lobby(|lobby| team(lobby)[0].contains(&role)).await;
+    assert_eq!(team(&lobby)[0], [Role::Surveyor, Role::Whistler]);
+}
+
+#[tokio::test]
+async fn players_take_turns_before_their_second_explorer() {
+    let server = Server::start().await;
+    let (ada, mut a, bob, mut b) = pair(&server).await;
+    a.send(ClientMessage::Start).await;
+    let view = a.update().await;
+    let players: Vec<u8> = view.explorers.iter().map(|e| e.player).collect();
+    assert_eq!(players, [ada.seat, bob.seat, ada.seat, bob.seat]);
+    for _ in 0..2 {
+        a.act(Action::EndTurn).await;
+        b.update().await;
+        b.act(Action::EndTurn).await;
+        b.update().await;
+    }
 }
 
 #[tokio::test]
@@ -282,7 +371,7 @@ async fn the_turn_of_an_absent_player_can_be_skipped_and_only_theirs() {
         .await;
     b.send(ClientMessage::SkipAbsent).await;
     let view = b.update().await;
-    assert_eq!(view.turn.seat, bob.seat);
+    assert_eq!(playing(&view), bob.seat);
     assert_eq!(view.tiles.len(), 2);
 }
 

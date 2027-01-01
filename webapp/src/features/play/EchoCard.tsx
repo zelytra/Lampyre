@@ -9,21 +9,25 @@ import { EchoDrawing } from './EchoDrawing';
 interface EchoCardProps {
   view: GameView;
   cue: Cue | null;
-  journal: Cue[];
 }
 
 /**
- * The deck of the pit. At the end of a turn a card is drawn and turned over in the middle of the
+ * The deck of the pit. At the end of a round a card is drawn and turned over in the middle of the
  * board, then it stays on the deck until the next one: everybody knows what is going on.
  */
-export function EchoCard({ view, cue, journal }: EchoCardProps) {
+export function EchoCard({ view, cue }: EchoCardProps) {
   const { t } = useTranslation();
-  const draw = journal.findLast(({ event }) => event.type === 'echoDrawn')?.id ?? 0;
+  /** The cue of the last draw: another card is another element, and is turned over. */
+  const [draw, setDraw] = useState(0);
   const [readDraw, setReadDraw] = useState<number | null>(null);
-  const { echo } = view;
+  const drawing = cue?.event.type === 'echoDrawn';
+  if (drawing && cue.id !== draw) setDraw(cue.id);
   const reading = readDraw === draw;
-  const stage = cue?.event.type === 'echoDrawn' ? 'drawn' : reading ? 'read' : 'kept';
+  const stage = drawing ? 'drawn' : reading ? 'read' : 'kept';
+  const echo = view.card?.echo;
   const art = echo && artOf(`echo/${echo}`);
+  const about = echo && [t(`echo.${echo}.about`), view.card?.twice && t('board.twice')];
+  const told = about && about.filter(Boolean).join(' ');
 
   return (
     <div className={styles.layer}>
@@ -54,14 +58,15 @@ export function EchoCard({ view, cue, journal }: EchoCardProps) {
                 <EchoDrawing echo={echo} className={styles.picture} />
               )}
               <strong>{t(`echo.${echo}.name`)}</strong>
-              <span className={styles.about}>{t(`echo.${echo}.about`)}</span>
+              <span className={styles.about}>{told}</span>
+              {view.card?.twice && <span className={styles.twice}>{t('board.double')}</span>}
             </span>
             <span className={styles.back} />
           </span>
         </button>
       )}
       <p id="echo-about" role="status" className={styles.said}>
-        {echo && `${t(`echo.${echo}.name`)}. ${t(`echo.${echo}.about`)}`}
+        {echo && `${t(`echo.${echo}.name`)}. ${told}`}
       </p>
     </div>
   );

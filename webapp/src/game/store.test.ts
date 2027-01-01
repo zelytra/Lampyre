@@ -11,14 +11,14 @@ afterEach(() => vi.useRealTimers());
 const state = () => useGame.getState();
 
 test('events are played one by one, then the server has the last word', async () => {
-  const after = view({ oil: 1, lanterns: 4 });
+  const after = view({ cardsLeft: 19, spores: true, card: { echo: 'spores', twice: false } });
   const events = [
-    { type: 'oilBurned', oil: 2 },
-    { type: 'oilLost', oil: 1 },
+    { type: 'echoDrawn', card: { echo: 'spores', twice: false } },
+    { type: 'sporesReleased' },
   ] as const;
   state().receive({ type: 'update', events: [...events], view: after });
   expect(state().busy).toBe(true);
-  expect(state().shown?.oil).toBe(2);
+  expect(state().shown).toMatchObject({ cardsLeft: 19, spores: false });
   await vi.runAllTimersAsync();
   expect(state().shown).toEqual(after);
   expect(state().busy).toBe(false);
@@ -26,9 +26,9 @@ test('events are played one by one, then the server has the last word', async ()
 });
 
 test('a snapshot received after a cut replaces what was being played', async () => {
-  const stale = view({ oil: 2 });
-  state().receive({ type: 'update', events: [{ type: 'oilBurned', oil: 2 }], view: stale });
-  const fresh = view({ oil: 0 });
+  const stale = view({ spores: true });
+  state().receive({ type: 'update', events: [{ type: 'sporesReleased' }], view: stale });
+  const fresh = view({ cardsLeft: 7 });
   state().receive({ type: 'welcome', seat: 0, lobby: lobby(), game: fresh });
   await vi.runAllTimersAsync();
   expect(state().shown).toEqual(fresh);
@@ -51,7 +51,7 @@ test('where a teammate holds the room is kept until it is placed', async () => {
 test('a room held after other updates waits for its turn', async () => {
   const hold = { offer: 0, at: { x: 0, y: 1 }, rotation: 2 };
   const drawn = view({ pending: { enter: false, offers: [] } });
-  state().receive({ type: 'update', events: [{ type: 'oilBurned', oil: 2 }], view: view() });
+  state().receive({ type: 'update', events: [{ type: 'sporesReleased' }], view: view() });
   state().receive({ type: 'update', events: [{ type: 'tileDrawn' }], view: drawn });
   state().receive({ type: 'held', hold });
   expect(state().held).toBeNull();
