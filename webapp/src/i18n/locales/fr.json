@@ -501,14 +501,38 @@
     "tileRefused": "Une salle est écartée : {{feature}}."
   },
   "end": {
-    "gold": "Tout le monde est dehors",
-    "goldAbout": "Médaille d'or. Personne ne manque à l'appel.",
-    "silver": "Il manque une lampe",
-    "silverAbout": "Médaille d'argent. {{names}} n'est pas sorti.",
-    "bronze": "Il manque deux lampes",
-    "bronzeAbout": "Médaille de bronze. {{names}} ne sont pas sortis.",
-    "defeat": "Le gouffre vous a pris",
-    "defeatAbout": "{{names}} ne sont pas sortis. À trois disparus ou plus, c'est perdu.",
+    "victory": "Victoire",
+    "defeat": "Défaite",
+    "gold": {
+      "title": "Médaille d'or",
+      "about": "Tout le monde est dehors. Personne ne manque à l'appel.",
+      "step": "Or",
+      "takes": "Aucun abandonné"
+    },
+    "silver": {
+      "title": "Médaille d'argent",
+      "about": "Il manque une lampe : {{names}} n'est pas sorti.",
+      "step": "Argent",
+      "takes": "1 abandonné"
+    },
+    "bronze": {
+      "title": "Médaille de bronze",
+      "about": "Il manque deux lampes : {{names}} ne sont pas sortis.",
+      "step": "Bronze",
+      "takes": "2 abandonnés"
+    },
+    "lost": {
+      "title": "Le gouffre vous a pris",
+      "about": "{{names}} ne sont pas sortis.",
+      "step": "Défaite",
+      "takes": "3 ou plus"
+    },
+    "steps": "Les quatre fins",
+    "crew": "L'appel",
+    "out": "Sorti",
+    "left": "Abandonné",
+    "rounds_one": "{{count}} manche",
+    "rounds_other": "{{count}} manches",
     "again": "Repartir",
     "waiting": "Le chef d'expédition peut relancer une descente.",
     "home": "Accueil"

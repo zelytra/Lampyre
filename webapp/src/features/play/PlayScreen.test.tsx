@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { useGame } from '../../game/store';
+import type { Outcome } from '../../protocol/Outcome';
 import { explorer, lobby, view } from '../../test/views';
 import PlayScreen from './PlayScreen';
 
@@ -34,14 +35,51 @@ test('a browser whose scrollTo returns a promise can leave the screen', () => {
   expect(unmount).not.toThrow();
 });
 
-test('the end gives the medal and says who was left behind', () => {
+describe('the end', () => {
   const explorers = [explorer(), explorer({ seat: 1, player: 1, name: 'Bob', status: 'down' })];
-  const outcome = { type: 'victory' as const, medal: 'silver' as const, out: [0], lost: [1] };
-  const game = view({ explorers, outcome });
-  useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game });
-  show();
-  const ending = screen.getByRole('alertdialog');
-  expect(ending).toHaveTextContent("Médaille d'argent. Bob n'est pas sorti");
+  const end = (outcome: Outcome) => {
+    const turn = { ...view().turn, round: 12 };
+    const game = view({ explorers, outcome, turn });
+    useGame.getState().receive({ type: 'welcome', seat: 0, lobby: lobby(), game });
+    show();
+    return within(screen.getByRole('alertdialog'));
+  };
+
+  it('gives the medal and says who was left behind', () => {
+    const ending = end({ type: 'victory', medal: 'silver', out: [0], lost: [1] });
+    expect(ending.getByText('Victoire')).toBeInTheDocument();
+    expect(ending.getByRole('heading', { name: "Médaille d'argent" })).toBeInTheDocument();
+    expect(ending.getByText(/Bob n'est pas sorti/)).toBeInTheDocument();
+    expect(ending.getByText('12 manches')).toBeInTheDocument();
+  });
+
+  it('shows the medal among the four endings there are, and what each of them takes', () => {
+    const ending = end({ type: 'victory', medal: 'silver', out: [0], lost: [1] });
+    const steps = within(ending.getByRole('list', { name: 'Les quatre fins' }));
+    expect(steps.getAllByRole('listitem').map((step) => step.textContent)).toEqual([
+      'OrAucun abandonné',
+      'Argent1 abandonné',
+      'Bronze2 abandonnés',
+      'Défaite3 ou plus',
+    ]);
+    expect(steps.getByText('Argent').closest('li')).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('calls everybody, out or not', () => {
+    const ending = end({ type: 'victory', medal: 'silver', out: [0], lost: [1] });
+    const crew = within(ending.getByRole('list', { name: "L'appel" })).getAllByRole('listitem');
+    expect(crew[0]).toHaveTextContent(/Ada.*Sorti/);
+    expect(crew[1]).toHaveTextContent(/Bob.*Abandonné/);
+  });
+
+  it('says when the game is lost', () => {
+    const ending = end({ type: 'defeat', out: [], lost: [0, 1] });
+    expect(ending.getByRole('heading', { name: 'Le gouffre vous a pris' })).toBeInTheDocument();
+    const steps = within(ending.getByRole('list', { name: 'Les quatre fins' }));
+    const reached = steps.getByText('Défaite').closest('li');
+    expect(reached).toHaveAttribute('aria-current', 'true');
+    expect(ending.queryByText('Victoire')).not.toBeInTheDocument();
+  });
 });
 
 test('a player acts for each of the explorers they lead', () => {
