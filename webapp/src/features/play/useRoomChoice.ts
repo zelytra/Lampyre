@@ -14,6 +14,8 @@ export interface RoomChoice {
   turns: number;
   /** The exits the room in hand can go to. */
   spots: Cell[];
+  /** It fits there in one way only. */
+  fixed: boolean;
   turn: (direction: 1 | -1) => void;
   moveTo: (at: Cell) => void;
   swap: () => void;
@@ -75,8 +77,9 @@ export function useRoomChoice(
     at,
     turns,
     spots: spots.map((spot) => spot.at),
+    fixed: allowed.length < 2,
     turn: (direction) => {
-      if (allowed.length === 0) return;
+      if (allowed.length < 2) return;
       let next = turns + direction;
       while (!allowed.includes(wrap(next))) next += direction;
       setHeld({ ...current, turns: next });

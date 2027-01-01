@@ -1,16 +1,16 @@
 import { type CSSProperties, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Role } from '../../protocol/Role';
-import { CaveArt } from '../../shared/CaveArt';
-import { Icon } from '../../shared/Icon';
-import { Marked } from '../../shared/Marked';
-import { artOf } from '../../art/art';
-import { Pawn } from '../../shared/Pawn';
-import { RoleBadge } from '../../shared/RoleBadge';
-import { ROLE_COLOR } from '../../shared/roleColor';
-import { ROLES } from '../../shared/roles';
-import { Scribble } from '../../shared/Scribble';
-import { TRADE } from '../../shared/trades';
+import type { Role } from '../protocol/Role';
+import { CaveArt } from './CaveArt';
+import { Icon } from './Icon';
+import { Marked } from './Marked';
+import { artOf } from '../art/art';
+import { Pawn } from './Pawn';
+import { RoleBadge } from './RoleBadge';
+import { ROLE_COLOR } from './roleColor';
+import { ROLES } from './roles';
+import { Scribble } from './Scribble';
+import { TRADE } from './trades';
 import { PowerScene } from './powers/PowerScene';
 import styles from './RoleCard.module.css';
 
@@ -18,17 +18,18 @@ const POWERS = ['first', 'second'] as const;
 
 interface RoleCardProps {
   role: Role;
-  chosen: boolean;
+  chosen?: boolean;
   /** Who else plays this explorer. */
   holder?: string;
-  onPick: () => void;
+  /** Without it, there is nothing but to read the card. */
+  onPick?: () => void;
 }
 
 /**
- * An explorer as a card to pick: their pawn, their lives, what they can do and for how much. A power
+ * The card of an explorer, to pick or to read: their pawn, their lives, what they can do and for how much. A power
  * that is clicked is played in the picture, in the place of the pawn.
  */
-export function RoleCard({ role, chosen, holder, onPick }: RoleCardProps) {
+export function RoleCard({ role, chosen = false, holder, onPick }: RoleCardProps) {
   const { t } = useTranslation();
   const id = useId();
   const [played, setPlayed] = useState<(typeof POWERS)[number] | null>(null);
@@ -41,18 +42,20 @@ export function RoleCard({ role, chosen, holder, onPick }: RoleCardProps) {
       style={{ '--role': ROLE_COLOR[role] } as CSSProperties}
       aria-labelledby={`${id}name`}
       data-chosen={chosen}
-      data-taken={taken}
+      data-taken={onPick && taken}
     >
       {/* All of the card but its powers. */}
-      <button
-        type="button"
-        className={styles.pick}
-        aria-pressed={chosen}
-        aria-labelledby={taken ? `${id}name ${id}holder` : `${id}name`}
-        aria-describedby={`${id}motto`}
-        disabled={taken}
-        onClick={onPick}
-      />
+      {onPick && (
+        <button
+          type="button"
+          className={styles.pick}
+          aria-pressed={chosen}
+          aria-labelledby={taken ? `${id}name ${id}holder` : `${id}name`}
+          aria-describedby={`${id}motto`}
+          disabled={taken}
+          onClick={onPick}
+        />
+      )}
       <span className={styles.window}>
         {played ? (
           <PowerScene key={played} role={role} power={played} />

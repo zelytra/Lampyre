@@ -18,6 +18,9 @@
   isolation: isolate;
   overflow: hidden;
   height: 100%;
+  /* A finger that stays on a room asks about it: the phone has nothing to add. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 /* The lamp hangs over the middle of the table. */

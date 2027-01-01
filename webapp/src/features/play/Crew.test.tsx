@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { Role } from '../../protocol/Role';
 import { explorer, lobby, tile, view } from '../../test/views';
 import { Crew } from './Crew';
@@ -62,4 +63,50 @@ test('what the engineer and the scout have left is told beside them', () => {
   expect(engineer).toContain('2 charges');
   expect(scout).toContain('1 refus possible');
   expect(medic).not.toMatch(/charge|refus/);
+});
+
+describe('the card of an explorer', () => {
+  const show = () => render(<Crew view={view({ explorers, turn })} lobby={lobby()} you={0} />);
+  const row = (name: RegExp) => screen.getByRole('button', { name });
+  const card = () => screen.queryByRole('group', { name: 'Médecin' });
+
+  it('is seen with the mouse on their row, and goes away with it', async () => {
+    show();
+    expect(card()).not.toBeInTheDocument();
+    await userEvent.hover(row(/Médecin/));
+    await waitFor(() => expect(card()).toHaveTextContent(/Soigner.*Foncer/));
+    await userEvent.unhover(row(/Médecin/));
+    await waitFor(() => expect(card()).not.toBeInTheDocument());
+  });
+
+  it('stays when the mouse goes onto it, where a power can be played', async () => {
+    show();
+    await userEvent.hover(row(/Médecin/));
+    await waitFor(() => expect(card()).toBeInTheDocument());
+    await userEvent.click(within(card()!).getByRole('button', { name: /^Foncer/ }));
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(card()?.querySelector('[data-scene]')).toBeInTheDocument();
+  });
+
+  it('is opened by a press, and closed by a press beside it or by Escape', async () => {
+    show();
+    await userEvent.click(row(/Médecin/));
+    expect(card()).toBeInTheDocument();
+    expect(row(/Médecin/)).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(card()).not.toBeInTheDocument();
+    await userEvent.click(row(/Médecin/));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(card()).not.toBeInTheDocument();
+  });
+
+  it('has nobody to pick once the game is on', async () => {
+    show();
+    await userEvent.click(row(/Médecin/));
+    const buttons = within(card()!).getAllByRole('button');
+    expect(buttons.map(({ textContent }) => textContent?.split(' ')[0])).toEqual([
+      'Soigner',
+      'Foncer',
+    ]);
+  });
 });

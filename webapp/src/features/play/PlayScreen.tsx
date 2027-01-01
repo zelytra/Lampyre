@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { activeExplorer } from '../../game/selectors';
 import { useGame } from '../../game/store';
+import { tileAt } from '../../game/grid';
 import type { Action } from '../../protocol/Action';
 import type { Cell } from '../../protocol/Cell';
 import { Board } from '../../scene/Board';
@@ -11,11 +12,12 @@ import { IconButton } from '../../shared/IconButton';
 import { Toast } from '../../shared/Toast';
 import { BoardBoundary } from './BoardBoundary';
 import { Crew } from './Crew';
-import { EchoCard } from './EchoCard';
+import { DangerDeck } from './DangerDeck';
 import { EndScreen } from './EndScreen';
 import { Journal } from './Journal';
 import styles from './PlayScreen.module.css';
 import { Reveal } from './Reveal';
+import { RoomNote } from './RoomNote';
 import { RoomPanel } from './RoomPanel';
 import { RoomStack } from './RoomStack';
 import { StatusBar } from './StatusBar';
@@ -36,6 +38,9 @@ export default function PlayScreen() {
   const [asked, setAsked] = useState<Cell | null>(null);
   /** The one the room in hand was drawn for. */
   const [pressed, setPressed] = useState<Cell | null>(null);
+  /** The room the mouse rests on, or that a finger has asked about. */
+  const [inspected, setInspected] = useState<Cell | null>(null);
+  const note = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const active = view && activeExplorer(view);
   const mine = active?.player === seat;
@@ -57,9 +62,11 @@ export default function PlayScreen() {
   }, [playable, pending, offer, at, turns, send]);
 
   if (!view || !lobby || !active) return null;
+  const told = inspected && tileAt(view.tiles, inspected);
 
   const play = (action: Action, at: Cell | null = null) => {
     setAsked(null);
+    setInspected(null);
     setPressed(at);
     act(action);
   };
@@ -69,7 +76,8 @@ export default function PlayScreen() {
   };
 
   return (
-    <div className={styles.screen}>
+    // A finger leaves the note of a room behind it: the next press, wherever it is, puts it away.
+    <div className={styles.screen} onPointerDownCapture={() => setInspected(null)}>
       <StatusBar view={view}>
         <IconButton
           label={t('board.recenter')}
@@ -95,7 +103,10 @@ export default function PlayScreen() {
               recenter={recenter}
               onAct={play}
               onAsk={setAsked}
-              onTurnRoom={playable ? () => choice.turn(1) : undefined}
+              onTurnRoom={playable && !choice.fixed ? () => choice.turn(1) : undefined}
+              inspected={inspected}
+              note={note}
+              onInspect={setInspected}
               setting={setting}
               onShown={onShown}
             />
@@ -112,8 +123,9 @@ export default function PlayScreen() {
           </>
         ) : (
           <>
-            <EchoCard view={view} cue={cue} />
+            <DangerDeck view={view} cue={cue} />
             <RoomStack view={view} />
+            {told && <RoomNote ref={note} tile={told} spores={view.spores} />}
           </>
         )}
         <Reveal view={view} cue={cue} />

@@ -1,6 +1,6 @@
 import { CameraControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, type RefObject, useEffect, useRef } from 'react';
 import type { Fog, Group } from 'three';
 import type { RoomChoice } from '../features/play/useRoomChoice';
 import { placeOfEvent } from '../game/places';
@@ -12,6 +12,7 @@ import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
 import { Effects } from './Effects';
 import { Explorers } from './Explorers';
+import { Inspector } from './Inspector';
 import { toWorld } from './layout';
 import { Marks } from './Marks';
 import { GLOOM } from './palette';
@@ -105,6 +106,10 @@ export interface BoardProps {
   onAct: (action: Action) => void;
   onAsk: (at: Cell) => void;
   onTurnRoom?: () => void;
+  /** The room being told about, and what is written about it. */
+  inspected: Cell | null;
+  note: RefObject<HTMLElement | null>;
+  onInspect: (at: Cell | null) => void;
   /** The game is about to begin: the pieces are being put on the table. */
   setting: boolean;
   /** The board is there to be seen: its first pictures take a while. */
@@ -122,7 +127,7 @@ function Ready({ onReady }: { onReady: () => void }) {
 
 export function Board(props: BoardProps) {
   const { view, cue, playable, choice, asked, recenter, onAct, onAsk, onTurnRoom } = props;
-  const { setting, onShown } = props;
+  const { inspected, note, onInspect, setting, onShown } = props;
   const focus = (cue && placeOfEvent(cue.event, view)) ??
     activeExplorer(view)?.pos ?? { x: 0, y: 0 };
   return (
@@ -162,7 +167,11 @@ export function Board(props: BoardProps) {
         />
         <Effects cue={cue} view={view} />
       </Quake>
-      {setting && <Ready onReady={onShown} />}
+      {setting ? (
+        <Ready onReady={onShown} />
+      ) : (
+        <Inspector tiles={view.tiles} at={inspected} note={note} onInspect={onInspect} />
+      )}
     </Canvas>
   );
 }

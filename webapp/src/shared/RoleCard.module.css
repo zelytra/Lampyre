@@ -94,7 +94,7 @@
 }
 
 .name {
-  composes: banner from '../../styles/banner.module.css';
+  composes: banner from '../styles/banner.module.css';
   position: relative;
   z-index: 1;
   justify-self: start;
@@ -175,7 +175,7 @@
 }
 
 .skill {
-  composes: banner from '../../styles/banner.module.css';
+  composes: banner from '../styles/banner.module.css';
   justify-self: start;
   margin-left: -0.4rem;
   font-size: 1.02rem;

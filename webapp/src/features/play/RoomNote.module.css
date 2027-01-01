@@ -1,0 +1,50 @@
+/* Beside the room it is about, in the half of the board where there is the most place. */
+.note {
+  --wide: min(18rem, 82vw);
+
+  position: absolute;
+  z-index: 3;
+  left: clamp(var(--wide) / 2 + 0.5rem, var(--x), 100% - var(--wide) / 2 - 0.5rem);
+  display: grid;
+  gap: var(--space-2);
+  width: var(--wide);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: var(--card);
+  box-shadow: var(--raised);
+  color: var(--ink-soft);
+  line-height: 1.25;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+/* Until the board has said where the room is. */
+.note:not([data-side]) {
+  visibility: hidden;
+}
+
+.note[data-side='under'] {
+  top: min(var(--y), 100% - 9rem);
+}
+
+.note[data-side='over'] {
+  bottom: min(100% - var(--y), 100% - 9rem);
+}
+
+.name {
+  color: var(--ink);
+  font-size: 1.15rem;
+}
+
+.state {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink);
+}
+
+.state > svg {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+}
