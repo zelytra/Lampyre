@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/zelytra/not-subterra/actions/workflows/backend.yml"><img src="https://github.com/zelytra/not-subterra/actions/workflows/backend.yml/badge.svg?branch=master" alt="backend"></a>
-  <a href="https://github.com/zelytra/not-subterra/actions/workflows/webapp.yml"><img src="https://github.com/zelytra/not-subterra/actions/workflows/webapp.yml/badge.svg?branch=master" alt="webapp"></a>
-  <a href="https://github.com/zelytra/not-subterra/actions/workflows/cd.yml"><img src="https://github.com/zelytra/not-subterra/actions/workflows/cd.yml/badge.svg?branch=master" alt="deployment"></a>
+  <a href="https://github.com/zelytra/Lampyre/actions/workflows/backend.yml"><img src="https://github.com/zelytra/Lampyre/actions/workflows/backend.yml/badge.svg?branch=master" alt="backend"></a>
+  <a href="https://github.com/zelytra/Lampyre/actions/workflows/webapp.yml"><img src="https://github.com/zelytra/Lampyre/actions/workflows/webapp.yml/badge.svg?branch=master" alt="webapp"></a>
+  <a href="https://github.com/zelytra/Lampyre/actions/workflows/cd.yml"><img src="https://github.com/zelytra/Lampyre/actions/workflows/cd.yml/badge.svg?branch=master" alt="deployment"></a>
 </p>
 
 The lift cable has snapped. Behind you, no way up; ahead, a pit nobody has mapped, and lamps that

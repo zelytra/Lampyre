@@ -45,7 +45,7 @@ Then build a kubeconfig that holds only this account, and store it as the `KUBEC
 repository. The cluster's address must be the public one, since the workflow runs at GitHub.
 
 ```bash
-bash deployment/deployer-kubeconfig.sh | gh secret set KUBECONFIG --repo zelytra/not-subterra
+bash deployment/deployer-kubeconfig.sh | gh secret set KUBECONFIG --repo zelytra/Lampyre
 ```
 
 ### 2. Make the two packages public

@@ -5,7 +5,7 @@
 **Please do not report security problems in a public issue, discussion or pull request.**
 
 Report them privately through GitHub:
-[**Report a vulnerability**](https://github.com/zelytra/not-subterra/security/advisories/new). Only
+[**Report a vulnerability**](https://github.com/zelytra/Lampyre/security/advisories/new). Only
 the maintainer can read the report. Please include what is affected and the commit, the steps to
 reproduce it, and what an attacker could do with it.
 
