@@ -11,6 +11,9 @@ const BUDGETS = [
   { name: 'first screen', match: /^index-.*\.(js|css)$/, limit: 135 },
   // Measured at 311 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
   { name: '3D board', match: /^PlayScreen-.*\.(js|css)$/, limit: 360 },
+  // Measured at 666 kB: seven characters, their skeletons and 26 animations. Fetched with the board,
+  // which is drawn without waiting for them.
+  { name: '3D models', match: /\.glb$/, limit: 765 },
 ];
 
 const files = readdirSync(ASSETS);

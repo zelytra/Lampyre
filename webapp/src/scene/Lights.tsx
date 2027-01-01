@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import { MathUtils, Object3D, type PointLight } from 'three';
+import { cellKey } from '../game/grid';
 import { activeExplorer } from '../game/selectors';
 import type { GameView } from '../protocol/GameView';
 import { type Point, toWorld } from './layout';
@@ -11,6 +12,9 @@ interface Source {
   color: string;
   power: number;
 }
+
+/** High enough above the hats for them not to take all the light from the floor. */
+const LAMP = 2.4;
 
 /**
  * Six headlamps at most, the lift and the skylight. The lights are mounted once and for all: adding
@@ -24,15 +28,19 @@ const isDark = (view: GameView) => view.card?.echo === 'dark';
 function sourcesOf(view: GameView): Source[] {
   const sources: Source[] = [];
   const dark = isDark(view);
+  // One light for a room, however many lamps it holds: added up, they would burn the picture out.
+  const lamps = new Map<string, Source>();
   for (const { seat, pos, status, hidden } of view.explorers) {
     const active = seat === view.turn.seat;
     if (status !== 'standing' || hidden || (dark && !active)) continue;
-    if (dark) sources.push({ at: toWorld(pos, 1.5), color: '#ff7a5c', power: 3.5 });
-    else sources.push({ at: toWorld(pos, 1.5), color: '#ffe2b0', power: active ? 9 : 4.5 });
+    const power = (lamps.get(cellKey(pos))?.power ?? 8) + (active ? 9 : 1.5);
+    const color = dark ? '#ff7a5c' : '#ffe2b0';
+    lamps.set(cellKey(pos), { at: toWorld(pos, LAMP), color, power: dark ? 8 : power });
   }
+  sources.push(...lamps.values());
   for (const { feature, pos } of view.tiles) {
     if (feature === 'lift' && !dark) {
-      sources.push({ at: toWorld(pos, 1.4), color: GLOW.flame, power: 7 });
+      sources.push({ at: toWorld(pos, LAMP), color: GLOW.flame, power: 10 });
     } else if (feature === 'skylight') {
       sources.push({ at: toWorld(pos, 2), color: GLOW.daylight, power: 20 });
     }
@@ -84,7 +92,7 @@ export function Lights({ view }: { view: GameView }) {
             lights.current[index] = light;
           }}
           intensity={0}
-          distance={6}
+          distance={7}
           decay={1.6}
         />
       ))}

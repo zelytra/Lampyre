@@ -1,7 +1,7 @@
 import { CameraControls, Sparkles } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, Suspense, useEffect, useRef } from 'react';
 import type { Fog, Group } from 'three';
 import { placeOfEvent } from '../game/places';
 import type { RoomChoice } from '../features/play/useRoomChoice';
@@ -12,10 +12,13 @@ import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
 import type { Cell } from '../protocol/Cell';
 import { Effects } from './Effects';
-import { Explorers, Prowlers } from './Figures';
+import { Explorers } from './Explorers';
 import { toWorld } from './layout';
 import { Lights } from './Lights';
 import { Marks } from './Marks';
+import { forgetModels } from './model';
+import { Prowlers } from './Prowlers';
+import { Retry } from './Retry';
 import { PendingRoom, Rooms } from './Rooms';
 
 const DARK = '#080d10';
@@ -117,8 +120,13 @@ export function Board(props: BoardProps) {
             onTurn={onTurnRoom}
           />
         )}
-        <Explorers view={view} />
-        <Prowlers prowlers={view.prowlers} />
+        {/* The board does not wait for the models. */}
+        <Retry onRetry={forgetModels}>
+          <Suspense fallback={null}>
+            <Explorers view={view} cue={cue} />
+            <Prowlers view={view} cue={cue} />
+          </Suspense>
+        </Retry>
         <Marks
           view={view}
           playable={playable}

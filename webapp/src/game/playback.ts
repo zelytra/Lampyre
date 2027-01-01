@@ -118,7 +118,7 @@ export function durationOf(event: Event): number {
     case 'roundStarted':
       return 1100;
     case 'sporesReleased':
-    case 'prowlerSpawned':
+    case 'prowlerLeft':
     case 'blasted':
     case 'downed':
     case 'taken':
@@ -129,10 +129,14 @@ export function durationOf(event: Event): number {
       return 500;
     case 'breathLost':
       return 650;
-    case 'tilePlaced':
+    // As long as it takes to go from one room to the next.
     case 'moved':
+      return 760;
     case 'prowlerMoved':
-    case 'prowlerLeft':
+      return 850;
+    case 'prowlerSpawned':
+      return 1350;
+    case 'tilePlaced':
     case 'turnStarted':
       return 550;
     default:

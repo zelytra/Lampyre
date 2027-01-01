@@ -13,6 +13,7 @@ fix the document in the same change.
 |---|---|
 | how the parts talk to each other | [ARCHITECTURE](.claude/docs/ARCHITECTURE.md) |
 | a rule, a number, a role | [RULES](docs/RULES.md), in French; the numbers are in `backend/crates/engine/rules.json` |
+| a character, an animation | [blender](blender/README.md): `bash blender/build.sh` writes the models, no `.glb` is edited by hand |
 | the chart, a deploy, the staging environment | [DEPLOYMENT](docs/DEPLOYMENT.md) |
 
 ## Commands

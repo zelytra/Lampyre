@@ -64,7 +64,7 @@ player or seals the pit.
 | `protocol` | Generated from the Rust types. Never edited. |
 | `net` | The HTTP calls, the seats kept by this browser, the connection. |
 | `game` | The state on screen, and how events are played onto it. |
-| `scene` | The 3D board. Every shape is built in code. |
+| `scene` | The 3D board. The rooms are built in code; the characters are models, in `scene/models`. |
 | `art` | The pictures supplied by others, shown in place of a drawing when they are there. |
 | `features` | The screens: home, lobby, play. |
 | `shared`, `styles`, `i18n` | The common components, the design tokens, the texts. |
@@ -73,6 +73,12 @@ player or seals the pit.
 with `applyEvent`, each long enough for its animation, then takes the server's view. Animation can
 therefore never leave the screen in a wrong state: `playback.test.ts` replays a recorded game and
 checks that both ways lead to the same board, and any leftover difference is erased by the view.
+
+**A character is at rest or makes a gesture.** `gestures.ts` says which, from the view for the first
+and from the event on stage for the second, and `Performer.ts` goes from one animation to the other.
+The models come out of [`blender`](../../blender/README.md) and are never edited by hand. The site's
+security policy refuses WebAssembly and `blob:` addresses, which rules out the usual mesh decoders and
+pictures inside a model: colours are in the vertices.
 
 The 3D part is loaded when a game is played, not with the home page.
 `webapp/scripts/check-bundle-size.mjs` holds the budget of each.
