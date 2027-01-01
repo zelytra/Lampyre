@@ -164,14 +164,29 @@ def _field(piece, height, color, mould, most, steps=72, sharp=38, often=6, colum
     back, down = columns[::-1], line[::-1]
     rim = [(s, -EDGE) for s in columns[:-1:often]] + [(EDGE, s) for s in line[:-1:often]] + [(s, EDGE) for s in back[:-1:often]] + [(-EDGE, s) for s in down[:-1:often]]
     rim = np.array(rim)
+    tall = height(rim[:, 0], rim[:, 1])
+    if tall.max() > 0.2:
+        _flank(piece, rim, tall)
+        tall = np.where(tall > 0.02, 0, tall)
     loops = []
     for level, (drop, pull) in enumerate(((0.0, 1.0), (-0.1, 1.005), (-0.24, 0.985), (-0.4, 0.93), (-0.62, 0.8), (-0.95, 0.5))):
         shake = 1 + (0.05 * _noise(rim[:, 0] * 3, rim[:, 1] * 3 + level * 1.7, 2.2, 31, 2) if level > 1 else 0)
-        base = height(rim[:, 0], rim[:, 1]) if level == 0 else 0
+        base = tall if level == 0 else 0
         loops.append(np.stack([rim[:, 0] * pull * shake, rim[:, 1] * pull * shake, np.zeros(len(rim)) + base + drop], axis=1))
     skirt = loft([[Vector(p) for p in loop] for loop in reversed(loops)], False, False)
     below, creep = rocky(77, base=DARK_ROCK, top=ROCK, lush=0.7)
     piece.lay(skirt.points, skirt.faces, below, creep, sharp=30)
+
+
+def _flank(piece, rim, tall):
+    """The sides of ground that rises: rock in blocks and layers, as the walls of the cave."""
+    rim, tall = np.concatenate([rim, rim[:1]]), np.maximum(np.concatenate([tall, tall[:1]]), 0)
+    rows = np.concatenate([np.stack([rim[:, 0], rim[:, 1], tall * part], axis=1) for part in np.linspace(0, 1, 5)])
+    part = np.repeat(np.linspace(0, 1, 5), len(rim))
+    rows[:, :2] *= (1 - np.clip(0.03 + broken(rows, 71, 0.24, 0.08), 0, 0.08) * np.sin(part * math.pi))[:, None]
+    faces = [face for face in _quads(5, len(rim)) if tall[face % len(rim)].max() > 0.02]
+    color, mould = rocky(72, ROCK, PALE_ROCK, lush=0.2)
+    piece.lay(rows, faces, color, mould, sharp=32, rock=True)
 
 
 def _floor(seed, base=ROCK, top=PALE_ROCK, lush=0.35, mould=CYAN, more=None):

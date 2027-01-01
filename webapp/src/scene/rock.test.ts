@@ -205,3 +205,25 @@ describe.each([0, 1])('a crevice turned to %i', (turns) => {
     expect(Math.abs(rockAt(rock, at) - groundAt(room, at))).toBeLessThan(0.2);
   });
 });
+
+test.each(['ledge', 'slide', 'squeeze'] as const)(
+  'the sides of a %s are broken rock',
+  (feature) => {
+    const { position, index } = kit.get(feature)!;
+    const point = (corner: number) => new Vector3().fromArray(position, index[corner] * 3);
+    const area = { all: 0, tall: 0 };
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [point(i), point(i + 1), point(i + 2)];
+      const way = b.clone().sub(a).cross(c.clone().sub(a));
+      const size = way.length() / 2;
+      way.normalize();
+      const outwards = [a, b, c].every(({ x, z }) => x * way.x + z * way.z > APOTHEM * 0.85);
+      const [low, high] = [Math.min(a.y, b.y, c.y), Math.max(a.y, b.y, c.y)];
+      if (!outwards || high < 0.1) continue;
+      area.all += size;
+      if (high - low > 0.35) area.tall += size;
+    }
+    // Faces that go from the top to the bottom make a flat black patch.
+    expect(area.tall / area.all).toBeLessThan(0.1);
+  },
+);
