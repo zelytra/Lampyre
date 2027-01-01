@@ -88,3 +88,68 @@ test('the cheat sheet has every room, every danger and every explorer', () => {
   press('Ton tour');
   expect(title()).toBe('Deux actions par tour');
 });
+
+describe('the picture', () => {
+  const played: { play: () => void; pause: () => void; cancel: () => void; currentTime: number }[] =
+    [];
+
+  beforeEach(() => {
+    played.length = 0;
+    Element.prototype.animate = vi.fn(() => {
+      const playing = { play: vi.fn(), pause: vi.fn(), cancel: vi.fn(), currentTime: 0 };
+      played.push(playing);
+      return playing as unknown as Animation;
+    });
+  });
+
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).animate;
+    vi.unstubAllGlobals();
+  });
+
+  const [, second, third] = STEPS[0].beats;
+
+  test('it can be paused, and goes on from there', () => {
+    open();
+    press('Mettre en pause');
+    expect(played.length).toBeGreaterThan(0);
+    for (const { pause, play } of played) {
+      expect(pause).toHaveBeenCalledTimes(1);
+      expect(play).not.toHaveBeenCalled();
+    }
+    press('Reprendre');
+    for (const { play } of played) expect(play).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Mettre en pause' })).toBeInTheDocument();
+  });
+
+  test('a line that is pressed brings it back to what the line says, and plays it', () => {
+    open();
+    press('Mettre en pause');
+    press(/^Rejoignez-la tous/);
+    for (const { currentTime, play } of played) {
+      expect(currentTime).toBe(third);
+      expect(play).toHaveBeenCalled();
+    }
+    expect(screen.getByRole('button', { name: 'Mettre en pause' })).toBeInTheDocument();
+  });
+
+  test('the next page plays, even if this one was paused', () => {
+    open();
+    press('Mettre en pause');
+    press('Suivant');
+    expect(screen.getByRole('button', { name: 'Mettre en pause' })).toBeInTheDocument();
+  });
+
+  test('who wants no motion sees each line standing still, unless they ask for more', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    open();
+    press(/^Découvrez-le salle après salle/);
+    for (const { currentTime, play } of played) {
+      expect(currentTime).toBeGreaterThan(second);
+      expect(currentTime).toBeLessThan(third);
+      expect(play).not.toHaveBeenCalled();
+    }
+    press('Reprendre');
+    for (const { play } of played) expect(play).toHaveBeenCalledTimes(1);
+  });
+});

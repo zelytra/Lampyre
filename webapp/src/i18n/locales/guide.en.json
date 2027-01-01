@@ -6,6 +6,9 @@
   "next": "Next",
   "done": "Let's go",
   "count": "{{step}} / {{total}}",
+  "pause": "Pause",
+  "play": "Play",
+  "review": "Click the picture to pause it, and a line to see that part again.",
   "powers": "Click a power to see it played.",
   "chapters": {
     "expedition": "The expedition",
