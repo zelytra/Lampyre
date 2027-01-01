@@ -95,3 +95,17 @@
     width: 25rem;
   }
 }
+
+/* On a very wide screen the cards come closer to the middle, and grow with the table. */
+@media (min-width: 60rem) and (min-aspect-ratio: 2 / 1) {
+  .page {
+    padding-inline: max(6vw, calc((100vw - 200dvh) / 2));
+  }
+}
+
+@media (min-width: 60rem) and (min-aspect-ratio: 2 / 1) and (min-height: 68rem) {
+  .hero,
+  .forms {
+    zoom: 1.35;
+  }
+}

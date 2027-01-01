@@ -78,3 +78,28 @@
     transform: translateY(-47%) rotateX(var(--lean)) rotateZ(var(--turn));
   }
 }
+
+/* A very wide screen: the game goes from one side of it to the other, under the cards. */
+@media (min-width: 60rem) and (min-aspect-ratio: 2 / 1) {
+  .page {
+    background: radial-gradient(
+        ellipse 60vw 90dvh at 58% 45%,
+        #16435c,
+        var(--cloth) 60%,
+        var(--cloth-deep)
+      )
+      fixed;
+  }
+
+  .scene {
+    perspective: 110dvh;
+  }
+
+  .board {
+    top: 50%;
+    right: auto;
+    left: 58%;
+    width: 84dvh;
+    transform: translate(-46%, -56%) rotateX(var(--lean)) rotateZ(var(--turn));
+  }
+}

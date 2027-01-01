@@ -1,7 +1,7 @@
 # Lampyre
 
 <p align="center">
-  <a href="https://not.subterra.zelytra.fr"><img src="docs/assets/banner.jpg" alt="Lampyre. A pit that devours light, and you at the end of the rope. Eight cavers stand in front of an underground lake, among glowing mushrooms."></a>
+  <a href="https://not.subterra.zelytra.fr"><img src="docs/assets/banner.jpg" alt="Lampyre. A pit that devours light, and you at the end of the rope. Little wooden explorers stand on a table of cardboard rooms, in the dark blue of a cave, with a prowler among them."></a>
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@ The lift cable has snapped. Behind you, no way up; ahead, a pit nobody has mappe
 will not last. Explore it room by room, find the other way out among the very last ones, and get
 everybody there before dark.
 
-![A caver leaves the lift, squeezes through a crevice, climbs a ledge on a rope and crosses a mushroom grotto while a prowler closes in](docs/assets/reel.webp)
+![A wooden explorer leaves the wreck of the lift and goes through a crevice. A prowler comes out of its den, stones fall on a fault, a rope is laid between two rooms, and a basin is flooded](docs/assets/reel.webp)
 
 ## What it does
 
@@ -33,11 +33,12 @@ everybody there before dark.
   die it needs and, when something is not allowed, why. Advice is one press away.
 - **A pit that plays back.** At the end of each round the prowlers hunt, then a danger card is drawn
   and stays on the table: tremors, floods, gas, cave-ins.
-- **Everything moves.** The explorers run, swim, climb, dig, fall and get back up; the rooms flood and
-  come down. Every model and every animation is built by the scripts of this repository.
+- **A board game on a table, in 3D.** Cardboard rooms, wooden explorers, cards, tokens for what floods
+  or comes down, small tiles for the ropes and the breaches. Every piece is drawn by the code of this
+  repository: there is no picture and no model to load.
 - **On a phone as on a desktop**, in French and in English.
 
-![A turn of the medic: the order of play on the left, the dark cave in the middle with the spores card and the pile of rooms, and on the right the advice and the actions with their cost and risk](docs/assets/turn.jpg)
+![A turn of the diver: the order of play on the left, the board in the middle with the tremor card, the pile of rooms and a prowler, and on the right the advice and the actions with their cost](docs/assets/turn.jpg)
 
 ## A round, in short
 
@@ -120,7 +121,7 @@ flowchart TB
 | [`backend/crates/engine`](backend/crates/engine) | The rules, in plain Rust. |
 | [`backend/crates/server`](backend/crates/server) | The sessions, over HTTP and WebSocket. |
 | [`webapp`](webapp) | React, three.js and the types generated from Rust. |
-| [`blender`](blender) | The scripts behind the models of the realistic look. The board game look uses none of them. |
+| [`blender`](blender) | The scripts behind the models of an earlier, realistic look. The game uses none of them any more. |
 | [`deployment`](deployment) | The compose stack and the Helm chart. |
 
 [ARCHITECTURE](.claude/docs/ARCHITECTURE.md) goes further, and [DEPLOYMENT](docs/DEPLOYMENT.md) tells
