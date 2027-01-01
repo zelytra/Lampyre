@@ -35,6 +35,8 @@ SURFACES = {
     "metal": {"roughness": 0.32, "metallic": 0.85},
     "ember": {"roughness": 0.4, "metallic": 0.0, "emission": "#ff7a52", "strength": 3.0},
     "shell": {"roughness": 0.38, "metallic": 0.25},
+    # Rubber, moulded plastic, wet skin.
+    "soft": {"roughness": 0.45, "metallic": 0.0},
     "glow": {"roughness": 0.4, "metallic": 0.0, "emission": "#ffb347", "strength": 2.4},
 }
 
@@ -129,9 +131,12 @@ def loft(rings, cap_start=True, cap_end=True):
 
 
 def tube(path, radii, count=8, cap=True):
-    """A limb, a rope or a handle: round all along a path."""
+    """A limb, a rope or a handle: round all along a path.
+
+    `radii` is one size, a pair for an oval, or a list with either for each point.
+    """
     points = [Vector(p) for p in path]
-    sizes = [radii] * len(points) if isinstance(radii, (int, float)) else radii
+    sizes = radii if isinstance(radii, list) else [radii] * len(points)
     loops = []
     side = None
     for index, point in enumerate(points):
@@ -214,6 +219,27 @@ class Model:
         piece.select_set(True)
         bpy.ops.object.convert(target="MESH")
         bpy.ops.object.shade_smooth_by_angle(angle=math.radians(sharp))
+        self.pieces.append(piece)
+        return piece
+
+    def take(self, points, faces, normals, color, ties, look="matte"):
+        """Adds a mesh as it is, with normals of its own. `ties` gives the bones of each point."""
+        mesh = bpy.data.meshes.new(self.name)
+        mesh.from_pydata([tuple(p) for p in points], [], faces)
+        mesh.update()
+        mesh.shade_smooth()
+        piece = bpy.data.objects.new(self.name, mesh)
+        bpy.context.scene.collection.objects.link(piece)
+        mesh.materials.append(surface(look))
+        paint = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        for index, point in enumerate(mesh.vertices):
+            tone = color(point.co) if callable(color) else color
+            paint.data[index].color = (*(linear(tone) if isinstance(tone, str) else tone), 1)
+            total = sum(ties[index].values())
+            for name, weight in ties[index].items():
+                group = piece.vertex_groups.get(name) or piece.vertex_groups.new(name=name)
+                group.add([index], weight / total, "REPLACE")
+        mesh.normals_split_custom_set_from_vertices([tuple(n) for n in normals])
         self.pieces.append(piece)
         return piece
 
