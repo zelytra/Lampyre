@@ -27,12 +27,12 @@ test('a breach keeps its place when the room behind it is found', () => {
 
 test('a rope hangs between a ledge and the room over its wall', () => {
   const ledge = room(0, { feature: 'ledge', slope: EAST, roped: true });
-  expect(slipsOf([ledge])).toEqual([{ kind: 'rope', at: { x: 0, y: 0 }, dir: EAST }]);
+  expect(slipsOf([ledge])).toEqual([{ kind: 'rope', at: { x: 0, y: 0 }, dir: EAST, on: 'ledge' }]);
 });
 
 test('a rope hangs between a slide and the room it came down from', () => {
   const slide = room(0, { feature: 'slide', slope: EAST, roped: true });
-  expect(slipsOf([slide])).toEqual([{ kind: 'rope', at: { x: 0, y: 0 }, dir: WEST }]);
+  expect(slipsOf([slide])).toEqual([{ kind: 'rope', at: { x: 0, y: 0 }, dir: WEST, on: 'slide' }]);
 });
 
 test('there is none where nothing has been laid', () => {

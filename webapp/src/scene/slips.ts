@@ -1,5 +1,6 @@
 import { isOpen, neighbour, opposite, SIDES } from '../game/grid';
 import type { Cell } from '../protocol/Cell';
+import type { Feature } from '../protocol/Feature';
 import type { Tile } from '../protocol/Tile';
 
 /** A small tile laid across the border of a room, for a way to the next one that was not there. */
@@ -8,6 +9,8 @@ export interface Slip {
   at: Cell;
   /** The side of `at` it lies on. A rope goes up that way. */
   dir: number;
+  /** What a rope hangs on: its print goes on with the one of the room. */
+  on?: Feature;
 }
 
 const [EAST, SOUTH] = SIDES;
@@ -25,7 +28,12 @@ export function slipsOf(tiles: readonly Tile[]): Slip[] {
     const laid = SIDES.filter((dir) => isOpen(blasted, dir)).map((dir) => breach(pos, dir));
     // One climbs the wall of a ledge the way it goes, and a slide the other way.
     if (roped && slope !== null)
-      laid.push({ kind: 'rope', at: pos, dir: feature === 'slide' ? opposite(slope) : slope });
+      laid.push({
+        kind: 'rope',
+        at: pos,
+        dir: feature === 'slide' ? opposite(slope) : slope,
+        on: feature,
+      });
     return laid;
   });
   return [...new Map(slips.map((slip) => [slipKey(slip), slip])).values()];

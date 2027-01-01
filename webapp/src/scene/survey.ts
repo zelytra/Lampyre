@@ -1,7 +1,7 @@
 import { isOpen, SIDES } from '../game/grid';
 import type { Feature } from '../protocol/Feature';
 import { PIPS } from '../shared/pips';
-import { angleOf, randomFrom, type Spot, turnedBy } from './layout';
+import { angleOf, APOTHEM, randomFrom, SLIP_HALF, type Spot, turnedBy } from './layout';
 import { INK, MARK, PAINT } from './palette';
 
 /**
@@ -268,28 +268,35 @@ function basin(pen: Pen, random: () => number) {
   }
 }
 
+/**
+ * A wall is by the side of the tile it gives on to, and not in the middle of the room: the slip of its
+ * rope is laid there, and goes on with the drawing.
+ */
+export const WALL = { foot: 0.08, top: 0.9 } as const;
+
 /** The wall of a ledge: its lip, over there, takes the light, and its foot is in the dark. */
 function ledge(pen: Pen, random: () => number) {
   // The shadow of the wall on the ground.
-  const shade = pen.createLinearGradient(-0.62, 0, -0.2, 0);
+  const shade = pen.createLinearGradient(WALL.foot - 0.28, 0, WALL.foot + 0.14, 0);
   shade.addColorStop(0, 'rgb(4 16 24 / 0%)');
   shade.addColorStop(1, 'rgb(4 16 24 / 80%)');
   pen.fillStyle = shade;
-  pen.fillRect(-0.62, -0.8, 0.5, 1.6);
+  pen.fillRect(WALL.foot - 0.28, -0.8, 0.5, 1.6);
   // Spurs and gullies, one after the other: a spur stands out at the foot of the wall.
   let z = -0.86;
   const lines = Array.from({ length: 13 }, (_, index) => {
     const spur = index % 2 === 1;
-    const lip: Spot = [0.3 + (random() - 0.5) * 0.1, z];
-    const out = spur ? 0.34 + random() * 0.12 : 0.14 + random() * 0.1;
-    const foot: Spot = [-out, z + (random() - 0.5) * 0.08];
+    // It opens out on the way down, from the passage to the room.
+    const lip: Spot = [WALL.top + (random() - 0.5) * 0.08, z * 0.52];
+    const back = spur ? random() * 0.1 : 0.18 + random() * 0.1;
+    const foot: Spot = [WALL.foot + back, z + (random() - 0.5) * 0.08];
     z += 0.1 + random() * 0.09;
     return { spur, lip, foot };
   });
   lines.slice(1).forEach((line, index) => {
     const before = lines[index];
     trace(pen, [before.lip, line.lip, line.foot, before.foot]);
-    const side = pen.createLinearGradient(0.3, 0, -0.36, 0);
+    const side = pen.createLinearGradient(WALL.top, 0, WALL.foot, 0);
     // The light comes from the north.
     side.addColorStop(0, line.spur ? '#a4d6e2' : '#3b7288');
     side.addColorStop(0.28, line.spur ? '#4d8ba1' : '#173c50');
@@ -300,7 +307,7 @@ function ledge(pen: Pen, random: () => number) {
   });
   // Breaks in the rock, across the spurs.
   for (let chip = 0; chip < 15; chip += 1) {
-    const [x, from] = [-0.24 + random() * 0.44, random() * 1.3 - 0.65];
+    const [x, from] = [WALL.foot + 0.14 + random() * 0.6, random() * 1.1 - 0.55];
     trace(
       pen,
       [
@@ -321,26 +328,26 @@ function ledge(pen: Pen, random: () => number) {
   trace(pen, lip, false);
   outline(pen, 0.045, '#d8f8ff');
   for (const [x, at, size] of [
-    [-0.5, -0.3, 0.05],
-    [-0.47, 0.36, 0.06],
-    [-0.57, 0.24, 0.035],
+    [-0.06, -0.42, 0.05],
+    [-0.03, 0.44, 0.06],
+    [-0.14, 0.35, 0.035],
   ])
     stone(pen, x, at, size, random);
-  arrow(pen, -0.2, 0.2, MARK.danger);
+  arrow(pen, -0.36, 0.1, MARK.danger);
 }
 
 /** A slope worn smooth and wet: it shines, and fans out as it goes down. */
 function slide(pen: Pen, random: () => number) {
   const fan = (aside: number) => {
-    pen.moveTo(-0.5, aside * 0.62);
-    pen.bezierCurveTo(-0.2, aside * 0.66, 0.1, aside, 0.56, aside * 1.3);
+    pen.moveTo(-WALL.top, aside * 0.8);
+    pen.bezierCurveTo(-0.55, aside * 0.82, -0.25, aside, 0.2, aside * 1.3);
   };
   pen.beginPath();
   fan(-0.44);
-  pen.quadraticCurveTo(0.68, 0, 0.56, 0.44 * 1.3);
-  pen.bezierCurveTo(0.1, 0.44, -0.2, 0.44 * 0.66, -0.5, 0.44 * 0.62);
+  pen.quadraticCurveTo(0.32, 0, 0.2, 0.44 * 1.3);
+  pen.bezierCurveTo(-0.25, 0.44, -0.55, 0.44 * 0.82, -WALL.top, 0.44 * 0.8);
   pen.closePath();
-  const wet = pen.createLinearGradient(-0.5, 0, 0.62, 0);
+  const wet = pen.createLinearGradient(-WALL.top, 0, 0.26, 0);
   wet.addColorStop(0, '#103349');
   wet.addColorStop(0.45, '#2f7f97');
   wet.addColorStop(1, '#8fe0e2');
@@ -355,14 +362,14 @@ function slide(pen: Pen, random: () => number) {
   }
   // The edge one falls from.
   const lip = Array.from({ length: 9 }, (_, index): Spot => [
-    -0.5 + (random() - 0.5) * 0.06,
-    -0.34 + index * 0.085,
+    -WALL.top + (random() - 0.5) * 0.06,
+    -0.38 + index * 0.095,
   ]);
   trace(pen, lip, false);
   outline(pen, 0.1);
   trace(pen, lip, false);
   outline(pen, 0.04, '#d8f8ff');
-  for (const at of [-0.26, 0.02, 0.3]) arrow(pen, at, at + 0.18, MARK.danger);
+  for (const at of [-0.5, -0.25, 0]) arrow(pen, at, at + 0.18, MARK.danger);
 }
 
 /** Where the two lamps fell, and where they point. */
@@ -761,41 +768,31 @@ function rim(pen: Pen) {
   outline(pen, 0.05, '#5b9fbe');
 }
 
-/** A rope hangs down a face of rock: its anchor is in the east, over it, and its end at the foot. */
-export function printRope(pen: Pen, size: number) {
+/** How far a slip comes on each of the two tiles it links, in the measures of a tile. */
+const REACH = SLIP_HALF / APOTHEM;
+
+/** A rope hangs down the wall of a ledge, or a slide: its anchor is in the east, on the top. */
+export function printRope(pen: Pen, size: number, on: Feature) {
   const random = randomFrom(5);
   pen.save();
-  slip(pen, size, 0.03, random);
-  pen.scale(-1, 1);
-  const face = (x: number): Spot[] =>
-    Array.from({ length: 9 }, (_, index) => [x + (random() - 0.5) * 0.14, (index / 4 - 1) * 1.05]);
-  trace(pen, [...face(-0.36), ...face(0.34).reverse()]);
-  const cliff = pen.createLinearGradient(-0.4, 0, 0.4, 0);
-  cliff.addColorStop(0, '#35708a');
-  cliff.addColorStop(1, '#0a2130');
-  pen.fillStyle = cliff;
-  pen.fill();
-  outline(pen, 0.07);
-  for (let chip = 0; chip < 22; chip += 1) {
-    const [x, z] = [-0.26 + random() * 0.48, (random() * 2 - 1) * 0.9];
-    trace(
-      pen,
-      [
-        [x, z],
-        [x + 0.05 + random() * 0.12, z + (random() - 0.5) * 0.08],
-      ],
-      false,
-    );
-    outline(pen, 0.03, 'rgb(140 205 230 / 35%)');
-  }
-  // Nearly tight on the rock, then loose on the ground.
+  const floor = slip(pen, size, 0.03, random);
+  // The wall is the one of the tile under it, in the same place and at the same size.
+  pen.save();
+  trace(pen, floor);
+  pen.clip();
+  pen.scale(1 / REACH, 1 / REACH);
+  pen.translate(-1, 0);
+  if (on === 'slide') {
+    pen.rotate(Math.PI);
+    slide(pen, random);
+  } else ledge(pen, random);
+  pen.restore();
+  const top = (WALL.top - 1) / REACH;
   const rope = () => {
     pen.beginPath();
-    pen.moveTo(-0.72, -0.05);
-    pen.quadraticCurveTo(-0.2, -0.14, 0.36, 0.02);
-    pen.bezierCurveTo(0.66, 0.12, 0.92, 0.06, 0.86, -0.2);
-    pen.bezierCurveTo(0.8, -0.48, 0.44, -0.4, 0.5, -0.14);
-    pen.bezierCurveTo(0.54, 0.06, 0.78, 0.2, 0.66, 0.48);
+    pen.moveTo(0.6, -0.04);
+    pen.quadraticCurveTo(0.2, -0.16, top, -0.02);
+    pen.bezierCurveTo(top - 0.25, 0.08, -0.68, -0.06, -0.86, 0.06);
   };
   rope();
   outline(pen, 0.2);
@@ -807,15 +804,16 @@ export function printRope(pen: Pen, size: number) {
   pen.setLineDash([]);
   // Knots to hold on to, and the anchor.
   for (const [x, z] of [
-    [-0.24, -0.09],
-    [0.1, -0.05],
+    [top - 0.16, 0.02],
+    [top - 0.4, 0],
+    [-0.86, 0.06],
   ]) {
     disc(pen, x, z, 0.125, INK.line);
     disc(pen, x, z, 0.082, PAINT.rope);
   }
-  disc(pen, -0.74, -0.05, 0.19, INK.line);
-  disc(pen, -0.74, -0.05, 0.135, '#e4eef2');
-  disc(pen, -0.74, -0.05, 0.055, INK.line);
+  disc(pen, 0.62, -0.04, 0.19, INK.line);
+  disc(pen, 0.62, -0.04, 0.135, '#e4eef2');
+  disc(pen, 0.62, -0.04, 0.055, INK.line);
   rim(pen);
   pen.restore();
 }
