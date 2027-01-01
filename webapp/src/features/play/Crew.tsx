@@ -6,7 +6,10 @@ import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
 import { Icon } from '../../shared/Icon';
 import { Lives } from '../../shared/Lives';
+import { GlanceSheet } from '../../shared/GlanceSheet';
 import { Pawn } from '../../shared/Pawn';
+import { RoleCard } from '../../shared/RoleCard';
+import { useGlance } from '../../shared/useGlance';
 import styles from './Side.module.css';
 import { useExplorerName } from './useExplorerName';
 
@@ -16,12 +19,26 @@ interface CrewProps {
   you: number | null;
 }
 
-/** The team, in the order of the round: whoever opens it first. */
+/** Beside the row it is about, and never out of the screen. */
+function besideItsRow(sheet: HTMLDivElement | null) {
+  const row = sheet?.parentElement?.querySelector('[aria-expanded="true"]');
+  if (!sheet || !row) return;
+  const lowest = window.innerHeight - sheet.offsetHeight - 12;
+  const top = Math.min(row.getBoundingClientRect().top, lowest);
+  sheet.style.setProperty('--top', `${Math.max(top, 12)}px`);
+}
+
+/**
+ * The team, in the order of the round: whoever opens it first. The card of an explorer is shown
+ * from their row.
+ */
 export function Crew({ view, lobby, you }: CrewProps) {
   const { t } = useTranslation();
   const nameOf = useExplorerName(view);
   const { first } = view.turn;
   const active = activeSeat(view);
+  const glance = useGlance<number>();
+  const seen = view.explorers.find(({ seat }) => seat === glance.open?.key);
   const order = [...view.explorers.slice(first), ...view.explorers.slice(0, first)];
   const stateOf = ({ status, pos, hidden }: Explorer) => {
     if (status === 'taken') return t('board.taken');
@@ -47,7 +64,18 @@ export function Crew({ view, lobby, you }: CrewProps) {
             away && t('lobby.away'),
           ];
           return (
-            <li key={seat} aria-current={seat === active} data-status={status}>
+            <li
+              key={seat}
+              aria-current={seat === active}
+              data-status={status}
+              {...glance.hover(seat)}
+            >
+              <button
+                type="button"
+                className={styles.open}
+                aria-label={t('board.sheet', { role: t(`role.${role}.name`) })}
+                {...glance.press(seat)}
+              />
               <Pawn role={role} className={styles.pawn} />
               <span>
                 <strong>{nameOf(seat)}</strong>
@@ -68,6 +96,19 @@ export function Crew({ view, lobby, you }: CrewProps) {
           );
         })}
       </ol>
+      {seen && glance.open && (
+        <GlanceSheet
+          key={seen.seat}
+          ref={besideItsRow}
+          label={t('board.sheet', { role: t(`role.${seen.role}.name`) })}
+          pinned={glance.open.pinned}
+          onClose={glance.close}
+          className={styles.sheet}
+          {...glance.hover(seen.seat)}
+        >
+          <RoleCard role={seen.role} />
+        </GlanceSheet>
+      )}
     </section>
   );
 }

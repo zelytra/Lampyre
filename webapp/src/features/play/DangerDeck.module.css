@@ -1,0 +1,46 @@
+/* Under the deck, in the layer of the card, which says how wide it is. */
+.open {
+  position: absolute;
+  top: calc(var(--deck-edge) + var(--deck-width) * 1.4 + 1rem);
+  left: var(--deck-side);
+  width: var(--deck-width);
+  min-height: var(--touch);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(5 14 22 / 82%);
+  color: var(--on-cloth);
+  font-size: 0.95rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.open:hover {
+  background: var(--card-high);
+}
+
+.sheet {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: var(--card);
+  box-shadow: var(--raised);
+  color: var(--ink);
+}
+
+.title {
+  composes: banner from '../../styles/banner.module.css';
+  margin-bottom: var(--space-2);
+  font-size: 1.15rem;
+}
+
+@media (min-width: 64rem) {
+  .sheet {
+    position: absolute;
+    top: var(--space-4);
+    /* Beside the deck. */
+    left: 11.25rem;
+    width: 23rem;
+    max-width: calc(100% - 12rem);
+    max-height: calc(100% - 2rem);
+  }
+}

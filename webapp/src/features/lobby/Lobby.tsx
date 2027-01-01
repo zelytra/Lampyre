@@ -15,7 +15,7 @@ import { Toast } from '../../shared/Toast';
 import banner from '../../styles/banner.module.css';
 import fields from '../../styles/fields.module.css';
 import styles from './Lobby.module.css';
-import { RoleCard } from './RoleCard';
+import { RoleCard } from '../../shared/RoleCard';
 
 const DIFFICULTIES: Difficulty[] = ['calm', 'steady', 'ruthless'];
 const LOOK = {

@@ -1,6 +1,6 @@
-import type { Role } from '../../../protocol/Role';
-import type { Print } from '../../../scene/survey';
-import type { IconName } from '../../../shared/icons';
+import type { Role } from '../../protocol/Role';
+import type { Print } from '../../scene/survey';
+import type { IconName } from '../icons';
 import type { Move, Pose } from './stage';
 
 /** What a sign says of its icon: it is lost, won, kept, or of no use. */

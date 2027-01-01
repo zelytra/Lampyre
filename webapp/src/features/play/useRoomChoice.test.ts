@@ -83,3 +83,13 @@ test('a teammate sees the room where it is held, turning the short way', () => {
   rerender({ hold: { offer: 0, at: NORTH, rotation: 0 } });
   expect(result.current).toMatchObject({ offer: 0, at: EAST });
 });
+
+test('a room that fits in one way only is not turned round to come back to the same', () => {
+  const { result } = renderHook(() => useRoomChoice(pending, null, null));
+  expect(result.current.fixed).toBe(false);
+  act(() => result.current.swap());
+  act(() => result.current.moveTo(NORTH));
+  expect(result.current.fixed).toBe(true);
+  act(() => result.current.turn(1));
+  expect(result.current.turns).toBe(0);
+});

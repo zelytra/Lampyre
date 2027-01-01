@@ -1,0 +1,39 @@
+.list {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 1.9rem 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  line-height: 1.25;
+}
+
+.list li > svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.list li[aria-current='true'] {
+  border-color: var(--sun);
+  background: var(--card-high);
+}
+
+.about {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.current {
+  padding: 0 0.4em;
+  border-radius: 4px;
+  background: var(--sun);
+  color: var(--sun-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}

@@ -1,4 +1,4 @@
-import { ROLES } from '../../../shared/roles';
+import { ROLES } from '../roles';
 import { type Actor, SCENES } from './scenes';
 
 const all = ROLES.flatMap((role) =>

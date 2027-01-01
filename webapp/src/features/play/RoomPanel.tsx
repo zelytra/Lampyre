@@ -63,7 +63,8 @@ export function RoomPanel(props: RoomPanelProps) {
       </div>
       {playable ? (
         <>
-          <p className={styles.hint}>{t(refuse ? 'advice.drawAgain' : 'room.hint')}</p>
+          {refuse && <p className={styles.hint}>{t('advice.drawAgain')}</p>}
+          {!refuse && !choice.fixed && <p className={styles.hint}>{t('room.hint')}</p>}
           {spots.length > 1 && (
             <div className={styles.spots} role="group" aria-label={t('room.where')}>
               {spots.map((spot) => (
@@ -78,10 +79,14 @@ export function RoomPanel(props: RoomPanelProps) {
               ))}
             </div>
           )}
-          <div className={styles.turns}>
-            <Button onClick={() => turn(-1)}>{t('room.left')}</Button>
-            <Button onClick={() => turn(1)}>{t('room.right')}</Button>
-          </div>
+          {choice.fixed ? (
+            <p>{t('room.oneWay')}</p>
+          ) : (
+            <div className={styles.turns}>
+              <Button onClick={() => turn(-1)}>{t('room.left')}</Button>
+              <Button onClick={() => turn(1)}>{t('room.right')}</Button>
+            </div>
+          )}
           {pending.offers.length > 1 && <Button onClick={choice.swap}>{t('room.other')}</Button>}
           {redraw && (
             <Button

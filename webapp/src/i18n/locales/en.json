@@ -430,6 +430,14 @@
     "where": "Where to place it",
     "left": "Turn left",
     "right": "Turn right",
+    "oneWay": "It has to open on your room: here, there is only one way to lay it.",
+    "state": {
+      "flooded": "Flooded: one has to swim in, for [action 2].",
+      "spores": "The gas is out: going in costs [life 2].",
+      "rubble": "Caved in: it has to be cleared before one goes in.",
+      "roped": "A rope is fixed: one goes both ways.",
+      "blasted": "A wall is blown open: one goes through."
+    },
     "other": "See the other room",
     "redraw_one": "Throw it back ({{count}} left)",
     "redraw_other": "Throw it back ({{count}} left)",
@@ -455,6 +463,10 @@
     "exitNear": "The way out is close",
     "kept": "In reserve: {{feature}}",
     "outOf": "{{value}} / {{total}}",
+    "sheet": "Card: {{role}}",
+    "cheatSheet": "Cheat sheet",
+    "dangers": "What the dangers do",
+    "current": "In force",
     "crew": "Turn order",
     "breath": "{{breath}} lives of {{max}}",
     "first": "opens the round",
@@ -571,7 +583,7 @@
     "prowlersTitle": "The prowlers",
     "prowlers": "A Prowl card brings one out, from the free den that is the closest to one of you. There are never more than 3. They go for the closest explorer, 7 rooms away at most, and only walls stop them. A prowler with nobody that close leaves. Of two explorers as close, they prefer the lower rank, written on the card of each. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
     "echoesTitle": "The dangers",
-    "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
+    "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom. Rest the mouse on a room, or keep a finger on it, to know what it does. Press a teammate to see their card."
   },
   "risk": {
     "prowlerAhead": "A prowler is there: it would bring you down",

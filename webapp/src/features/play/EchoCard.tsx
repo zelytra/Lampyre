@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { artOf } from '../../art/art';
 import type { Cue } from '../../game/store';
@@ -7,6 +7,7 @@ import type { GameView } from '../../protocol/GameView';
 import { CaveArt } from '../../shared/CaveArt';
 import { Marked } from '../../shared/Marked';
 import { spoken } from '../../shared/marks';
+import type { Hover } from '../../shared/useGlance';
 import styles from './EchoCard.module.css';
 import { EchoDrawing } from './EchoDrawing';
 
@@ -24,13 +25,17 @@ const CAVES = Object.keys(TINT);
 interface EchoCardProps {
   view: GameView;
   cue: Cue | null;
+  /** What the mouse does on the card. */
+  hover?: Hover;
+  /** What lies by the deck. */
+  children?: ReactNode;
 }
 
 /**
  * The deck of the pit. At the end of a round a card is drawn and turned over in the middle of the
  * board, then it stays on the deck until the next one: everybody knows what is going on.
  */
-export function EchoCard({ view, cue }: EchoCardProps) {
+export function EchoCard({ view, cue, hover, children }: EchoCardProps) {
   const { t } = useTranslation();
   /** The cue of the last draw: another card is another element, and is turned over. */
   const [draw, setDraw] = useState(0);
@@ -47,6 +52,7 @@ export function EchoCard({ view, cue }: EchoCardProps) {
   return (
     <div className={styles.layer}>
       <span className={styles.deck} aria-hidden="true" />
+      {children}
       {echo && (
         <button
           key={draw}
@@ -57,6 +63,7 @@ export function EchoCard({ view, cue }: EchoCardProps) {
           aria-label={t('board.card', { echo: t(`echo.${echo}.name`) })}
           aria-describedby="echo-about"
           onClick={() => setReadDraw(reading ? null : draw)}
+          {...(stage === 'kept' && hover)}
         >
           <span className={styles.faces}>
             <span className={styles.front}>
