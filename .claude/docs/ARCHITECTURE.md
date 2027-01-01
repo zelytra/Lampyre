@@ -45,9 +45,13 @@ makes the guidance trustworthy: the interface shows the engine's own reasons.
   message of each connection, never in the URL, which proxies write to their logs.
 - **A connection that drops** comes back by itself. The server answers with a full `welcome`, so
   there is nothing to catch up on. The others can skip the turn of somebody who is absent.
-- **Sessions live in memory.** A restart ends every game, and a second replica would not know the
-  sessions of the first. This is why the chart runs exactly one pod. Keeping games across a restart
-  would take a store for them, which nobody has needed yet.
+- **Sessions live in memory**, with a copy on disk. A second replica would not know the sessions of
+  the first: this is why the chart runs exactly one pod. `save.rs` writes them to the file named by
+  `LAMPYRE_SAVE` every minute and on the way out, and the next process takes them back. Without that
+  variable, as on a developer's machine, the games end with the process. The file holds the seat
+  tokens and the order of the rooms: it is never served.
+- **A new version reads the games of the previous one.** A change to the fields of `Game` that
+  cannot read them costs the games in progress, each on its own, and nothing else.
 
 ## Web app: `webapp/src`
 

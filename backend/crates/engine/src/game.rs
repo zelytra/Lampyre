@@ -254,7 +254,9 @@ pub enum RuleError {
     BadSeats,
 }
 
-#[derive(Debug, Clone)]
+/// Serialized whole, secrets included: for keeping a game, never for showing it. Players are sent
+/// the [view](Game::view).
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Game {
     pub(crate) rng: ChaCha8Rng,
     pub(crate) tiles: Vec<Tile>,

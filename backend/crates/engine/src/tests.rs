@@ -89,6 +89,26 @@ fn the_same_seed_gives_the_same_game() {
 }
 
 #[test]
+fn a_saved_game_goes_on_as_the_original_would_have() {
+    let mut original = game(&[Role::Surveyor, Role::Whistler]);
+    let follow = |game: &mut Game| {
+        let advice = game.advice()?;
+        Some(game.apply(game.active_seat(), advice.action).unwrap())
+    };
+    // Stop with a room in hand: the moment a game holds the most.
+    while !original.awaits_room() || original.tiles.len() < 12 {
+        follow(&mut original).expect("the game is still running");
+    }
+    let saved = serde_json::to_string(&original).unwrap();
+    let mut resumed: Game = serde_json::from_str(&saved).unwrap();
+    assert_eq!(resumed.view(), original.view());
+    while let Some(events) = follow(&mut original) {
+        assert_eq!(follow(&mut resumed), Some(events));
+    }
+    assert_eq!(resumed.view(), original.view());
+}
+
+#[test]
 fn only_the_explorer_whose_turn_it_is_can_act() {
     let mut game = game(&[Role::Dowser, Role::Whistler]);
     let refused = Err(RuleError::Blocked(Block::NotYourTurn));

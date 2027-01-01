@@ -1,6 +1,7 @@
 //! HTTP and WebSocket front of the game.
 
 mod protocol;
+pub mod save;
 mod session;
 mod socket;
 mod store;

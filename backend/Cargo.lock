@@ -569,6 +569,7 @@ checksum = "436542124ba846055e06bed3f40c2705a86c310daa8bb89c8304ff34f0e4a69c"
 dependencies = [
  "ppv-lite86",
  "rand_core 0.10.1",
+ "serde",
 ]
 
 [[package]]
