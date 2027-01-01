@@ -555,7 +555,7 @@
     "dieTitle": "Le dé",
     "die": "Un jet réussit sur [die 4]. Se cacher réussit à coup sûr à la troisième manche de suite.",
     "prowlersTitle": "Les rôdeurs",
-    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. À distance égale, ils préfèrent le rang le plus bas, écrit sur la carte de chacun. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
+    "prowlers": "Une carte Rôde en fait sortir un, de la tanière libre la plus proche de l'un de vous. Il n'y en a jamais plus de 3. Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Un rôdeur qui n'a personne à cette distance s'en va. À distance égale, ils préfèrent le rang le plus bas, écrit sur la carte de chacun. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
     "echoesTitle": "Les dangers",
     "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case bleue pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
   },

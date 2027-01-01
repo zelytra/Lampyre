@@ -555,7 +555,7 @@
     "dieTitle": "The die",
     "die": "A roll passes on [die 4]. Hiding cannot fail on the third round in a row.",
     "prowlersTitle": "The prowlers",
-    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Of two explorers as close, they prefer the lower rank, written on the card of each. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
+    "prowlers": "A Prowl card brings one out, from the free den that is the closest to one of you. There are never more than 3. They go for the closest explorer, 7 rooms away at most, and only walls stop them. A prowler with nobody that close leaves. Of two explorers as close, they prefer the lower rank, written on the card of each. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
     "echoesTitle": "The dangers",
     "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
   },
