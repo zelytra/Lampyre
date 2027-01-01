@@ -1,0 +1,7 @@
+apiVersion: v2
+name: lampyre
+description: Lampyre, a cooperative cave exploration game (web app and game server)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/zelytra/not-subterra

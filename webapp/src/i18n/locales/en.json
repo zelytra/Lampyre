@@ -1,0 +1,304 @@
+{
+  "app": {
+    "name": "Lampyre",
+    "tagline": "A pit that devours light, and you at the end of the rope.",
+    "loading": "Going down…",
+    "close": "Close"
+  },
+  "home": {
+    "pitch": "A cooperative game for 1 to 6 players. The lift cable has snapped: find the other way out before the pit closes.",
+    "name": "Your explorer name",
+    "open": "Start an expedition",
+    "or": "or",
+    "code": "Invitation code",
+    "join": "Join",
+    "rules": "Read the rules"
+  },
+  "join": {
+    "title": "They are waiting for you down there",
+    "invited": "Expedition {{code}}, with {{names}}.",
+    "submit": "Join the expedition",
+    "back": "Back to home"
+  },
+  "failure": {
+    "badName": "Pick a name of 1 to 20 characters.",
+    "unknownSession": "No expedition has this code. Check it, or start your own.",
+    "sessionFull": "This expedition already has six explorers.",
+    "gameRunning": "This expedition has already gone down. Wait for its next game.",
+    "serverFull": "Too many expeditions are under way. Try again in a few minutes.",
+    "network": "The server is not answering. Check your connection, then try again."
+  },
+  "link": {
+    "connecting": "Connecting…",
+    "lost": "Connection lost. Bringing you back to the game…",
+    "gone": "You are no longer part of this expedition."
+  },
+  "lobby": {
+    "title": "Surface camp",
+    "invite": "Invite your team",
+    "inviteHint": "Send this link, or read the code aloud.",
+    "copy": "Copy the link",
+    "copied": "Link copied",
+    "crew_one": "{{count}} explorer",
+    "crew_other": "{{count}} explorers",
+    "host": "Expedition leader",
+    "you": "you",
+    "away": "away",
+    "remove": "Remove {{name}}",
+    "roles": "Choose your role",
+    "takenBy": "Taken by {{name}}",
+    "difficulty": "Difficulty",
+    "start": "Go down",
+    "waiting": "The expedition leader will start the descent.",
+    "leave": "Leave"
+  },
+  "difficulty": {
+    "calm": { "name": "Calm", "about": "6 breaths, light and oil. To learn." },
+    "steady": {
+      "name": "Steady",
+      "about": "6 breaths, fewer supplies and silences. The intended experience."
+    },
+    "ruthless": { "name": "Ruthless", "about": "5 breaths, little oil, and plenty of prowlers." }
+  },
+  "role": {
+    "lamplighter": {
+      "name": "Lamplighter",
+      "about": "Her first lantern of each turn is free."
+    },
+    "surveyor": {
+      "name": "Surveyor",
+      "about": "Draws two rooms instead of one, and picks."
+    },
+    "dowser": {
+      "name": "Dowser",
+      "about": "Water does not slow her and floods do not hurt her."
+    },
+    "timberer": {
+      "name": "Timberer",
+      "about": "Clears rubble for 1 action, and shores up faults for good."
+    },
+    "herbalist": {
+      "name": "Herbalist",
+      "about": "Rescues for 3 breaths, and does not fear spores."
+    },
+    "whistler": {
+      "name": "Whistler",
+      "about": "Dazes a prowler up to 3 rooms away."
+    }
+  },
+  "feature": {
+    "lift": { "name": "Lift", "about": "Always safe, but its cable has snapped." },
+    "gallery": { "name": "Gallery", "about": "Nothing to fear from the room itself." },
+    "basin": { "name": "Basin", "about": "A flood fills it." },
+    "fault": { "name": "Fault", "about": "A tremor makes it collapse." },
+    "spores": {
+      "name": "Mushroom grotto",
+      "about": "Its spores reach the connected rooms too."
+    },
+    "den": { "name": "Den", "about": "A prowler may come out of it." },
+    "hearth": { "name": "Hearth", "about": "Once relit, it is always safe." },
+    "skylight": { "name": "Skylight", "about": "The way out. Always safe." }
+  },
+  "echo": {
+    "silence": { "name": "Silence", "about": "The waters recede." },
+    "flood": { "name": "Flood", "about": "Nearby basins fill up." },
+    "tremor": { "name": "Tremor", "about": "Nearby faults collapse." },
+    "spores": { "name": "Spores", "about": "Nearby mushroom grottos burst." },
+    "prowl": { "name": "Prowl", "about": "Prowlers come out and move." },
+    "draft": { "name": "Draft", "about": "It takes your oil, or your breath." }
+  },
+  "action": {
+    "move": "Move: {{room}}",
+    "run": "Run: {{room}}",
+    "reveal": "Reveal",
+    "explore": "Explore",
+    "place": "Place the room",
+    "placeLantern": "Place a lantern",
+    "takeLantern": "Take the lantern back",
+    "lightHearth": "Light the hearth",
+    "clear": "Clear: {{room}}",
+    "rescue": "Rescue {{name}}",
+    "rest": "Rest",
+    "shore": "Shore up the fault",
+    "whistle": "Whistle at the prowler",
+    "burnOil": "Burn oil (+1 action)",
+    "ascend": "Go up",
+    "endTurn": "End the turn"
+  },
+  "side": {
+    "0": "east",
+    "1": "south",
+    "2": "west",
+    "3": "north"
+  },
+  "block": {
+    "gameOver": "The game is over",
+    "notYourTurn": "It is not your turn",
+    "placeRoomFirst": "Place the room you found first",
+    "notEnoughActions": "Not enough actions left",
+    "rubble": "Rubble blocks the room",
+    "stackEmpty": "There is no room left to find",
+    "noFreeExit": "This room has no exit left to the unknown",
+    "alreadyBright": "The room is already lit",
+    "roomFlooded": "The room is flooded",
+    "prowlerHere": "There is a prowler in the room",
+    "noLanternLeft": "The lantern reserve is empty",
+    "noLanternHere": "There is no lantern here",
+    "notOnHearth": "You are not on a hearth",
+    "hearthAlreadyLit": "This hearth is already burning",
+    "notOnSkylight": "You are not under the skylight",
+    "fullBreath": "Breath is already full",
+    "roomTooDark": "You need a lit room",
+    "noOilLeft": "There is no oil left",
+    "oilAlreadyBurned": "One dose of oil per turn",
+    "notOnFault": "You are not on a fault",
+    "alreadyShored": "This fault is already shored up",
+    "prowlerTooFar": "The prowler is too far away",
+    "prowlerAlreadyDazed": "It is already dazed"
+  },
+  "refusal": {
+    "impossible": "This action is no longer possible.",
+    "notHost": "Only the expedition leader can do that.",
+    "roleTaken": "This role has just been taken.",
+    "wrongPhase": "Now is not the time.",
+    "notAbsent": "This player is back.",
+    "malformed": "The server did not understand. Reload the page."
+  },
+  "advice": {
+    "title": "Advice",
+    "follow": "Follow",
+    "chooseRoom": "Place the room so that it keeps exits open.",
+    "ascend": "You are under the skylight: go up.",
+    "lightHearth": "You are out of breath on a hearth. Light it: you will be safe there.",
+    "rescueAlly": "A teammate is down here. Get them up.",
+    "reachAlly": "A teammate is down. Go to them.",
+    "catchBreath": "You are out of breath and this room is lit. Rest.",
+    "reachSkylight": "The way out is found. Get to it.",
+    "exploreFurther": "The way out is still to be found. Explore further.",
+    "reachUnexplored": "Reach a room that still opens on the unknown.",
+    "clearTheWay": "Rubble bars the way. Clear it.",
+    "dazeProwler": "A prowler is very close. Whistle to daze it.",
+    "shieldRoom": "This room is threatened. Protect it before ending your turn.",
+    "leaveDanger": "Do not end your turn here: find shelter.",
+    "endTurn": "Nothing more worth doing. End your turn."
+  },
+  "turn": {
+    "yours": "Your turn",
+    "theirs": "{{name}}'s turn",
+    "pit": "The pit answers",
+    "actions_one": "{{count}} action left",
+    "actions_other": "{{count}} actions left",
+    "cost_zero": "free",
+    "cost_one": "{{count}} action",
+    "cost_other": "{{count}} actions",
+    "unknown": "Towards the unknown",
+    "steps": {
+      "act": "Act",
+      "end": "End your turn",
+      "answer": "The pit answers"
+    },
+    "around": "Around you",
+    "here": "On the spot",
+    "burning": "It burns: nothing can strike here any more.",
+    "prowlerAhead": "A prowler is there: -1 breath",
+    "safe": "No room nearby threatens you.",
+    "danger": "What threatens you here: {{echoes}}.",
+    "safeTheirs": "No room nearby threatens {{name}}.",
+    "dangerTheirs": "What threatens {{name}} here: {{echoes}}.",
+    "skip": "Skip the turn of {{name}}, who is away"
+  },
+  "unknown": {
+    "reveal": "You stay here.",
+    "explore": "You go in at once.",
+    "cancel": "Cancel"
+  },
+  "room": {
+    "title": "Room found: {{feature}}",
+    "hint": "Choose its place and which way it faces, on the board or here, then place it.",
+    "where": "Where to place it",
+    "left": "Turn left",
+    "right": "Turn right",
+    "other": "See the other room",
+    "place": "Place it here",
+    "placeAndEnter": "Place it here and go in",
+    "watching": "{{name}} is choosing where to place the room."
+  },
+  "board": {
+    "label": "3D game board",
+    "exit": "Way out",
+    "hidden": "hidden",
+    "found": "found",
+    "card": "Event in play: {{echo}}",
+    "vigil": "Vigil",
+    "echoes": "Echoes left",
+    "oil": "Oil",
+    "lanterns": "Lanterns",
+    "stack": "Rooms to find: {{left}} of {{total}}",
+    "exitNear": "The way out is near",
+    "outOf": "{{value}} / {{total}}",
+    "crew": "Crew",
+    "breath": "{{breath}} breaths out of {{max}}",
+    "down": "down",
+    "ascended": "out",
+    "journal": "Journal",
+    "help": "Help",
+    "recenter": "Recenter the view",
+    "noWebgl": "Your browser cannot draw 3D. Turn WebGL on or try another browser: you can still play with the buttons."
+  },
+  "journal": {
+    "turnStarted": "{{name}}'s turn.",
+    "moved": "{{name}} moves.",
+    "tilePlaced": "New room: {{feature}}.",
+    "lanternPlaced": "A lantern is placed.",
+    "lanternTaken": "A lantern is taken back.",
+    "lanternSpent": "A lantern goes out and shields the room.",
+    "hearthLit": "A hearth blazes up. This room is safe from now on.",
+    "cleared": "The rubble is cleared.",
+    "shored": "The fault is shored up.",
+    "breathGained": "{{name}} catches their breath.",
+    "breathLost": "{{name}} loses breath.",
+    "downed": "{{name}} is down.",
+    "ascended": "{{name}} reaches the surface.",
+    "oilBurned": "A dose of oil is burned.",
+    "oilLost": "A draft takes a dose of oil.",
+    "echoDrawn": "Echo: {{echo}}.",
+    "drained": "The waters recede.",
+    "flooded": "A basin is flooded.",
+    "collapsed": "A fault collapses.",
+    "sporesReleased": "A cloud of spores spreads.",
+    "prowlerSpawned": "A prowler comes out of its den.",
+    "prowlerMoved": "A prowler moves.",
+    "prowlerStruck": "A prowler strikes.",
+    "prowlerDazed": "A prowler is dazed.",
+    "prowlerRecovered": "A prowler comes to its senses.",
+    "vigilPassed": "Vigil {{vigil}}. The pit tightens."
+  },
+  "end": {
+    "whole": "Everybody made it out",
+    "wholeAbout": "You found the skylight, and nobody is missing.",
+    "partial": "A bitter way up",
+    "partialAbout": "The way out was found, but {{names}} did not make it.",
+    "partialAbout_many": "The way out was found, but {{names}} did not make it.",
+    "allDown": "The pit took you",
+    "allDownAbout": "Nobody is left standing. Next time, light the rooms you stop in.",
+    "pitClosed": "The pit closed",
+    "pitClosedAbout": "The last vigil is over. Next time, split up sooner to explore.",
+    "again": "Go again",
+    "waiting": "The expedition leader can start another descent.",
+    "home": "Home"
+  },
+  "help": {
+    "title": "How to play",
+    "goal": "The lift cable has snapped. Another way out, the skylight, hides among the last 5 rooms of the pit. Find it, and all go up.",
+    "turnTitle": "Your turn",
+    "turn": "You have 2 actions. Exploring draws a room and takes you in, revealing draws it while you stay put. You then place it at the exit you like. Moving is one step, and running is 3 for 2 actions, when nothing bars the way. Greyed-out actions say why they are.",
+    "lightTitle": "Light protects",
+    "light": "A lit room resists the pit: its lantern goes out instead, and returns to the reserve.",
+    "echoTitle": "The pit answers",
+    "echo": "At the end of your turn, an echo card is drawn. It strikes the rooms within 2 of you, and stays in view until the next one. Threatened rooms are circled in red.",
+    "echoesTitle": "The echoes",
+    "timeTitle": "Time is short",
+    "time": "When the deck of echoes is empty, a vigil passes. After the last one, the pit closes.",
+    "controls": "Press a golden room to move, a pale one to run, a green one to reveal or explore. Drag to turn the view, pinch or use the wheel to zoom."
+  }
+}

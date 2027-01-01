@@ -1,0 +1,162 @@
+import { create } from 'zustand';
+import { connect, type Connection, type LinkState } from '../net/connection';
+import { forgetTicket } from '../net/tickets';
+import type { Action } from '../protocol/Action';
+import type { ClientMessage } from '../protocol/ClientMessage';
+import type { Event } from '../protocol/Event';
+import type { GameView } from '../protocol/GameView';
+import type { Lobby } from '../protocol/Lobby';
+import type { Refusal } from '../protocol/Refusal';
+import type { ServerMessage } from '../protocol/ServerMessage';
+import type { Ticket } from '../protocol/Ticket';
+import { applyEvent, durationOf } from './playback';
+
+/** An event on stage, numbered so that two identical ones in a row are still two. */
+export interface Cue {
+  id: number;
+  event: Event;
+}
+
+interface Update {
+  events: Event[];
+  view: GameView;
+}
+
+const JOURNAL_LENGTH = 40;
+/** Updates waiting behind the one on stage before the playback stops lingering on each. */
+const HURRY_FROM = 2;
+
+export interface GameState {
+  link: LinkState;
+  /** The seat was removed, or the server no longer knows it. */
+  gone: boolean;
+  seat: number | null;
+  lobby: Lobby | null;
+  /** The board as drawn: behind the server's while events are being played. */
+  shown: GameView | null;
+  cue: Cue | null;
+  journal: Cue[];
+  /** True while events are played: nothing can be clicked until the board has caught up. */
+  busy: boolean;
+  refusal: { id: number; reason: Refusal } | null;
+
+  join: (ticket: Ticket) => () => void;
+  receive: (message: ServerMessage) => void;
+  send: (message: ClientMessage) => void;
+  act: (action: Action) => void;
+}
+
+let connection: Connection | null = null;
+let waiting: Update[] = [];
+/** Changes whenever what is on stage is thrown away, so that a playback in progress stops. */
+let stage = 0;
+let nextId = 0;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const prefersReducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const useGame = create<GameState>()((set, get) => {
+  const clearStage = () => {
+    stage += 1;
+    waiting = [];
+  };
+
+  const play = async () => {
+    const mine = stage;
+    set({ busy: true });
+    for (let update = waiting.shift(); update; update = waiting.shift()) {
+      for (const event of update.events) {
+        const cue = { id: (nextId += 1), event };
+        set(({ shown, journal }) => ({
+          shown: shown && applyEvent(shown, event),
+          cue,
+          journal: [...journal, cue].slice(-JOURNAL_LENGTH),
+        }));
+        const pace = waiting.length >= HURRY_FROM || prefersReducedMotion() ? 0.25 : 1;
+        await pause(durationOf(event) * pace);
+        if (mine !== stage) return;
+      }
+      // The server's word is final, whatever the playback made of the events.
+      set({ shown: update.view, cue: null });
+    }
+    set({ busy: false });
+  };
+
+  return {
+    link: 'connecting',
+    gone: false,
+    seat: null,
+    lobby: null,
+    shown: null,
+    cue: null,
+    journal: [],
+    busy: false,
+    refusal: null,
+
+    join: (ticket) => {
+      clearStage();
+      set({
+        link: 'connecting',
+        gone: false,
+        seat: null,
+        lobby: null,
+        shown: null,
+        cue: null,
+        journal: [],
+        busy: false,
+        refusal: null,
+      });
+      const mine = connect(ticket, {
+        onMessage: (message) => {
+          if (message.type === 'gone') forgetTicket(ticket.code);
+          get().receive(message);
+        },
+        onState: (link) => set({ link }),
+      });
+      connection = mine;
+      return () => {
+        mine.close();
+        if (connection === mine) connection = null;
+        clearStage();
+      };
+    },
+
+    receive: (message) => {
+      switch (message.type) {
+        case 'welcome':
+          // A snapshot: whatever was on stage is already part of it.
+          clearStage();
+          set({
+            seat: message.seat,
+            lobby: message.lobby,
+            shown: message.game,
+            cue: null,
+            busy: false,
+          });
+          return;
+        case 'lobby':
+          set({ lobby: message.lobby });
+          if (message.lobby.phase === 'gathering') {
+            clearStage();
+            set({ shown: null, cue: null, journal: [], busy: false });
+          }
+          return;
+        case 'update':
+          if (!get().shown) set({ shown: message.view });
+          waiting.push({ events: message.events, view: message.view });
+          if (!get().busy) void play();
+          return;
+        case 'refused':
+          set({ refusal: { id: (nextId += 1), reason: message.reason } });
+          return;
+        case 'gone':
+          clearStage();
+          set({ gone: true });
+      }
+    },
+
+    send: (message) => connection?.send(message),
+    act: (action) => connection?.send({ type: 'act', action }),
+  };
+});

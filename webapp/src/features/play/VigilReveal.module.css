@@ -1,0 +1,29 @@
+.reveal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: var(--space-2);
+  align-content: center;
+  justify-items: center;
+  padding: var(--space-4);
+  background: radial-gradient(closest-side, rgb(8 13 16 / 88%), rgb(8 13 16 / 0%));
+  font-size: 1.25rem;
+  text-align: center;
+  pointer-events: none;
+  animation: surge var(--motion-duration-long) var(--motion-ease);
+}
+
+.reveal strong {
+  color: var(--danger);
+  font-family: var(--font-title);
+  font-size: clamp(3rem, 11vw, 5.5rem);
+  font-weight: 600;
+  line-height: 0.95;
+}
+
+@keyframes surge {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}

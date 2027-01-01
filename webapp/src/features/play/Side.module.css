@@ -1,0 +1,67 @@
+.crew,
+.journal {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.crew li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about {
+  display: block;
+  color: var(--mist);
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.crew li {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.crew li > span:nth-of-type(1) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.crew li[aria-current='true'] {
+  border-color: var(--flame);
+}
+
+.crew li[data-status='down'] strong {
+  color: var(--danger);
+}
+
+.breath {
+  display: flex;
+  gap: 3px;
+}
+
+.breath span {
+  width: 0.7rem;
+  height: 1.1rem;
+  border: 2px solid var(--moss);
+  border-radius: 3px;
+}
+
+.breath span[data-left='true'] {
+  background: var(--moss);
+}
+
+.journal {
+  gap: var(--space-1);
+  color: var(--mist);
+}
+
+.journal li[data-turn='true'] {
+  margin-top: var(--space-2);
+  color: var(--chalk);
+  font-weight: 700;
+}

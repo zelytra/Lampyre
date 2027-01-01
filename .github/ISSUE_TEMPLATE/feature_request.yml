@@ -1,0 +1,16 @@
+name: Feature request
+description: An idea to make Lampyre better.
+title: 'feat: '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: What is missing or frustrating today? Start from the problem rather than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea

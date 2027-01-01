@@ -1,0 +1,24 @@
+# Staging. Everything here is public: this chart has no secret.
+domain: not.subterra.zelytra.fr
+
+image:
+  registry: ghcr.io/zelytra
+  # Set by cd.yml to the commit being deployed.
+  tag: latest
+
+ingress:
+  className: traefik
+  clusterIssuer: letsencrypt-prod
+  # Where the ingress controller runs: the only place the pods can be reached from.
+  namespace: kube-system
+
+# False keeps an instance out of search engines.
+indexable: false
+
+resources:
+  backend:
+    requests: { cpu: 20m, memory: 16Mi }
+    limits: { memory: 128Mi }
+  webapp:
+    requests: { cpu: 10m, memory: 16Mi }
+    limits: { memory: 64Mi }

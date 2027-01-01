@@ -1,0 +1,33 @@
+.dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-5);
+  overflow-y: auto;
+  border: 1px solid var(--slate-line);
+  border-radius: var(--radius);
+  background: var(--slate);
+  color: var(--chalk);
+}
+
+.dialog[open] {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.dialog::backdrop {
+  background: rgb(4 7 9 / 75%);
+}
+
+.dialog h2 {
+  font-size: 2rem;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.body h3 {
+  color: var(--flame);
+  font-size: 1.1rem;
+}

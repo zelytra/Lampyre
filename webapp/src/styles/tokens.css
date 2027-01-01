@@ -1,0 +1,30 @@
+:root {
+  --abyss: #080d10;
+  --slate: #121b20;
+  --slate-raised: #1b282f;
+  --slate-line: #33464f;
+  --chalk: #f1efe6;
+  --mist: #a9bcc3;
+  --flame: #ffb347;
+  --flame-ink: #2a1703;
+  --moss: #6fe3c4;
+  --danger: #ff7a70;
+
+  --font-body: 'Alegreya Sans', system-ui, sans-serif;
+  --font-title: 'Grenze Gotisch', 'Alegreya Sans', serif;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+
+  --radius: 0.5rem;
+  --radius-pill: 999px;
+  --touch: 2.75rem;
+
+  --motion-duration-short: 140ms;
+  --motion-duration-long: 420ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+}

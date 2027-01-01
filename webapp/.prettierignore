@@ -1,0 +1,4 @@
+dist
+package-lock.json
+src/protocol
+src/test/transcript.json

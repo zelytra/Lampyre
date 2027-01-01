@@ -1,0 +1,10 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.woff binary
+*.woff2 binary
+
+# Generated: collapsed in a pull request, still compared by CI.
+webapp/src/protocol/** linguist-generated=true
+webapp/src/test/transcript.json linguist-generated=true

@@ -1,22 +1,60 @@
+# Grouped, so that updates come as a few pull requests to review rather than a stream.
 version: 2
-updates:
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/webapp" # Location of package manifests
-    schedule:
-      interval: "monthly"
-    groups:
-      npm:
-        applies-to: version-updates
-        patterns:
-        - "*"
-  - package-ecosystem: "maven" # See documentation for possible values
-    directory: "/backend" # Location of package manifests
-    schedule:
-      interval: "monthly"
-    groups:
-      npm:
-        applies-to: version-updates
-        patterns:
-        - "*"
-    
 
+updates:
+  # Actions are pinned by commit, with the version in a comment: Dependabot rewrites both.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ['*']
+
+  - package-ecosystem: cargo
+    directory: /backend
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      backend:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /webapp
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      webapp:
+        update-types: [minor, patch]
+        patterns: ['*']
+      webapp-majors:
+        update-types: [major]
+        patterns: ['*']
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet, and eslint-plugin-react, which
+      # guards the user-facing copy, still peers on ESLint 9.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@eslint/js'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directories: [/backend, /webapp]
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      images:
+        patterns: ['*']
