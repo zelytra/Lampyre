@@ -88,61 +88,21 @@
   align-content: start;
 }
 
-.role {
+/* On a phone the cards are dealt side by side: one fills the screen, the next one shows. */
+.deck {
   display: grid;
-  grid-template-columns: 5.5rem 1fr;
+  grid-auto-columns: min(19rem, 80vw);
+  grid-auto-flow: column;
   gap: var(--space-3);
-  align-items: center;
-  overflow: hidden;
-  padding: 0 var(--space-3) 0 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: var(--slate);
-  text-align: left;
-  cursor: pointer;
+  overflow-x: auto;
+  padding: var(--space-2) max(var(--space-4), 6vw) var(--space-3);
+  margin-inline: calc(-1 * max(var(--space-4), 6vw));
+  scroll-padding-inline: max(var(--space-4), 6vw);
+  scroll-snap-type: x mandatory;
 }
 
-/* They wait in the dark, and come into the light when they are chosen. */
-.portrait {
-  overflow: hidden;
-  height: 6rem;
-  background: radial-gradient(circle at 50% 75%, #17587a, var(--slate-raised) 75%);
-  filter: brightness(0.6) saturate(0.65);
-  transition: filter var(--motion-duration-long) var(--motion-ease);
-}
-
-.portrait img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 12%;
-  scale: 1.55;
-  transform-origin: 50% 32%;
-}
-
-.role strong {
-  font-size: 1.15rem;
-}
-
-.role:hover:not(:disabled) .portrait,
-.role[aria-pressed='true'] .portrait {
-  filter: none;
-}
-
-.role:hover:not(:disabled) {
-  border-color: var(--edge);
-}
-
-.role:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.role[aria-pressed='true'],
-.difficulties label[data-checked='true'] {
-  border-color: var(--glow);
-  background: var(--slate-raised);
+.deck > * {
+  scroll-snap-align: start;
 }
 
 .difficulties label {
@@ -154,6 +114,11 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: var(--slate);
+}
+
+.difficulties label[data-checked='true'] {
+  border-color: var(--glow);
+  background: var(--slate-raised);
 }
 
 .difficulties input {
@@ -188,9 +153,9 @@
 
 @media (min-width: 60rem) {
   .page {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
     grid-template-rows: auto auto auto 1fr;
-    padding-inline: max(6vw, calc((100% - 72rem) / 2));
+    padding-inline: max(4vw, calc((100% - 96rem) / 2));
   }
 
   .header {
@@ -200,30 +165,14 @@
   .roles {
     grid-row: 2 / span 3;
     grid-column: 1;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--space-3);
   }
 
-  .roles > p {
-    grid-column: 1 / -1;
-  }
-
-  .role {
-    grid-template-rows: auto 1fr;
-    grid-template-columns: 1fr;
-    align-items: start;
-    padding: 0 0 var(--space-3);
-  }
-
-  .role > span + span {
-    padding: 0 var(--space-3);
-  }
-
-  .portrait {
-    height: 11rem;
-  }
-
-  .portrait img {
-    scale: 1.1;
+  .deck {
+    grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+    grid-auto-flow: row;
+    gap: var(--space-4);
+    overflow: visible;
+    padding: var(--space-2) 0 0;
+    margin: 0;
   }
 }

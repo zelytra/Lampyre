@@ -49,6 +49,8 @@
     "each": "Une équipe compte 4 à 6 explorateurs : à {{players}}, chacun en mène {{count}}.",
     "alone": "Seul, tu mènes toute l'équipe : de {{min}} à {{max}} explorateurs.",
     "takenBy": "Pris par {{name}}",
+    "chosen": "Choisi",
+    "rankHint": "À distance égale, un rôdeur va vers le rang le plus bas.",
     "difficulty": "Difficulté",
     "start": "Descendre",
     "waiting": "Le chef d'expédition lancera la descente.",
@@ -72,42 +74,154 @@
     "diver": {
       "name": "Plongeur",
       "lives": "[life 3]",
-      "about": "Plonge dans un bassin pour [action 2], et refait surface au tour suivant dans le bassin de son choix. L'eau ne le blesse pas."
+      "rank": "Rang 1",
+      "motto": "L'eau est son raccourci.",
+      "about": "Plonge dans un bassin pour [action 2], et refait surface au tour suivant dans le bassin de son choix. L'eau ne le blesse pas.",
+      "powers": {
+        "first": {
+          "cost": "[action 2]",
+          "name": "Plonger",
+          "about": "Disparaît dans son bassin. Au tour suivant, refait surface dans le bassin de son choix."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Étanche",
+          "about": "Entre en marchant dans un bassin inondé. La crue ne le blesse pas."
+        }
+      }
     },
     "scout": {
       "name": "Éclaireur",
       "lives": "[life 3]",
-      "about": "Peut écarter la salle tirée et prendre la suivante, 3 fois par partie. Les rôdeurs ne lui font rien."
+      "rank": "Jamais visé",
+      "motto": "Il voit tout, et rien ne le voit.",
+      "about": "Peut écarter la salle tirée et prendre la suivante, 3 fois par partie. Les rôdeurs ne lui font rien.",
+      "powers": {
+        "first": {
+          "cost": "Gratuit",
+          "name": "Écarter une salle",
+          "about": "Remet la salle qu'il vient de tirer, et prend la suivante. 3 fois par partie."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Insaisissable",
+          "about": "Les rôdeurs ne le visent pas, et ne le blessent pas."
+        }
+      }
     },
     "geologist": {
       "name": "Géologue",
       "lives": "[life 3]",
-      "about": "Garde une salle en réserve et choisit à chaque tirage. Déblaie pour [action 1], même à travers une paroi."
+      "rank": "Rang 3",
+      "motto": "Il lit la roche comme une carte.",
+      "about": "Garde une salle en réserve et choisit à chaque tirage. Déblaie pour [action 1], même à travers une paroi.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Déblayer",
+          "about": "Retire un éboulis de sa salle ou d'une salle voisine, même à travers une paroi."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Salle en réserve",
+          "about": "Garde une salle à part. À chaque tirage, pose l'une ou l'autre."
+        }
+      }
     },
     "engineer": {
       "name": "Ingénieur",
       "lives": "[life 3]",
-      "about": "Porte 3 charges : percer une paroi prend [action 2] et provoque un éboulement, qui ne lui coûte que [life 1]."
+      "rank": "Rang 4",
+      "motto": "Pas de passage ? Il en perce un.",
+      "about": "Porte 3 charges : percer une paroi prend [action 2] et provoque un éboulement, qui ne lui coûte que [life 1].",
+      "powers": {
+        "first": {
+          "cost": "[action 2]",
+          "name": "Percer",
+          "about": "Ouvre une paroi pour toute la partie. Un éboulement suit aussitôt. 3 fois par partie."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "À l'abri des chocs",
+          "about": "Un éboulement ne lui coûte que [life 1]."
+        }
+      }
     },
     "climber": {
       "name": "Grimpeur",
       "lives": "[life 3]",
-      "about": "Fixe une corde pour [action 1], sans lancer le dé. Passe les rétrécissements et les éboulis en marchant."
+      "rank": "Rang 5",
+      "motto": "Aucune paroi ne l'arrête.",
+      "about": "Fixe une corde pour [action 1], sans lancer le dé. Passe les rétrécissements et les éboulis en marchant.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Fixer une corde",
+          "about": "Réussit à coup sûr, sans lancer le dé."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Agile",
+          "about": "Entre en marchant dans un rétrécissement ou une salle éboulée."
+        }
+      }
     },
     "medic": {
       "name": "Médecin",
       "lives": "[life 3]",
-      "about": "Soigne un équipier pour [action 1]. Fonce à travers 2 salles pour [action 1]."
+      "rank": "Rang 6",
+      "motto": "Avec lui, personne ne reste à terre.",
+      "about": "Soigne un équipier pour [action 1]. Fonce à travers 2 salles pour [action 1].",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Soigner",
+          "about": "Rend [life 1] à un équipier de sa salle, et le relève."
+        },
+        "second": {
+          "cost": "[action 1]",
+          "name": "Foncer",
+          "about": "Traverse 2 salles d'affilée."
+        }
+      }
     },
     "bodyguard": {
       "name": "Garde du corps",
       "lives": "[life 5]",
-      "about": "Chasse un rôdeur d'une salle voisine pour [action 1]. Dans sa salle, les dangers épargnent ses équipiers."
+      "rank": "Rang 7",
+      "motto": "Il passe toujours devant.",
+      "about": "Chasse un rôdeur d'une salle voisine pour [action 1]. Dans sa salle, les dangers épargnent ses équipiers.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Chasser",
+          "about": "Fait fuir un rôdeur d'une salle voisine, même à travers une paroi."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Bouclier",
+          "about": "Dans sa salle, les dangers ne coûtent rien à ses équipiers."
+        }
+      }
     },
     "leader": {
       "name": "Leader",
       "lives": "[life 3]",
-      "about": "Pour [action 1], une fois par tour, fait jouer aussitôt à un équipier une action de [action 1]. Ses jets réussissent sur [die 3]."
+      "rank": "Rang 8",
+      "motto": "Sa voix porte jusqu'au fond.",
+      "about": "Pour [action 1], une fois par tour, fait jouer aussitôt à un équipier une action de [action 1]. Ses jets réussissent sur [die 3].",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Donner un ordre",
+          "about": "Un équipier joue aussitôt une action de [action 1]. Une fois par tour."
+        },
+        "second": {
+          "cost": "Toujours",
+          "name": "Sang-froid",
+          "about": "Ses jets de dé réussissent sur [die 3]."
+        }
+      }
     }
   },
   "mark": {
@@ -417,7 +531,7 @@
     "dieTitle": "Le dé",
     "die": "Un jet réussit sur [die 4]. Se cacher réussit à coup sûr à la troisième manche de suite.",
     "prowlersTitle": "Les rôdeurs",
-    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
+    "prowlers": "Ils vont vers l'explorateur le plus proche, à 7 salles au plus, et rien ne les arrête que les parois. À distance égale, ils préfèrent le rang le plus bas, écrit sur la carte de chacun. Partager leur salle te prend tous tes points de vie, et te met à terre. Un équipier peut te relever en te soignant.",
     "echoesTitle": "Les dangers",
     "controls": "Touche une case dorée pour avancer, une case claire pour courir, une case bleue pour révéler ou explorer. Le rouge cercle les salles menacées. Glisse pour tourner la vue, pince ou utilise la molette pour zoomer."
   },

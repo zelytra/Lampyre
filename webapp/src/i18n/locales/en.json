@@ -49,6 +49,8 @@
     "each": "A team has 4 to 6 explorers: with {{players}} players, each leads {{count}}.",
     "alone": "Alone, you lead the whole team: {{min}} to {{max}} explorers.",
     "takenBy": "Taken by {{name}}",
+    "chosen": "Chosen",
+    "rankHint": "Of two explorers as close, a prowler goes for the lower rank.",
     "difficulty": "Difficulty",
     "start": "Go down",
     "waiting": "The expedition leader will start the descent.",
@@ -72,42 +74,154 @@
     "diver": {
       "name": "Diver",
       "lives": "[life 3]",
-      "about": "Dives into a basin for [action 2], and comes up next turn in the basin of their choice. Water does not hurt them."
+      "rank": "Rank 1",
+      "motto": "Water is their shortcut.",
+      "about": "Dives into a basin for [action 2], and comes up next turn in the basin of their choice. Water does not hurt them.",
+      "powers": {
+        "first": {
+          "cost": "[action 2]",
+          "name": "Dive",
+          "about": "Vanishes into their basin. Comes up next turn in the basin of their choice."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Watertight",
+          "about": "Walks into a flooded basin. A flood does not hurt them."
+        }
+      }
     },
     "scout": {
       "name": "Scout",
       "lives": "[life 3]",
-      "about": "May throw the room drawn back and take the next one, 3 times a game. Prowlers do nothing to them."
+      "rank": "Never hunted",
+      "motto": "Sees everything, and nothing sees them.",
+      "about": "May throw the room drawn back and take the next one, 3 times a game. Prowlers do nothing to them.",
+      "powers": {
+        "first": {
+          "cost": "Free",
+          "name": "Throw back",
+          "about": "Puts back the room they have just drawn, and takes the next one. 3 times a game."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Elusive",
+          "about": "Prowlers do not go for them, and do not hurt them."
+        }
+      }
     },
     "geologist": {
       "name": "Geologist",
       "lives": "[life 3]",
-      "about": "Keeps a room in reserve and chooses at each draw. Clears rubble for [action 1], even through a wall."
+      "rank": "Rank 3",
+      "motto": "Reads rock like a map.",
+      "about": "Keeps a room in reserve and chooses at each draw. Clears rubble for [action 1], even through a wall.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Clear",
+          "about": "Takes the rubble off their room or one next door, even through a wall."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Room in reserve",
+          "about": "Keeps a room aside. At each draw, places one or the other."
+        }
+      }
     },
     "engineer": {
       "name": "Engineer",
       "lives": "[life 3]",
-      "about": "Carries 3 charges: blasting a wall takes [action 2] and sets off a cave-in, which only costs them [life 1]."
+      "rank": "Rank 4",
+      "motto": "No way through? They blast one.",
+      "about": "Carries 3 charges: blasting a wall takes [action 2] and sets off a cave-in, which only costs them [life 1].",
+      "powers": {
+        "first": {
+          "cost": "[action 2]",
+          "name": "Blast",
+          "about": "Opens a wall for the whole game. A cave-in follows at once. 3 times a game."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Shockproof",
+          "about": "A cave-in only costs them [life 1]."
+        }
+      }
     },
     "climber": {
       "name": "Climber",
       "lives": "[life 3]",
-      "about": "Sets a rope for [action 1], without a roll. Walks into squeezes and rubble."
+      "rank": "Rank 5",
+      "motto": "No wall stops them.",
+      "about": "Sets a rope for [action 1], without a roll. Walks into squeezes and rubble.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Set a rope",
+          "about": "Never fails, and takes no roll."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Nimble",
+          "about": "Walks into a squeeze or a room full of rubble."
+        }
+      }
     },
     "medic": {
       "name": "Medic",
       "lives": "[life 3]",
-      "about": "Heals a teammate for [action 1]. Sprints through 2 rooms for [action 1]."
+      "rank": "Rank 6",
+      "motto": "With them, nobody stays down.",
+      "about": "Heals a teammate for [action 1]. Sprints through 2 rooms for [action 1].",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Heal",
+          "about": "Gives [life 1] back to a teammate in their room, and gets them on their feet."
+        },
+        "second": {
+          "cost": "[action 1]",
+          "name": "Sprint",
+          "about": "Goes through 2 rooms in a row."
+        }
+      }
     },
     "bodyguard": {
       "name": "Bodyguard",
       "lives": "[life 5]",
-      "about": "Drives a prowler off a room next door for [action 1]. In their room, dangers spare their teammates."
+      "rank": "Rank 7",
+      "motto": "Always goes first.",
+      "about": "Drives a prowler off a room next door for [action 1]. In their room, dangers spare their teammates.",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Drive off",
+          "about": "Chases a prowler from a room next door, even through a wall."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Shield",
+          "about": "In their room, dangers cost their teammates nothing."
+        }
+      }
     },
     "leader": {
       "name": "Leader",
       "lives": "[life 3]",
-      "about": "For [action 1], once a turn, has a teammate play an action of [action 1] at once. Their rolls pass on [die 3]."
+      "rank": "Rank 8",
+      "motto": "Their voice carries to the bottom.",
+      "about": "For [action 1], once a turn, has a teammate play an action of [action 1] at once. Their rolls pass on [die 3].",
+      "powers": {
+        "first": {
+          "cost": "[action 1]",
+          "name": "Give an order",
+          "about": "A teammate plays an action of [action 1] at once. Once a turn."
+        },
+        "second": {
+          "cost": "Always",
+          "name": "Cool head",
+          "about": "Their rolls pass on [die 3]."
+        }
+      }
     }
   },
   "mark": {
@@ -417,7 +531,7 @@
     "dieTitle": "The die",
     "die": "A roll passes on [die 4]. Hiding cannot fail on the third round in a row.",
     "prowlersTitle": "The prowlers",
-    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
+    "prowlers": "They go for the closest explorer, 7 rooms away at most, and only walls stop them. Of two explorers as close, they prefer the lower rank, written on the card of each. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
     "echoesTitle": "The dangers",
     "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom."
   },

@@ -68,3 +68,20 @@ test('there are eight explorers to choose from, and how many lives each has', ()
     expect(role(new RegExp(`^${name}`))).toHaveTextContent(`${name} ${lives} points de vie`);
   }
 });
+
+test('the card of an explorer tells their powers, and what each takes', () => {
+  show(lobby({ players: [ada, { ...ada, seat: 1, name: 'Bob', roles: ['medic'] }] }));
+  const climber = role(/^Grimpeur/);
+  expect(climber).toHaveTextContent(/Fixer une corde.*1 action.*sans lancer le dé/);
+  expect(climber).toHaveTextContent(/Agile.*Toujours.*rétrécissement/);
+  // Whoever reads a card that somebody else has taken still wants to know what it does.
+  expect(role(/^Médecin/)).toHaveTextContent(/Foncer.*2 salles.*Pris par Bob/);
+});
+
+test('the cards tell whom a prowler prefers', () => {
+  show(lobby());
+  expect(screen.getByText(/À distance égale/)).toBeInTheDocument();
+  expect(role(/^Plongeur/)).toHaveTextContent('Rang 1');
+  expect(role(/^Éclaireur/)).toHaveTextContent('Jamais visé');
+  expect(role(/^Leader/)).toHaveTextContent('Rang 8');
+});

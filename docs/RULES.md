@@ -146,7 +146,7 @@ parties en suivant les conseils du jeu, et affiche comment elles finissent.
 
 ## Les huit explorateurs
 
-Dans l'ordre où les rôdeurs les préfèrent, à distance égale.
+Dans l'ordre où les rôdeurs les préfèrent, à distance égale : c'est le rang écrit sur leur carte.
 
 | Rôle | Coût | Talent |
 |---|---|---|
