@@ -13,7 +13,7 @@
     "open": "Start an expedition",
     "code": "Invitation code",
     "join": "Join",
-    "rules": "Read the rules"
+    "rules": "How to play"
   },
   "join": {
     "title": "They are waiting for you down there",
@@ -476,7 +476,7 @@
     "out": "on the way out",
     "concealed": "hidden",
     "journal": "Journal",
-    "help": "Help",
+    "help": "Tutorial",
     "skip": "Skip",
     "setup": "The pawns take their places on the starting tile.",
     "recenter": "Recentre the view",
@@ -551,39 +551,6 @@
     "again": "Go again",
     "waiting": "The expedition leader can start another descent.",
     "home": "Home"
-  },
-  "help": {
-    "title": "How to play",
-    "goal": "The lift cable has snapped. Another way out, the skylight, hides among the last 6 rooms of the pit. Find it, and all get there. One missing earns silver, two bronze, three is a defeat.",
-    "signsTitle": "The signs",
-    "signs": {
-      "action": "One action. The number of stopwatches says what an action costs.",
-      "life": "One life. With none left, an explorer is down.",
-      "die": "A roll of the die, and the lowest face that passes."
-    },
-    "piecesTitle": "The pieces",
-    "pieces": {
-      "flood": "Blue token with rings: the room is flooded.",
-      "rubble": "Token of stones: a cave-in, nobody gets through.",
-      "spores": "Green cloud: the air of the room is toxic.",
-      "rope": "Small rope tile: it is fixed, the way up is open.",
-      "blast": "Small breach tile: a passage opened with a charge.",
-      "down": "Pawn lying down: the explorer is down.",
-      "hidden": "Pawn under a cover: it hides from the prowlers.",
-      "active": "Golden ring: this pawn is the one to play."
-    },
-    "roomsTitle": "The rooms",
-    "rolesTitle": "The explorers",
-    "roundTitle": "A round",
-    "round": "Each explorer plays in turn. Then the prowlers move, and a danger card is drawn: it stays in view for the whole next round. Last, another explorer opens the round.",
-    "turnTitle": "Your turn",
-    "turn": "You have [action 2] to spend. Exploring draws a room and takes you into it, revealing draws it while you stay put. You then place it on the exit of your choice. Running, healing, swimming, squeezing in, clearing, setting a rope and hiding take [action 2]. Once a turn, you can push yourself for [action 1] more. Greyed-out actions say why they are.",
-    "dieTitle": "The die",
-    "die": "A roll passes on [die 4]. Hiding cannot fail on the third round in a row.",
-    "prowlersTitle": "The prowlers",
-    "prowlers": "A Prowl card brings one out, from the free den that is the closest to one of you. There are never more than 3. They go for the closest explorer, 7 rooms away at most, and only walls stop them. A prowler with nobody that close leaves. Of two explorers as close, they prefer the lower rank, written on the card of each. Sharing their room takes all your lives, and brings you down. A teammate can get you back up by healing you.",
-    "echoesTitle": "The dangers",
-    "controls": "Press a golden square to walk, a pale one to run, a blue one to reveal or explore. Red circles the rooms under threat. Drag to turn the view, pinch or use the wheel to zoom. Rest the mouse on a room, or keep a finger on it, to know what it does. Press a teammate to see their card."
   },
   "risk": {
     "prowlerAhead": "A prowler is there: it would bring you down",

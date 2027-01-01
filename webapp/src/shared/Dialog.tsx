@@ -1,16 +1,17 @@
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type KeyboardEventHandler, type ReactNode, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from './Button';
 import styles from './Dialog.module.css';
+import { IconButton } from './IconButton';
 
 interface DialogProps {
   title: string;
   onClose: () => void;
+  onKeyDown?: KeyboardEventHandler;
   children: ReactNode;
 }
 
 /** The browser's own modal: it traps the focus, closes on Escape and hides the rest. */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, onClose, onKeyDown, children }: DialogProps) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -18,9 +19,8 @@ export function Dialog({ title, onClose, children }: DialogProps) {
     // jsdom has no modal: the content is enough for a test.
     if (typeof element?.showModal === 'function') {
       element.showModal();
-      // The browser goes to the first button, which is at the end: a text is read from its start.
+      // The browser goes to the first button, which closes it: a text is read from its start.
       element.focus();
-      element.scrollTop = 0;
     } else element?.setAttribute('open', '');
   }, []);
   return (
@@ -30,12 +30,13 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       tabIndex={-1}
       aria-label={title}
       onClose={onClose}
+      onKeyDown={onKeyDown}
     >
-      <h2 className={styles.title}>{title}</h2>
-      <div className={styles.body}>{children}</div>
-      <Button look="primary" onClick={onClose}>
-        {t('app.close')}
-      </Button>
+      <header className={styles.header}>
+        <h2 className={styles.title}>{title}</h2>
+        <IconButton label={t('app.close')} path="M6 6l12 12M18 6L6 18" onClick={onClose} />
+      </header>
+      {children}
     </dialog>
   );
 }

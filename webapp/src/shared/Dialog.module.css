@@ -1,43 +1,57 @@
-/* The leaflet of the rules, unfolded over the table. */
+/* The leaflet of the rules, unfolded over the table. It keeps its size from one page to the next. */
 .dialog {
-  width: min(44rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  padding: var(--space-5);
-  overflow-y: auto;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
   border: 0;
-  border-radius: var(--radius);
   background: var(--card);
-  box-shadow: var(--raised);
   color: var(--ink);
 }
 
 .dialog:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 
 .dialog[open] {
   display: grid;
-  gap: var(--space-4);
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .dialog::backdrop {
   background: rgb(2 8 13 / 78%);
 }
 
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-3) var(--space-1);
+}
+
 .title {
   composes: banner from '../styles/banner.module.css';
-  justify-self: start;
-  margin-left: -0.5rem;
-  font-size: 2.1rem;
+  font-size: 1.5rem;
 }
 
-.body {
-  display: grid;
-  gap: var(--space-5);
-}
+/* A phone held sideways has no height to spare: it keeps the whole screen. */
+@media (min-width: 44rem) and (min-height: 31rem) {
+  .dialog {
+    width: min(68rem, calc(100vw - 2rem));
+    height: min(48rem, calc(100dvh - 2rem));
+    margin: auto;
+    border-radius: var(--radius);
+    box-shadow: var(--raised);
+  }
 
-.body h3 {
-  color: var(--accent);
-  font-size: 1.25rem;
-  font-weight: 900;
+  .header {
+    padding: var(--space-4) var(--space-4) var(--space-3);
+  }
+
+  .title {
+    font-size: 2.1rem;
+  }
 }

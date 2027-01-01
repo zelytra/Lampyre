@@ -1,0 +1,338 @@
+/* A corner of the table, in the picture of a card or of the tutorial. */
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(
+    circle at 50% 45%,
+    color-mix(in srgb, var(--role) 26%, #123c54),
+    #071722 85%
+  );
+  container-type: size;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  perspective: 150cqw;
+  perspective-origin: 50% 30%;
+}
+
+.table {
+  position: absolute;
+  top: 57%;
+  left: 50%;
+  transform-style: preserve-3d;
+}
+
+/* A piece is a point of the table, and is drawn around it. */
+.piece {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.piece > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+}
+
+.piece > .tile {
+  width: calc(var(--tile) * 0.97);
+}
+
+.piece > .pawn {
+  width: auto;
+  height: calc(var(--tile) * 0.74);
+  translate: -50% -98%;
+}
+
+.piece > .prowler {
+  width: calc(var(--tile) * 0.72);
+  translate: -50% -96%;
+}
+
+.prowler svg {
+  display: block;
+  overflow: visible;
+}
+
+.piece > .token {
+  width: calc(var(--tile) * 0.84);
+  filter: drop-shadow(0 calc(var(--tile) * 0.03) 0 rgb(4 13 20 / 70%));
+}
+
+.piece > .slip {
+  width: calc(var(--tile) * 0.42);
+  border-radius: 5%;
+  box-shadow: 0 2px 0 var(--cut);
+}
+
+.piece > .place {
+  width: calc(var(--tile) * 0.9);
+  aspect-ratio: 1;
+  border: 2px dashed var(--on-cloth-soft);
+  border-radius: 7%;
+  opacity: 0.6;
+}
+
+/* The tiles left, face down: their edges are seen under the one on top. */
+.piece > .pile {
+  width: calc(var(--tile) * 0.94);
+  aspect-ratio: 1;
+  border: 1px solid var(--on-cloth-soft);
+  border-radius: 7%;
+  background: repeating-linear-gradient(45deg, #17506b 0 6%, #12415a 6% 12%);
+  box-shadow:
+    0 3px 0 #0b2030,
+    0 4px 0 var(--cut),
+    0 7px 0 #0b2030,
+    0 8px 0 var(--cut),
+    0 11px 0 #0b2030,
+    0 12px 0 var(--cut);
+}
+
+.piece > .ring {
+  width: calc(var(--tile) * 0.62);
+  aspect-ratio: 1;
+  border: 3px solid #b9f0ff;
+  border-radius: 50%;
+}
+
+.piece > .blast {
+  width: calc(var(--tile) * 0.8);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, #fff7d6 20%, #ffb23e 45%, #f0682f 70%);
+  clip-path: polygon(
+    50% 0,
+    60% 28%,
+    85% 12%,
+    74% 40%,
+    100% 50%,
+    74% 60%,
+    88% 87%,
+    60% 72%,
+    50% 100%,
+    40% 72%,
+    13% 88%,
+    26% 60%,
+    0 50%,
+    26% 40%,
+    14% 13%,
+    40% 28%
+  );
+}
+
+.sign {
+  display: inline-flex;
+  gap: 0.1em;
+  align-items: center;
+  padding: 0.16em 0.3em;
+  border: 2px solid #f3fbfe;
+  border-radius: 0.5em;
+  background: var(--brush);
+  color: #f3fbfe;
+  font-size: calc(var(--tile) * 0.24);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sign[data-tone='bad'] {
+  border-color: var(--life);
+}
+
+.sign[data-tone='good'],
+.sign[data-tone='kept'] {
+  border-color: #5fe0a8;
+}
+
+/* What is not needed is crossed out. */
+.sign[data-tone='none'] {
+  border-color: var(--life);
+  background: linear-gradient(
+    to top right,
+    var(--brush) 46%,
+    var(--life) 46% 54%,
+    var(--brush) 54%
+  );
+}
+
+.trade,
+.tick {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.9;
+}
+
+.tick {
+  width: 0.9em;
+  height: 0.9em;
+  color: #5fe0a8;
+  stroke-width: 3;
+}
+
+.die svg {
+  display: block;
+  width: calc(var(--tile) * 0.4);
+  height: calc(var(--tile) * 0.4);
+  margin: 0;
+  filter: drop-shadow(0 2px 0 #7b9aa8);
+}
+
+/* The frames of the board: what one can press, and a circle for what is under threat. */
+.piece > .frame {
+  width: calc(var(--tile) * 0.84);
+  aspect-ratio: 1;
+  border: calc(var(--tile) * 0.055) solid var(--paint);
+  border-radius: 10%;
+}
+
+.piece > .frame[data-round='true'] {
+  border-radius: 50%;
+}
+
+/* The cards of the pit, seen from both sides. */
+.piece > .card,
+.piece > .back,
+.piece > .deck {
+  display: grid;
+  place-items: center;
+  width: calc(var(--tile) * 0.58);
+  aspect-ratio: 5 / 7;
+  border: 1px solid var(--cut);
+  border-radius: 6%;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+}
+
+.piece > .back,
+.piece > .deck {
+  background:
+    radial-gradient(circle, var(--sun) 0 6%, transparent 7%),
+    repeating-radial-gradient(circle, #2b6b8a 0 1px, transparent 2px 9%), var(--card);
+}
+
+.piece > .deck {
+  box-shadow:
+    0 3px 0 var(--card),
+    0 4px 0 var(--cut),
+    0 7px 0 var(--card),
+    0 8px 0 var(--cut);
+}
+
+.piece > .card {
+  background: radial-gradient(circle at 50% 44%, var(--tint), #071722 88%);
+}
+
+.card svg {
+  display: block;
+  width: 92%;
+}
+
+.card[data-twice='true']::after {
+  position: absolute;
+  top: 4%;
+  right: 5%;
+  padding: 0 0.3em;
+  border-radius: 0.25em;
+  background: var(--sun);
+  color: var(--sun-ink);
+  content: '×2';
+  font-size: calc(var(--tile) * 0.16);
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+/* Under whoever plays. */
+.piece > .active {
+  width: calc(var(--tile) * 0.6);
+  aspect-ratio: 1;
+  border: calc(var(--tile) * 0.075) solid var(--sun);
+  border-radius: 50%;
+}
+
+/* The cover over whoever hides. */
+.piece > .cover {
+  width: calc(var(--tile) * 0.62);
+  height: calc(var(--tile) * 0.88);
+  border: 1px solid rgb(160 225 250 / 50%);
+  border-bottom-width: 3px;
+  border-radius: 48% 48% 12% 12% / 42% 42% 8% 8%;
+  background: linear-gradient(100deg, rgb(160 225 250 / 30%), rgb(7 16 25 / 68%) 45%);
+  translate: -50% -94%;
+}
+
+/* The lamps are dead: the light of the exit is the only one left. */
+.piece > .gloom {
+  width: calc(var(--tile) * 9);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, transparent 7%, rgb(1 5 9 / 76%) 15%);
+}
+
+.piece > .cursor {
+  width: calc(var(--tile) * 0.34);
+  overflow: visible;
+  fill: #f3fbfe;
+  filter: drop-shadow(0 3px 3px rgb(0 0 0 / 60%));
+  stroke: var(--brush);
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  /* Its tip is what points. */
+  translate: -20% -8%;
+}
+
+/* What a room does, as the board tells it: a title and two lines. */
+.piece > .note {
+  width: calc(var(--tile) * 1.05);
+  height: calc(var(--tile) * 0.5);
+  border: 1px solid var(--cut);
+  border-radius: calc(var(--tile) * 0.05);
+  background:
+    linear-gradient(var(--ink) 0 0) 15% 22% / 46% 12% no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) 40% 55% / 76% 7% no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) 24% 78% / 58% 7% no-repeat,
+    var(--card);
+  box-shadow: var(--lying);
+  translate: -50% -100%;
+}
+
+/* The advice of the panel, and its golden button. */
+.piece > .advice {
+  width: calc(var(--tile) * 1.15);
+  height: calc(var(--tile) * 0.72);
+  border: 1px solid var(--cut);
+  border-radius: calc(var(--tile) * 0.05);
+  background:
+    linear-gradient(var(--ink) 0 0) 15% 15% / 46% 9% no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) 40% 38% / 76% 6% no-repeat,
+    linear-gradient(var(--sun) 0 0) 50% 86% / 84% 34% no-repeat,
+    var(--card);
+  box-shadow: var(--lying);
+}
+
+.medal svg {
+  display: block;
+  width: calc(var(--tile) * 0.62);
+}
+
+.medal[data-medal='gold'] {
+  --metal: var(--gold);
+}
+
+.medal[data-medal='silver'] {
+  --metal: var(--silver);
+}
+
+.medal[data-medal='bronze'] {
+  --metal: var(--bronze);
+}
+
+.medal[data-medal='lost'] {
+  --metal: var(--lost);
+}

@@ -1,5 +1,12 @@
 import en from './locales/en.json';
 import fr from './locales/fr.json';
+import guideEn from './locales/guide.en.json';
+import guideFr from './locales/guide.fr.json';
+
+const TEXTS = [
+  { texts: 'the game', english: en, french: fr },
+  { texts: 'the tutorial', english: guideEn, french: guideFr },
+];
 
 const keysOf = (node: object, prefix = ''): string[] =>
   Object.entries(node).flatMap(([key, value]) =>
@@ -18,10 +25,10 @@ const placeholders = (node: object): string[] =>
         ],
   );
 
-test('both locales have the same keys', () => {
-  expect(keysOf(en)).toEqual(keysOf(fr));
+test.each(TEXTS)('$texts: both locales have the same keys', ({ english, french }) => {
+  expect(keysOf(english)).toEqual(keysOf(french));
 });
 
-test('both locales interpolate the same values', () => {
-  expect(placeholders(en)).toEqual(placeholders(fr));
+test.each(TEXTS)('$texts: both locales interpolate the same values', ({ english, french }) => {
+  expect(placeholders(english)).toEqual(placeholders(french));
 });

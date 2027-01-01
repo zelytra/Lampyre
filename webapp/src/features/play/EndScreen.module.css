@@ -11,22 +11,22 @@
 }
 
 [data-ending='gold'] {
-  --metal: #f0b323;
+  --metal: var(--gold);
   --metal-ink: #ffd25e;
 }
 
 [data-ending='silver'] {
-  --metal: #aab6bc;
+  --metal: var(--silver);
   --metal-ink: #d7e3ea;
 }
 
 [data-ending='bronze'] {
-  --metal: #c9763c;
+  --metal: var(--bronze);
   --metal-ink: #f0a673;
 }
 
 [data-ending='lost'] {
-  --metal: #c0402e;
+  --metal: var(--lost);
   --metal-ink: var(--danger);
 }
 

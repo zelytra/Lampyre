@@ -1,0 +1,184 @@
+{
+  "title": "Comment on joue",
+  "contents": "Chapitres",
+  "reference": "Aide-mémoire",
+  "previous": "Précédent",
+  "next": "Suivant",
+  "done": "C'est parti",
+  "count": "{{step}} / {{total}}",
+  "powers": "Clique sur un pouvoir pour le voir en action.",
+  "chapters": {
+    "expedition": "L'expédition",
+    "turn": "Ton tour",
+    "prowlers": "Les rôdeurs",
+    "dangers": "Les dangers",
+    "end": "La fin"
+  },
+  "steps": {
+    "goal": {
+      "title": "Trouver l'autre sortie",
+      "lines": [
+        "Le câble du monte-charge a rompu. Vous voilà tous au fond du gouffre.",
+        "Découvrez-le salle après salle. La sortie, le puits de lumière, est parmi les 6 dernières.",
+        "Rejoignez-la tous, avant que les lampes ne meurent."
+      ]
+    },
+    "round": {
+      "title": "Une manche",
+      "lines": [
+        "Chaque explorateur joue son tour, l'un après l'autre.",
+        "Les rôdeurs avancent d'une salle.",
+        "Une carte de danger est tirée. Elle reste affichée toute la manche suivante.",
+        "L'explorateur suivant ouvre la nouvelle manche."
+      ]
+    },
+    "crew": {
+      "title": "Huit explorateurs",
+      "lines": [
+        "Chacun a deux pouvoirs que les autres n'ont pas.",
+        "En partie, touche un nom dans l'ordre du tour : sa fiche s'ouvre. Clique sur un pouvoir pour le voir en action."
+      ]
+    },
+    "turn": {
+      "title": "Deux actions par tour",
+      "lines": [
+        "Ton tour commence avec [action 2].",
+        "Avancer, révéler ou explorer prend [action 1]. Courir, soigner ou déblayer prend [action 2].",
+        "Une fois par tour, dépasse-toi : [action 1] de plus. Mais à la fin du tour, un jet raté te coûte [life 1].",
+        "Tu hésites ? Suis le conseil. Et une action grisée dit pourquoi elle l'est."
+      ]
+    },
+    "screen": {
+      "title": "Sur le plateau",
+      "lines": [
+        "Case dorée : avancer. Case claire : courir. Case bleue : révéler ou explorer.",
+        "Un cercle rouge ? La salle est menacée.",
+        "Laisse la souris sur une salle, ou le doigt appuyé : tu sauras ce qu'elle fait.",
+        "Glisse pour tourner la vue. Pince, ou utilise la molette, pour zoomer."
+      ]
+    },
+    "discover": {
+      "title": "Vers l'inconnu",
+      "lines": [
+        "Choisis une case bleue, puis révéler ou explorer. Tu décides avant de voir la salle.",
+        "Révéler : tu poses la salle tirée, et tu restes où tu es.",
+        "Explorer : pareil, mais tu y entres aussitôt."
+      ]
+    },
+    "place": {
+      "title": "Poser la salle",
+      "lines": [
+        "Pose-la sur la sortie libre de ton choix, même si tu en visais une autre.",
+        "Tourne-la, tant qu'elle s'ouvre sur ta salle. Un cul-de-sac n'a donc qu'un seul sens.",
+        "Elle ne peut pas boucher le dernier passage vers l'inconnu. Sans place possible, tu tires la suivante."
+      ]
+    },
+    "move": {
+      "title": "Se déplacer",
+      "lines": [
+        "Avancer : une salle voisine, pour [action 1].",
+        "Courir : jusqu'à 3 salles d'affilée, pour [action 2].",
+        "Il faut un passage ouvert des deux côtés. Une paroi t'arrête, et on ne passe jamais en diagonale."
+      ]
+    },
+    "passages": {
+      "title": "Les passages difficiles",
+      "lines": [
+        "Rétrécissement : faufile-toi, pour [action 2].",
+        "Bassin inondé : nage, pour [action 2].",
+        "Éboulis : on peut en sortir, pas y entrer. Déblaie-le, pour [action 2]."
+      ]
+    },
+    "ropes": {
+      "title": "Corniches et chutes",
+      "lines": [
+        "Corniche : une paroi à pic. Sans corde, tu restes en bas.",
+        "Fixe une corde : [action 2], et un jet de [die 4]. Elle reste là pour tout le monde.",
+        "Chute : dès que tu y entres, tu glisses jusqu'en bas. Sans corde, on ne remonte pas."
+      ]
+    },
+    "dice": {
+      "title": "Le dé",
+      "lines": [
+        "Un jet réussit sur [die 4]. Celui du leader, sur [die 3].",
+        "Terrain accidenté : lance le dé en y entrant. Raté, tu perds [life 1].",
+        "On le lance aussi pour fixer une corde, se cacher, se dépasser, et pendant une secousse."
+      ]
+    },
+    "lives": {
+      "title": "Tenir debout",
+      "lines": [
+        "Tu as [life 3]. Sans aucun, tu es à terre, et tu ne joues plus.",
+        "Un équipier de ta salle te soigne, pour [action 2] : [life 1] de plus, et te voilà debout.",
+        "Tu peux aussi te soigner toi-même, avant de tomber."
+      ]
+    },
+    "prowlers": {
+      "title": "Un rôdeur te suit",
+      "lines": [
+        "Une carte Rôde en fait sortir un, de la tanière libre la plus proche de vous. Jamais plus de 3 à la fois.",
+        "À chaque manche, il avance d'une salle vers l'explorateur debout le plus proche. Seules les parois l'arrêtent.",
+        "S'il te rejoint, tu perds tous tes points de vie."
+      ]
+    },
+    "escape": {
+      "title": "Leur échapper",
+      "lines": [
+        "À distance égale, il préfère le rang le plus bas, écrit sur la fiche de chacun.",
+        "Cache-toi, pour [action 2] et un jet de [die 4] : aucun rôdeur ne te vise de la manche. La troisième de suite, c'est assuré.",
+        "Sans personne à viser à 7 salles ou moins, il s'en va."
+      ]
+    },
+    "waters": {
+      "title": "La crue et le gaz",
+      "lines": [
+        "Crue : tous les bassins s'inondent, pour toute la partie. Y être coûte [life 1].",
+        "Gaz : être dans une poche de gaz coûte [life 2].",
+        "Jusqu'à la prochaine carte, y entrer coûte autant."
+      ]
+    },
+    "quakes": {
+      "title": "L'éboulement et la secousse",
+      "lines": [
+        "Éboulement : un dé est lancé. Les failles qui portent sa face s'effondrent, et y être coûte [life 3].",
+        "Secousse : chacun lance le dé, où qu'il soit. Raté, c'est [life 1] de moins.",
+        "Une carte ×2 s'applique deux fois de suite."
+      ]
+    },
+    "dark": {
+      "title": "La nuit noire",
+      "lines": [
+        "Chaque manche prend une carte au paquet. « Avant la nuit », en haut de l'écran, dit combien il en reste.",
+        "Quand il est vide, les lampes meurent.",
+        "À la fin de chaque manche, hors de la sortie, un jet raté et le gouffre t'emporte."
+      ]
+    },
+    "ending": {
+      "title": "Qui rentre ?",
+      "lines": [
+        "La partie s'arrête quand plus personne n'est debout dans le gouffre.",
+        "Tout le monde est sorti : l'or. Un absent : l'argent. Deux : le bronze. Trois ou plus : la défaite."
+      ]
+    }
+  },
+  "signsTitle": "Les signes",
+  "signs": {
+    "action": "Une action. Le nombre de chronos dit ce qu'une action coûte.",
+    "life": "Un point de vie. Sans aucun, un explorateur est à terre.",
+    "die": "Un jet de dé, et la plus petite face qui réussit."
+  },
+  "piecesTitle": "Les pièces",
+  "pieces": {
+    "flood": "Jeton bleu à ronds dans l'eau : la salle est inondée.",
+    "rubble": "Jeton de pierres : un éboulis, personne ne passe.",
+    "spores": "Nuage vert : l'air de la salle est toxique.",
+    "rope": "Petite tuile à corde : elle est fixée, on peut grimper.",
+    "blast": "Petite tuile à brèche : un passage ouvert à l'explosif.",
+    "down": "Pion couché : l'explorateur est à terre.",
+    "hidden": "Pion sous cloche : il se cache des rôdeurs.",
+    "active": "Anneau doré : c'est à ce pion de jouer."
+  },
+  "roomsTitle": "Les salles",
+  "echoesTitle": "Les dangers",
+  "rolesTitle": "Les explorateurs"
+}

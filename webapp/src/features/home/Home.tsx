@@ -13,8 +13,8 @@ import fields from '../../styles/fields.module.css';
 import styles from './Home.module.css';
 
 // The rules are a page of their own: whoever follows an invitation does not wait for them.
-const HelpDialog = lazy(() =>
-  import('../../shared/HelpDialog').then((module) => ({ default: module.HelpDialog })),
+const Guide = lazy(() =>
+  import('../../shared/guide/Guide').then((module) => ({ default: module.Guide })),
 );
 
 export function Home() {
@@ -95,7 +95,7 @@ export function Home() {
           <Icon name="cards" /> {t('home.rules')}
         </Button>
       </div>
-      <Suspense>{help && <HelpDialog onClose={() => setHelp(false)} />}</Suspense>
+      <Suspense>{help && <Guide onClose={() => setHelp(false)} />}</Suspense>
     </Tabletop>
   );
 }
