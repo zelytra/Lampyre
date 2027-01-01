@@ -1,0 +1,105 @@
+/* Whoever shows it says which `--metal` it is made of. */
+.medal {
+  overflow: visible;
+  filter: drop-shadow(0 0 1.4rem color-mix(in srgb, var(--metal) 45%, transparent));
+}
+
+.medal[data-lit='false'] {
+  filter: none;
+}
+
+.shine {
+  stop-color: color-mix(in srgb, var(--metal) 35%, white);
+}
+
+.body {
+  stop-color: var(--metal);
+}
+
+.shade {
+  stop-color: color-mix(in srgb, var(--metal) 45%, black);
+}
+
+.medal[data-lit='false'] .shine {
+  stop-color: #5a6d7b;
+}
+
+.medal[data-lit='false'] .body {
+  stop-color: #33444f;
+}
+
+.medal[data-lit='false'] .shade {
+  stop-color: #14202a;
+}
+
+.rope {
+  fill: none;
+  stroke: #1f6f93;
+  stroke-width: 9;
+}
+
+.weave {
+  fill: none;
+  stroke: var(--glow);
+  stroke-dasharray: 3 7;
+  stroke-width: 9;
+  opacity: 0.55;
+}
+
+.ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--metal) 75%, black);
+  stroke-width: 4;
+}
+
+.medal[data-lit='false'] :is(.rope, .weave, .ring) {
+  stroke: #2c3b47;
+}
+
+.notches {
+  fill: none;
+  stroke: rgb(0 0 0 / 32%);
+  stroke-dasharray: 1.4 3.2;
+  stroke-width: 4;
+}
+
+.line {
+  fill: none;
+  stroke: rgb(0 0 0 / 30%);
+  stroke-width: 1.2;
+}
+
+.letter {
+  fill: none;
+  stroke: rgb(6 16 24 / 82%);
+  stroke-width: 5.5;
+}
+
+.thread {
+  stroke: rgb(6 16 24 / 70%);
+  stroke-width: 1.2;
+}
+
+.halo {
+  fill: #fff;
+  filter: blur(4px);
+  opacity: 0.85;
+}
+
+.lamp {
+  fill: #fff;
+}
+
+.medal[data-lit='false'] .halo {
+  opacity: 0;
+}
+
+.medal[data-lit='false'] .lamp {
+  fill: #0a141c;
+}
+
+.crack {
+  fill: none;
+  stroke: #0a141c;
+  stroke-width: 2.4;
+}

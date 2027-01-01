@@ -501,14 +501,38 @@
     "tileRefused": "A room is thrown back: {{feature}}."
   },
   "end": {
-    "gold": "Everybody is out",
-    "goldAbout": "Gold medal. Nobody is missing.",
-    "silver": "One lamp is missing",
-    "silverAbout": "Silver medal. {{names}} did not make it out.",
-    "bronze": "Two lamps are missing",
-    "bronzeAbout": "Bronze medal. {{names}} did not make it out.",
-    "defeat": "The pit has taken you",
-    "defeatAbout": "{{names}} did not make it out. With three missing or more, the game is lost.",
+    "victory": "Victory",
+    "defeat": "Defeat",
+    "gold": {
+      "title": "Gold medal",
+      "about": "Everybody is out. Nobody is missing.",
+      "step": "Gold",
+      "takes": "Nobody left behind"
+    },
+    "silver": {
+      "title": "Silver medal",
+      "about": "One lamp is missing: {{names}} did not make it out.",
+      "step": "Silver",
+      "takes": "1 left behind"
+    },
+    "bronze": {
+      "title": "Bronze medal",
+      "about": "Two lamps are missing: {{names}} did not make it out.",
+      "step": "Bronze",
+      "takes": "2 left behind"
+    },
+    "lost": {
+      "title": "The pit has taken you",
+      "about": "{{names}} did not make it out.",
+      "step": "Defeat",
+      "takes": "3 or more"
+    },
+    "steps": "The four endings",
+    "crew": "Roll call",
+    "out": "Out",
+    "left": "Left behind",
+    "rounds_one": "{{count}} round",
+    "rounds_other": "{{count}} rounds",
     "again": "Go again",
     "waiting": "The expedition leader can start another descent.",
     "home": "Home"

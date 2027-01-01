@@ -164,6 +164,7 @@ export default function PlayScreen() {
         <EndScreen
           outcome={view.outcome}
           explorers={view.explorers}
+          rounds={view.turn.round}
           isHost={seat === lobby.host}
           onAgain={() => send({ type: 'playAgain' })}
         />
