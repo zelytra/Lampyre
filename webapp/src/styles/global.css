@@ -6,17 +6,17 @@
 
 html {
   color-scheme: dark;
-  background: var(--abyss);
+  background: var(--cloth-deep);
 }
 
 * {
-  scrollbar-color: var(--slate-line) transparent;
+  scrollbar-color: var(--cut) transparent;
   scrollbar-width: thin;
 }
 
 body {
   margin: 0;
-  color: var(--chalk);
+  color: var(--ink);
   font-family: var(--font-body);
   font-size: 1.0625rem;
   font-variant-numeric: lining-nums;
@@ -49,7 +49,7 @@ fieldset {
 
 h1,
 h2 {
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: -0.015em;
   line-height: 1.05;
   text-wrap: balance;
@@ -62,7 +62,8 @@ input {
 }
 
 :focus-visible {
-  outline: 3px solid var(--glow);
+  outline: 3px solid var(--sun);
+  box-shadow: 0 0 0 2px var(--cloth-deep);
   outline-offset: 2px;
 }
 

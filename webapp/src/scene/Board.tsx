@@ -1,106 +1,81 @@
-import { CameraControls, Sparkles } from '@react-three/drei';
+import { CameraControls } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, BrightnessContrast, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { type ReactNode, Suspense, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import type { Fog, Group } from 'three';
-import { placeOfEvent } from '../game/places';
-import type { Opening } from '../features/play/useOpening';
 import type { RoomChoice } from '../features/play/useRoomChoice';
+import { placeOfEvent } from '../game/places';
 import { activeExplorer } from '../game/selectors';
 import { type Cue, prefersReducedMotion } from '../game/store';
 import type { Action } from '../protocol/Action';
+import type { Cell } from '../protocol/Cell';
 import type { Event } from '../protocol/Event';
 import type { GameView } from '../protocol/GameView';
-import type { Cell } from '../protocol/Cell';
-import { Descent } from './Descent';
 import { Effects } from './Effects';
 import { Explorers } from './Explorers';
 import { toWorld } from './layout';
-import { Lights } from './Lights';
 import { Marks } from './Marks';
-import { forgetModels } from './model';
-import { GLOW } from './palette';
+import { GLOOM } from './palette';
 import { Prowlers } from './Prowlers';
-import { Retry } from './Retry';
-import { BareRooms, PendingRoom, Rooms } from './Rooms';
+import { Links, PendingRoom, Rooms } from './Rooms';
+import { Cloth, Lamp } from './Table';
 
-const DARK = '#0a1f2e';
-const CAMERA_OFFSET = [0, 8.2, 7.4] as const;
+const CAMERA_OFFSET = [0, 8.6, 6.4] as const;
 /** Below this width for one unit of height, the camera steps back to keep the sides in view. */
 const COMFORTABLE_ASPECT = 1.15;
-/** Beside whoever lies at the bottom of the shaft, and how long it stays there. */
-const CLOSE = [1.3, 2.3, 2.9] as const;
-const STAY = 1600;
+/** Over the table while it is being set. */
+const SETTING = [0, 12.5, 0.6] as const;
 
 interface CameraProps {
   focus: Cell;
   recenter: number;
-  opening: Opening | null;
+  setting: boolean;
 }
 
 /** Follows the action without ever taking the angle or the zoom away from the player. */
-function Camera({ focus, recenter, opening }: CameraProps) {
+function Camera({ focus, recenter, setting }: CameraProps) {
   const controls = useRef<CameraControls>(null);
   const aspect = useThree(({ size }) => size.width / size.height);
   const stepBack = Math.min(Math.max(1, COMFORTABLE_ASPECT / aspect), 1.9);
   const { x: column, y: row } = focus;
-  const focusRef = useRef(focus);
   useEffect(() => {
     const [x, , z] = toWorld({ x: column, y: row });
     void controls.current?.moveTo(x, 0, z, true);
   }, [column, row]);
+  const before = useRef(setting);
   useEffect(() => {
     const [x, , z] = toWorld({ x: column, y: row });
-    const [dx, dy, dz] = CAMERA_OFFSET.map((offset) => offset * stepBack);
-    void controls.current?.setLookAt(x + dx, dy, z + dz, x, 0, z, recenter > 0);
+    const from = setting ? SETTING : CAMERA_OFFSET;
+    const [dx, dy, dz] = from.map((offset) => offset * stepBack);
+    const smooth = recenter > 0 || before.current !== setting;
+    before.current = setting;
+    void controls.current?.setLookAt(x + dx, dy, z + dz, x, 0, z, smooth);
     // On request or when the frame changes shape: the effect above handles the moves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recenter, stepBack]);
-  const close = useRef(false);
-  useEffect(() => {
-    const { x: atX, y: atY } = focusRef.current;
-    const [x, , z] = toWorld({ x: atX, y: atY });
-    const look = (from: readonly number[], smooth: boolean) => {
-      const [dx, dy, dz] = from.map((offset) => offset * stepBack);
-      void controls.current?.setLookAt(x + dx, dy, z + dz, x, 0, z, smooth);
-    };
-    if (opening === 'landing') {
-      close.current = true;
-      look(CLOSE, false);
-    }
-    if (opening === 'landing' || !close.current) return;
-    const stepAway = () => {
-      close.current = false;
-      look(CAMERA_OFFSET, true);
-    };
-    // Skipped, it steps away at once.
-    const timer = setTimeout(stepAway, opening ? STAY : 0);
-    return () => clearTimeout(timer);
-  }, [opening, stepBack]);
+  }, [recenter, stepBack, setting]);
   return (
     <CameraControls
       ref={controls}
       minDistance={4}
       maxDistance={38}
-      minPolarAngle={0.1}
+      minPolarAngle={0.02}
       maxPolarAngle={1.2}
       smoothTime={0.35}
     />
   );
 }
 
-/** Hides the far rooms, but steps back with the camera: from high up, the whole cave shows. */
-function Haze() {
+/** The far end of the table is out of the light, but the whole board shows from high up. */
+function Gloom() {
   const fog = useRef<Fog>(null);
   useFrame(({ camera }) => {
     if (!fog.current) return;
-    fog.current.near = 8 + camera.position.y;
+    fog.current.near = 12 + camera.position.y;
     fog.current.far = 34 + camera.position.y * 1.6;
   });
-  return <fog ref={fog} attach="fog" args={[DARK, 16, 48]} />;
+  return <fog ref={fog} attach="fog" args={[GLOOM, 20, 48]} />;
 }
 
-/** Shakes what it holds for a moment each time `trigger` changes to something. */
+/** Somebody knocks on the table each time `trigger` changes to something. */
 function Quake({ trigger, children }: { trigger: number | null; children: ReactNode }) {
   const group = useRef<Group>(null);
   const strength = useRef(0);
@@ -130,11 +105,12 @@ export interface BoardProps {
   onAct: (action: Action) => void;
   onAsk: (at: Cell) => void;
   onTurnRoom?: () => void;
-  opening: Opening | null;
-  onOpening: (next: Opening) => void;
+  /** The game is about to begin: the pieces are being put on the table. */
+  setting: boolean;
+  /** The board is there to be seen: its first pictures take a while. */
+  onShown: () => void;
 }
 
-/** Says when the board is there to be seen: its first pictures take a while. */
 function Ready({ onReady }: { onReady: () => void }) {
   const frames = useRef(0);
   useFrame(() => {
@@ -146,74 +122,47 @@ function Ready({ onReady }: { onReady: () => void }) {
 
 export function Board(props: BoardProps) {
   const { view, cue, playable, choice, asked, recenter, onAct, onAsk, onTurnRoom } = props;
-  const { opening, onOpening } = props;
+  const { setting, onShown } = props;
   const focus = (cue && placeOfEvent(cue.event, view)) ??
     activeExplorer(view)?.pos ?? { x: 0, y: 0 };
-  const quakes = opening === 'waking' ? 0 : cue && shakes(cue.event) ? cue.id : null;
   return (
-    <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 42, position: [...CAMERA_OFFSET] }}>
-      <color attach="background" args={[DARK]} />
-      {opening === 'falling' ? (
-        <>
-          <fog attach="fog" args={[DARK, 5, 13]} />
-          <Retry onRetry={forgetModels}>
-            <Suspense fallback={null}>
-              <Descent explorers={view.explorers} onLanded={() => onOpening('landing')} />
-            </Suspense>
-          </Retry>
-        </>
-      ) : (
-        <>
-          <Haze />
-          <Camera focus={focus} recenter={recenter} opening={opening} />
-          <Lights view={view} />
-          <Quake trigger={quakes}>
-            {/* The board does not wait for the models. */}
-            <Retry onRetry={forgetModels}>
-              <Suspense fallback={<BareRooms tiles={view.tiles} />}>
-                <Rooms tiles={view.tiles} spores={view.spores} />
-                {view.pending && choice.at && (
-                  <PendingRoom
-                    pending={view.pending}
-                    offer={choice.offer}
-                    at={choice.at}
-                    turns={choice.turns}
-                    onTurn={onTurnRoom}
-                  />
-                )}
-              </Suspense>
-              <Suspense fallback={null}>
-                <Explorers view={view} cue={cue} opening={opening} />
-                {opening === 'landing' && <Ready onReady={() => onOpening('waking')} />}
-                <Prowlers view={view} cue={cue} />
-              </Suspense>
-            </Retry>
-            <Marks
-              view={view}
-              playable={playable}
-              choice={choice}
-              asked={asked}
-              onAct={onAct}
-              onAsk={onAsk}
-            />
-            <Effects cue={cue} view={view} />
-          </Quake>
-          <Sparkles
-            count={36}
-            scale={[26, 5, 26]}
-            position={[0, 2, 0]}
-            size={1.8}
-            speed={0.25}
-            opacity={0.45}
-            color={GLOW.motes}
+    // No tone mapping: a print has the colours it was printed with.
+    <Canvas
+      flat
+      shadows="percentage"
+      dpr={[1, 1.75]}
+      camera={{ fov: 42, position: [...CAMERA_OFFSET] }}
+    >
+      <color attach="background" args={[GLOOM]} />
+      <Gloom />
+      <Camera focus={focus} recenter={recenter} setting={setting} />
+      <Lamp focus={focus} dark={view.card?.echo === 'dark'} />
+      <Cloth />
+      <Quake trigger={cue && shakes(cue.event) ? cue.id : null}>
+        <Rooms tiles={view.tiles} spores={view.spores} />
+        <Links tiles={view.tiles} />
+        {view.pending && choice.at && (
+          <PendingRoom
+            pending={view.pending}
+            offer={choice.offer}
+            at={choice.at}
+            turns={choice.turns}
+            onTurn={onTurnRoom}
           />
-        </>
-      )}
-      <EffectComposer>
-        <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.85} />
-        <BrightnessContrast brightness={-0.02} contrast={0.16} />
-        <Vignette offset={0.25} darkness={0.75} />
-      </EffectComposer>
+        )}
+        <Explorers view={view} cue={cue} setting={setting} />
+        <Prowlers view={view} cue={cue} />
+        <Marks
+          view={view}
+          playable={playable}
+          choice={choice}
+          asked={asked}
+          onAct={onAct}
+          onAsk={onAsk}
+        />
+        <Effects cue={cue} view={view} />
+      </Quake>
+      {setting && <Ready onReady={onShown} />}
     </Canvas>
   );
 }

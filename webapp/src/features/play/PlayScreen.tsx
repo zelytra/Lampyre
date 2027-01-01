@@ -43,7 +43,7 @@ export default function PlayScreen() {
   const choice = useRoomChoice(pending, view?.advice ?? null, pressed, mine ? null : held);
   const { offer, at, turns } = choice;
   const nameOf = useExplorerName(view ?? { explorers: [] });
-  const { opening, goTo, skip } = useOpening();
+  const { setting, skip, onShown } = useOpening();
 
   // A new turn is read from the top of the panel, wherever the last one was scrolled to.
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function PlayScreen() {
   };
 
   return (
-    <div className={styles.screen} data-opening={opening}>
+    <div className={styles.screen}>
       <StatusBar view={view}>
         <IconButton
           label={t('board.recenter')}
@@ -96,16 +96,15 @@ export default function PlayScreen() {
               onAct={play}
               onAsk={setAsked}
               onTurnRoom={playable ? () => choice.turn(1) : undefined}
-              opening={opening}
-              onOpening={goTo}
+              setting={setting}
+              onShown={onShown}
             />
           </BoardBoundary>
         </div>
-        {opening ? (
+        {setting ? (
           <>
-            <div key={opening} className={styles.veil} data-opening={opening} />
             <p role="status" className={styles.told}>
-              {t('board.fall')}
+              {t('board.setup')}
             </p>
             <Button className={styles.skip} onClick={skip}>
               {t('board.skip')}
@@ -169,7 +168,7 @@ export default function PlayScreen() {
           onAgain={() => send({ type: 'playAgain' })}
         />
       )}
-      {help && !opening && <HelpDialog onClose={closeHelp} />}
+      {help && !setting && <HelpDialog onClose={closeHelp} />}
       <Toast />
     </div>
   );

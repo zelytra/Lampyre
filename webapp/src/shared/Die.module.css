@@ -3,7 +3,7 @@
   width: 1.5rem;
   height: 1.5rem;
   margin-left: var(--space-1);
-  fill: var(--slate-raised);
+  fill: #eef6f8;
   vertical-align: middle;
 }
 
@@ -25,7 +25,8 @@
 
 .flat circle,
 .cube circle {
-  fill: var(--glow);
+  fill: #071722;
+  stroke: none;
 }
 
 .die {
@@ -50,14 +51,10 @@
 .cube svg {
   position: absolute;
   inset: 0;
-  fill: #0d2639;
-  stroke: var(--edge);
+  fill: #eef6f8;
+  stroke: #8fb4c4;
   stroke-width: 0.5;
   backface-visibility: hidden;
-}
-
-.cube circle {
-  stroke: none;
 }
 
 /* Opposite faces add up to seven, as on a real die. */

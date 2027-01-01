@@ -1,0 +1,105 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 62% 22rem, #16435c, var(--cloth) 32rem, var(--cloth-deep) 72rem) fixed;
+  color: var(--on-cloth);
+}
+
+/* The game on the table, seen by somebody sitting at it. */
+.scene {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 27rem;
+  overflow: hidden;
+  perspective: 62rem;
+}
+
+.board {
+  --lean: 48deg;
+  --turn: -17deg;
+
+  position: absolute;
+  top: 4.5rem;
+  left: 50%;
+  width: 27rem;
+  aspect-ratio: 1;
+  transform: translateX(-42%) rotateX(var(--lean)) rotateZ(var(--turn));
+  transform-style: preserve-3d;
+}
+
+.tile {
+  position: absolute;
+  width: 24.5%;
+}
+
+.tile canvas {
+  width: 100%;
+  border-radius: 5%;
+  box-shadow:
+    -1px 3px 0 var(--cut),
+    -3px 9px 14px rgb(0 0 0 / 42%);
+}
+
+/* What stands on the board faces whoever looks, on its foot. */
+.pawn,
+.prowler {
+  position: absolute;
+  width: 15%;
+  transform: translate(-50%, -100%) rotateZ(calc(-1 * var(--turn))) rotateX(calc(-1 * var(--lean)));
+  transform-origin: 50% 100%;
+}
+
+.prowler {
+  width: 17%;
+}
+
+.pawn svg,
+.prowler svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+@media (min-width: 60rem) {
+  .scene {
+    inset: 0;
+    height: auto;
+  }
+
+  .board {
+    top: 50%;
+    left: auto;
+    right: 6vw;
+    width: min(47vw, 84dvh, 60rem);
+    transform: translateY(-47%) rotateX(var(--lean)) rotateZ(var(--turn));
+  }
+}
+
+/* A very wide screen: the game goes from one side of it to the other, under the cards. */
+@media (min-width: 60rem) and (min-aspect-ratio: 2 / 1) {
+  .page {
+    background: radial-gradient(
+        ellipse 60vw 90dvh at 58% 45%,
+        #16435c,
+        var(--cloth) 60%,
+        var(--cloth-deep)
+      )
+      fixed;
+  }
+
+  .scene {
+    perspective: 110dvh;
+  }
+
+  .board {
+    top: 50%;
+    right: auto;
+    left: 58%;
+    width: 84dvh;
+    transform: translate(-46%, -56%) rotateX(var(--lean)) rotateZ(var(--turn));
+  }
+}

@@ -6,7 +6,7 @@ import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
 import { Icon } from '../../shared/Icon';
 import { Lives } from '../../shared/Lives';
-import { RoleBadge } from '../../shared/RoleBadge';
+import { Pawn } from '../../shared/Pawn';
 import styles from './Side.module.css';
 import { useExplorerName } from './useExplorerName';
 
@@ -32,7 +32,9 @@ export function Crew({ view, lobby, you }: CrewProps) {
   };
   return (
     <section aria-labelledby="crew">
-      <h2 id="crew">{t('board.crew')}</h2>
+      <h2 id="crew" className={styles.heading}>
+        {t('board.crew')}
+      </h2>
       <ol className={styles.crew}>
         {order.map((explorer) => {
           const { seat, player, name, role, breath, maxBreath, status } = explorer;
@@ -46,7 +48,7 @@ export function Crew({ view, lobby, you }: CrewProps) {
           ];
           return (
             <li key={seat} aria-current={seat === active} data-status={status}>
-              <RoleBadge role={role} />
+              <Pawn role={role} className={styles.pawn} />
               <span>
                 <strong>{nameOf(seat)}</strong>
                 <span className={styles.about}>{notes.filter(Boolean).join(', ')}</span>

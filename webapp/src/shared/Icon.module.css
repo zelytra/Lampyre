@@ -17,7 +17,7 @@
 }
 
 .icon[data-icon='action'] {
-  color: var(--flame);
+  color: var(--action);
 }
 
 .icon[data-spent='true'] {
@@ -26,5 +26,5 @@
 
 .icon[data-icon='life'][data-spent='true'] {
   fill: none;
-  color: var(--mist);
+  color: var(--ink-soft);
 }

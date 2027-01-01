@@ -39,7 +39,9 @@ export function EndScreen({ outcome, explorers, rounds, isHost, onAgain }: EndSc
             <strong>{t(`end.${outcome.type}`)}</strong>
             <span>{t('end.rounds', { count: rounds })}</span>
           </p>
-          <h2 id="ending">{t(`end.${ending}.title`)}</h2>
+          <h2 id="ending" className={styles.title}>
+            {t(`end.${ending}.title`)}
+          </h2>
           <p>{t(`end.${ending}.about`, { names: list(outcome.lost.map(nameOf)) })}</p>
         </header>
 

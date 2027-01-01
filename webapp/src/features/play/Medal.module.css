@@ -1,11 +1,7 @@
 /* Whoever shows it says which `--metal` it is made of. */
 .medal {
   overflow: visible;
-  filter: drop-shadow(0 0 1.4rem color-mix(in srgb, var(--metal) 45%, transparent));
-}
-
-.medal[data-lit='false'] {
-  filter: none;
+  filter: drop-shadow(0 0.35rem 0.3rem rgb(0 0 0 / 55%));
 }
 
 .shine {
@@ -40,7 +36,7 @@
 
 .weave {
   fill: none;
-  stroke: var(--glow);
+  stroke: #86e1ff;
   stroke-dasharray: 3 7;
   stroke-width: 9;
   opacity: 0.55;

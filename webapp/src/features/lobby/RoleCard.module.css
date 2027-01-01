@@ -1,99 +1,83 @@
+/* A card of the box: a cave in the paint of the role, the pawn in front of it, and its powers. */
 .card {
   position: relative;
   display: grid;
   grid-template-rows: auto auto 1fr auto;
   overflow: hidden;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--role) 38%, var(--slate));
+  border: 1px solid color-mix(in srgb, var(--role) 45%, var(--card));
   border-radius: 0.875rem;
-  background: var(--slate);
+  background: linear-gradient(
+    color-mix(in srgb, var(--role) 20%, #0a1c29),
+    color-mix(in srgb, var(--role) 8%, #081723)
+  );
+  box-shadow: var(--lying);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--motion-duration-short),
+    translate var(--motion-duration-long) var(--motion-ease),
     box-shadow var(--motion-duration-long) var(--motion-ease);
 }
 
-/* They wait in the dark, and come into the light when they are chosen. */
-.portrait {
+.card:hover:not(:disabled) {
+  box-shadow: var(--raised);
+  translate: 0 -0.25rem;
+}
+
+.card[aria-pressed='true'] {
+  border-color: var(--sun);
+  box-shadow:
+    0 0 0 3px var(--sun),
+    var(--raised);
+}
+
+.card:disabled {
+  cursor: not-allowed;
+}
+
+.window {
   position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 5 / 4;
-  background: radial-gradient(
-    circle at 50% 70%,
-    color-mix(in srgb, var(--role) 34%, var(--slate-raised)),
-    var(--slate-raised) 72%
-  );
-  /* It fades into the card, whatever the light. */
-  mask-image: linear-gradient(#000 58%, transparent 97%);
-  filter: brightness(0.72) saturate(0.75);
-  transition: filter var(--motion-duration-long) var(--motion-ease);
+  aspect-ratio: 3 / 2;
 }
 
-.portrait > svg:first-child {
+.card:disabled .window {
+  filter: saturate(0.3) brightness(0.55);
+}
+
+.cave {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: none;
-  opacity: 0.4;
-  stroke: var(--role);
-  stroke-width: 0.35;
 }
 
-.portrait img {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.portrait > svg:last-child {
+/* The pawn stands in the window, its foot behind the name. */
+.window > svg:last-child {
   position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  background: rgb(4 12 21 / 72%);
+  bottom: -2%;
+  left: 2%;
+  width: auto;
+  height: 84%;
+  filter: drop-shadow(0.3rem 0.1rem 0.5rem rgb(0 0 0 / 65%));
 }
 
-.card:hover:not(:disabled) .portrait,
-.card[aria-pressed='true'] .portrait {
-  filter: none;
-}
-
-.card:hover:not(:disabled) {
-  border-color: var(--role);
-}
-
-.card[aria-pressed='true'] {
-  border-color: var(--glow);
-  box-shadow:
-    0 0 0 1px var(--glow),
-    0 0 2.2rem rgb(134 225 255 / 20%);
-}
-
-.card:disabled {
-  border-color: var(--slate-line);
-  cursor: not-allowed;
-}
-
-.card:disabled .portrait {
-  filter: brightness(0.5) saturate(0.25);
-}
-
-.card:disabled .name,
-.card:disabled .power strong {
-  color: var(--mist);
+.trade {
+  position: absolute;
+  top: 20%;
+  left: 43%;
+  width: 40%;
 }
 
 .name {
+  composes: banner from '../../styles/banner.module.css';
   position: relative;
-  padding-inline: var(--space-4);
-  margin-top: -1.9rem;
-  font-size: 1.65rem;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  line-height: 1.1;
+  z-index: 1;
+  justify-self: start;
+  margin: -1.25rem 0 var(--space-2) 0.4rem;
+  font-size: 1.55rem;
 }
 
 .about {
@@ -101,47 +85,53 @@
   padding: 0 var(--space-4);
 }
 
-/* One box of health under the other, over the portrait. */
+/* One box of health under the other, in a corner of the window. */
 .lives {
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
+  padding: 0.3rem;
+  border-radius: 0.35rem;
+  background: var(--brush);
   font-size: 1.15rem;
+  line-height: 1;
 }
 
 .lives > span {
   display: grid;
-  gap: var(--space-1);
+  gap: 2px;
 }
 
 .motto {
   display: block;
   margin-bottom: var(--space-3);
-  color: color-mix(in srgb, var(--role) 55%, var(--chalk));
+  color: color-mix(in srgb, var(--role) 35%, var(--ink));
   line-height: 1.25;
 }
 
 .power {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0 var(--space-2);
-  padding: var(--space-2) 0 var(--space-3);
-  border-top: 1px solid color-mix(in srgb, var(--role) 26%, var(--slate));
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  padding-bottom: var(--space-3);
 }
 
-.power strong {
-  font-size: 1.1rem;
+.skill {
+  composes: banner from '../../styles/banner.module.css';
+  justify-self: start;
+  margin-left: -0.5rem;
+  font-size: 1.02rem;
 }
 
 .cost {
-  color: var(--mist);
+  color: var(--ink-soft);
   font-size: 0.95rem;
-  line-height: 1.6;
 }
 
 .effect {
   grid-column: 1 / -1;
-  color: var(--mist);
+  color: var(--ink-soft);
   font-size: 1rem;
   line-height: 1.3;
 }
@@ -150,14 +140,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
+  align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-4);
-  background: color-mix(in srgb, var(--role) 9%, var(--abyss));
-  color: var(--mist);
+  background: rgb(4 13 20 / 55%);
+  color: var(--ink-soft);
   font-size: 0.95rem;
 }
 
 .chosen {
-  color: var(--glow);
+  padding: 0 0.5rem;
+  border-radius: 0.3rem;
+  background: var(--sun);
+  color: var(--sun-ink);
   font-weight: 700;
 }

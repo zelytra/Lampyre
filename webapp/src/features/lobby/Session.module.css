@@ -1,20 +1,24 @@
+/* A card in front of the table. */
 .notice {
   display: grid;
-  gap: var(--space-4);
   align-content: end;
-  padding: 20rem var(--space-5) var(--space-6);
+  padding: 23rem var(--space-4) var(--space-5);
 }
 
-.notice h1 {
-  font-size: clamp(2.2rem, 9vw, 3.2rem);
+.note {
+  composes: panel from '../../shared/Panel.module.css';
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
 }
 
 .notice a {
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-self: start;
   min-height: var(--touch);
-  color: var(--glow);
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .join {
@@ -32,7 +36,7 @@
   inset: 0 0 auto;
   padding: var(--space-2);
   background: var(--danger);
-  color: #2b0603;
+  color: var(--card-high);
   font-weight: 700;
   text-align: center;
 }
@@ -40,10 +44,11 @@
 @media (min-width: 60rem) {
   .notice {
     align-content: center;
-    padding: var(--space-6) max(var(--space-6), 7vw);
+    padding: var(--space-6) max(var(--space-6), 6vw);
   }
 
-  .notice > :not(picture) {
-    max-width: 23rem;
+  .note,
+  .card {
+    width: 25rem;
   }
 }

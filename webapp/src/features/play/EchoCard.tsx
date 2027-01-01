@@ -2,11 +2,24 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { artOf } from '../../art/art';
 import type { Cue } from '../../game/store';
+import type { Echo } from '../../protocol/Echo';
 import type { GameView } from '../../protocol/GameView';
+import { CaveArt } from '../../shared/CaveArt';
 import { Marked } from '../../shared/Marked';
 import { spoken } from '../../shared/marks';
 import styles from './EchoCard.module.css';
 import { EchoDrawing } from './EchoDrawing';
+
+/** The light at the end of each picture. */
+const TINT: Record<Echo, string> = {
+  tremor: '#c46a3c',
+  flood: '#2b9ccc',
+  spores: '#5cb82e',
+  caveIn: '#8f8a7c',
+  prowl: '#c23a30',
+  dark: '#3b5aa8',
+};
+const CAVES = Object.keys(TINT);
 
 interface EchoCardProps {
   view: GameView;
@@ -57,9 +70,16 @@ export function EchoCard({ view, cue }: EchoCardProps) {
                   <image href={art} width="1" height="1" />
                 </svg>
               ) : (
-                <EchoDrawing echo={echo} className={styles.picture} />
+                <>
+                  <CaveArt
+                    tint={TINT[echo]}
+                    seed={CAVES.indexOf(echo) + 11}
+                    className={styles.cave}
+                  />
+                  <EchoDrawing echo={echo} className={styles.sign} />
+                </>
               )}
-              <strong>{t(`echo.${echo}.name`)}</strong>
+              <strong className={styles.name}>{t(`echo.${echo}.name`)}</strong>
               <span className={styles.about}>
                 <Marked>{told}</Marked>
               </span>

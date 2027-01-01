@@ -1,0 +1,10 @@
+.room {
+  display: block;
+  flex: none;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border-radius: 7%;
+  box-shadow:
+    0 2px 0 var(--cut),
+    0 0.25rem 0.5rem rgb(0 0 0 / 28%);
+}

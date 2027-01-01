@@ -7,6 +7,8 @@
   },
   "home": {
     "pitch": "Un jeu coopératif de 1 à 6 joueurs. Le câble du monte-charge a rompu : trouvez l'autre sortie avant que le gouffre ne se referme.",
+    "openTitle": "Nouvelle partie",
+    "joinTitle": "Une invitation ?",
     "name": "Ton nom d'explorateur",
     "open": "Ouvrir une expédition",
     "code": "Code d'invitation",
@@ -245,8 +247,8 @@
       "about": "Une crue l'inonde pour de bon. Il faut alors nager pour y entrer."
     },
     "spores": {
-      "name": "Champignonnière",
-      "about": "Quand les spores volent, y être ou y entrer coûte [life 2]."
+      "name": "Poche de gaz",
+      "about": "Quand le gaz se répand, y être ou y entrer coûte [life 2]."
     },
     "fault": {
       "name": "Faille",
@@ -287,8 +289,8 @@
       "about": "Tous les bassins s'inondent. Y être coûte [life 1]."
     },
     "spores": {
-      "name": "Spores",
-      "about": "Être ou entrer dans une champignonnière coûte [life 2], jusqu'à la prochaine carte."
+      "name": "Gaz",
+      "about": "Être ou entrer dans une poche de gaz coûte [life 2], jusqu'à la prochaine carte."
     },
     "caveIn": {
       "name": "Éboulement",
@@ -463,7 +465,7 @@
     "journal": "Journal",
     "help": "Aide",
     "skip": "Passer",
-    "fall": "Le câble du monte-charge casse : vous tombez au fond du gouffre.",
+    "setup": "Les pions prennent place sur la tuile de départ.",
     "recenter": "Recentrer la vue",
     "noWebgl": "Ton navigateur n'affiche pas la 3D. Active WebGL ou essaie un autre navigateur : tu peux quand même jouer avec les boutons."
   },
@@ -489,8 +491,8 @@
     "flooded": "Un bassin est inondé.",
     "rumbled": "Le dé des failles donne {{die}}.",
     "collapsed": "Une faille s'effondre.",
-    "sporesReleased": "L'air des champignonnières devient toxique.",
-    "sporesSettled": "Les spores retombent.",
+    "sporesReleased": "L'air des poches de gaz devient toxique.",
+    "sporesSettled": "Le gaz se dissipe.",
     "prowlerSpawned": "Un rôdeur sort de sa tanière.",
     "prowlerMoved": "Un rôdeur avance.",
     "prowlerLeft": "Un rôdeur perd la trace et s'en va.",
@@ -546,6 +548,17 @@
       "life": "Un point de vie. Sans aucun, un explorateur est à terre.",
       "die": "Un jet de dé, et la plus petite face qui réussit."
     },
+    "piecesTitle": "Les pièces",
+    "pieces": {
+      "flood": "Jeton bleu à ronds dans l'eau : la salle est inondée.",
+      "rubble": "Jeton de pierres : un éboulis, personne ne passe.",
+      "spores": "Nuage vert : l'air de la salle est toxique.",
+      "rope": "Petite tuile à corde : elle est fixée, on peut grimper.",
+      "blast": "Petite tuile à brèche : un passage ouvert à l'explosif.",
+      "down": "Pion couché : l'explorateur est à terre.",
+      "hidden": "Pion sous cloche : il se cache des rôdeurs.",
+      "active": "Anneau doré : c'est à ce pion de jouer."
+    },
     "roomsTitle": "Les salles",
     "rolesTitle": "Les explorateurs",
     "roundTitle": "Une manche",
@@ -581,7 +594,7 @@
   "cause": {
     "tremor": "secousse",
     "flood": "crue",
-    "spores": "spores",
+    "spores": "gaz",
     "caveIn": "éboulement",
     "prowler": "rôdeur",
     "rough": "terrain accidenté",

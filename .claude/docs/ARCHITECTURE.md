@@ -64,8 +64,7 @@ player or seals the pit.
 | `protocol` | Generated from the Rust types. Never edited. |
 | `net` | The HTTP calls, the seats kept by this browser, the connection. |
 | `game` | The state on screen, and how events are played onto it. |
-| `scene` | The 3D board. Characters, rock and rockfalls are models, in `scene/models`; water, ropes and lights are code. |
-| `pictures` | The cave behind the menus, the portraits, the rim of rock: photographs of the models, made by `blender`. |
+| `scene` | The 3D board: the table, the tiles, the pawns and the tokens. All of it is code, there is no model to load. |
 | `art` | The pictures supplied by others, shown in place of a drawing when they are there. |
 | `features` | The screens: home, lobby, play. |
 | `shared`, `styles`, `i18n` | The common components, the design tokens, the texts. |
@@ -75,22 +74,24 @@ with `applyEvent`, each long enough for its animation, then takes the server's v
 therefore never leave the screen in a wrong state: `playback.test.ts` replays a recorded game and
 checks that both ways lead to the same board, and any leftover difference is erased by the view.
 
-**A game opens on the fall of the lift.** The store raises `opening` when the first board comes with an
+**A game opens on the table being set.** The store raises `opening` when the first board comes with an
 update, not with a seat: whoever reloads or comes back does not see it again, nor does anyone under
-`prefers-reduced-motion`. The first round waits in the store until `endOpening`, called by the end of
-the scene, by the *Skip* button, by a browser without WebGL, or by a limit of 15 seconds.
-`scene/Descent.tsx` is the fall; the explorers then come round on the board itself.
+`prefers-reduced-motion`. The first round waits in the store until `endOpening`, called once the pawns
+are on their tile, by the *Skip* button, by a browser without WebGL, or by a limit of 15 seconds.
 
-**A character is at rest or makes a gesture.** `gestures.ts` says which, from the view for the first
-and from the event on stage for the second, and `Performer.ts` goes from one animation to the other.
-The models come out of [`blender`](../../blender/README.md) and are never edited by hand. The site's
-security policy refuses WebAssembly and `blob:` addresses, which rules out the usual mesh decoders and
-pictures inside a model: what the explorers wear is a picture beside it, see `skins.ts`.
+**A tile is a print.** `survey.ts` draws it on a canvas from its kind, its openings and a seed drawn
+from its place: the same function prints the tiles of the board, those of the panels, of the rules and
+of the home page. What happens to a room is never printed again: a flood, a
+cave-in or the gas is a token laid on the tile, see `Tokens` in `Rooms.tsx`, and a rope or a breach is a
+small tile laid across the border of the two rooms it links, see `slips.ts`.
 
-**A room is put together from pieces.** `rooms.glb` holds walls, gates, corners and one ground per kind
-of room, all made for the east. `rock.ts` picks them from the openings of the room and a seed drawn from
-its place, turns them and merges them into one mesh, so that a full cave costs one draw call a room.
-`stone.ts` lights it: the glow of the moulds and of the ground is computed there, not by lamps.
+**A piece is carried.** `useCarried` takes a pawn or a prowler in an arc from where it stands to where
+the view says it is. All pawns have one shape, `shared/profile.ts`, turned in 3D by the board and drawn
+flat by the menus: only the paint of `shared/roleColor.ts` tells them apart.
+
+**Menus are made of the same box.** `styles/tokens.css` holds its colours, and `scene/palette.ts` those
+of the board. A title brushed on a card composes `styles/banner.module.css`, and `CaveArt` is the
+picture at the back of the cards.
 
 The 3D part is loaded when a game is played, not with the home page.
 `webapp/scripts/check-bundle-size.mjs` holds the budget of each.

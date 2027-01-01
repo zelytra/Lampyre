@@ -5,8 +5,8 @@ import { cellKey, sameCell } from '../game/grid';
 import type { Action } from '../protocol/Action';
 import type { GameView } from '../protocol/GameView';
 import type { Cell } from '../protocol/Cell';
-import { CORNER, toWorld } from './layout';
-import { GLOW } from './palette';
+import { CORNER, TABLE, toWorld } from './layout';
+import { MARK } from './palette';
 
 interface OutlineProps {
   at: Cell;
@@ -38,16 +38,19 @@ interface TargetProps {
   color: string;
   /** Stands out without being pointed at. */
   lit?: boolean;
+  /** An empty place: its frame lies on the table, not on a tile. */
+  empty?: boolean;
   onPick: () => void;
 }
 
-function Target({ at, color, lit = false, onPick }: TargetProps) {
+function Target({ at, color, lit = false, empty = false, onPick }: TargetProps) {
   const [hovered, setHovered] = useState(false);
   const fill = useRef<MeshBasicMaterial>(null);
   const [x, , z] = toWorld(at);
+  const y = empty ? TABLE + 0.012 : 0.03;
   useFrame(({ clock }) => {
     if (!fill.current) return;
-    fill.current.opacity = hovered || lit ? 0.22 : 0.045 + Math.sin(clock.elapsedTime * 3) * 0.02;
+    fill.current.opacity = hovered || lit ? 0.42 : 0.14 + Math.sin(clock.elapsedTime * 3) * 0.05;
   });
   const hover = (inside: boolean) => {
     setHovered(inside);
@@ -56,7 +59,7 @@ function Target({ at, color, lit = false, onPick }: TargetProps) {
   return (
     <>
       <mesh
-        position={[x, 0.06, z]}
+        position={[x, y, z]}
         rotation={[-Math.PI / 2, 0, 0]}
         onClick={(event) => {
           event.stopPropagation();
@@ -78,7 +81,7 @@ function Target({ at, color, lit = false, onPick }: TargetProps) {
           side={DoubleSide}
         />
       </mesh>
-      <Outline at={at} color={color} width={0.07} y={0.07} />
+      <Outline at={at} color={color} width={0.07} y={y + 0.004} />
     </>
   );
 }
@@ -103,9 +106,9 @@ function placeOf(action: Action, view: GameView): Cell | null {
 }
 
 const COLORS: Partial<Record<Action['type'], string>> = {
-  run: GLOW.run,
-  sprint: GLOW.run,
-  repel: GLOW.repel,
+  run: MARK.run,
+  sprint: MARK.run,
+  repel: MARK.repel,
 };
 
 function Pointer({ at }: { at: Cell }) {
@@ -118,7 +121,7 @@ function Pointer({ at }: { at: Cell }) {
     <group ref={arrow} position={[x, 1.35, z]}>
       <mesh rotation={[Math.PI, 0, 0]}>
         <coneGeometry args={[0.16, 0.34, 4]} />
-        <meshBasicMaterial color={GLOW.reach} />
+        <meshBasicMaterial color={MARK.reach} />
       </mesh>
     </group>
   );
@@ -142,7 +145,13 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
     const others = choice.spots.filter((at) => !choice.at || !sameCell(at, choice.at));
     if (!playable) return null;
     return others.map((at) => (
-      <Target key={cellKey(at)} at={at} color={GLOW.explore} onPick={() => choice.moveTo(at)} />
+      <Target
+        key={cellKey(at)}
+        at={at}
+        color={MARK.explore}
+        empty
+        onPick={() => choice.moveTo(at)}
+      />
     ));
   }
   // Nobody walks into a prowler by a slip of the finger: that one is only among the buttons.
@@ -161,10 +170,10 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
         <Outline
           key={`${cellKey(at)}${echo}`}
           at={at}
-          color={GLOW.danger}
-          opacity={certain ? 0.95 : 0.4}
+          color={MARK.danger}
+          opacity={certain ? 1 : 0.55}
           width={0.035}
-          y={0.045}
+          y={0.022}
         />
       ))}
       {playable &&
@@ -172,7 +181,7 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
           <Target
             key={`${action.type}${cellKey(at)}`}
             at={at}
-            color={COLORS[action.type] ?? GLOW.reach}
+            color={COLORS[action.type] ?? MARK.reach}
             onPick={() => onAct(action)}
           />
         ))}
@@ -181,8 +190,9 @@ export function Marks({ view, playable, choice, asked, onAct, onAsk }: MarksProp
           <Target
             key={`unknown${cellKey(at)}`}
             at={at}
-            color={GLOW.explore}
+            color={MARK.explore}
             lit={asked !== null && sameCell(at, asked)}
+            empty
             onPick={() => onAsk(at)}
           />
         ))}

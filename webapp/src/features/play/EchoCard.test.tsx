@@ -29,7 +29,7 @@ test('a card is drawn, then stays in view for the whole round', () => {
 
 test('the card is there when a player comes back', () => {
   render(<EchoCard view={view({ card: once('spores') })} cue={null} />);
-  expect(screen.getByRole('button', { name: /Spores/ })).toHaveAttribute('data-stage', 'kept');
+  expect(screen.getByRole('button', { name: /Gaz/ })).toHaveAttribute('data-stage', 'kept');
 });
 
 test('a double card says that it strikes twice', () => {

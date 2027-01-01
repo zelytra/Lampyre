@@ -3,6 +3,7 @@
   grid-template-rows: auto minmax(36dvh, 1fr) auto;
   height: 100dvh;
   overflow: hidden;
+  background: var(--cloth-deep);
 }
 
 .board {
@@ -19,71 +20,19 @@
   height: 100%;
 }
 
-/* The board is seen through an opening in the rock: a strip along the panel under it. */
+/* The lamp hangs over the middle of the table. */
 .picture::after {
-  --rim: 2.25rem;
-
   position: absolute;
-  z-index: 1;
-  right: 0;
-  bottom: var(--rim);
-  width: var(--rim);
-  height: 100vw;
-  background: url('../../pictures/rim.webp') 0 0 / 100% auto repeat-y;
+  inset: 0;
+  background: radial-gradient(closest-corner, transparent 50%, rgb(2 8 13 / 72%));
   content: '';
   pointer-events: none;
-  rotate: -90deg;
-  transform-origin: 100% 100%;
-}
-
-/* The fall fills the screen. The board takes its place while it is dark. */
-.screen[data-opening='falling'] .board {
-  position: fixed;
-  z-index: 10;
-  inset: 0;
-  background: #000;
-}
-
-.screen[data-opening='falling'] .picture::before,
-.screen[data-opening='falling'] .picture::after {
-  display: none;
-}
-
-.screen[data-opening='landing'] > header,
-.screen[data-opening='landing'] .turn,
-.screen[data-opening='landing'] .side {
-  visibility: hidden;
-}
-
-.screen[data-opening='waking'] > header,
-.screen[data-opening='waking'] .turn,
-.screen[data-opening='waking'] .side {
-  animation: appear 800ms ease-out 1700ms backwards;
-}
-
-.veil {
-  position: absolute;
-  inset: 0;
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
-  animation: appear 500ms ease-in reverse;
-}
-
-.veil[data-opening='landing'] {
-  opacity: 1;
-  animation: none;
-}
-
-.veil[data-opening='waking'] {
-  animation-duration: 900ms;
 }
 
 .skip {
   position: absolute;
   right: var(--space-4);
-  bottom: max(var(--space-6), env(safe-area-inset-bottom));
-  background: rgb(4 12 21 / 72%);
+  bottom: max(var(--space-5), env(safe-area-inset-bottom));
 }
 
 .told {
@@ -94,25 +43,16 @@
   clip-path: inset(50%);
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 .noWebgl {
   display: grid;
   place-content: center;
   height: 100%;
   padding: var(--space-5);
-  color: var(--mist);
+  color: var(--on-cloth);
   text-align: center;
 }
 
+/* What each player keeps in front of them. */
 .panels {
   display: grid;
   gap: var(--space-5);
@@ -120,7 +60,8 @@
   padding: var(--space-4);
   padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
   overflow-y: auto;
-  background: var(--slate);
+  border-top: 3px solid var(--cut);
+  color: var(--on-cloth);
 }
 
 .side {
@@ -131,7 +72,7 @@
 
 @media (min-width: 64rem) {
   .screen {
-    grid-template-columns: 19rem minmax(0, 1fr) 23rem;
+    grid-template-columns: 19rem minmax(0, 1fr) 24rem;
     grid-template-rows: auto minmax(0, 1fr);
   }
 
@@ -142,33 +83,6 @@
   .board {
     grid-column: 2;
     grid-row: 2;
-  }
-
-  /* On either side here, where the panels are. */
-  .picture::before,
-  .picture::after {
-    --rim: 3.5rem;
-
-    position: absolute;
-    z-index: 1;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: var(--rim);
-    height: auto;
-    background:
-      linear-gradient(90deg, var(--slate), transparent 45%),
-      url('../../pictures/rim.webp') 0 0 / 100% auto repeat-y;
-    content: '';
-    pointer-events: none;
-    rotate: none;
-  }
-
-  .picture::after {
-    right: 0;
-    left: auto;
-    transform: scaleX(-1);
-    transform-origin: center;
   }
 
   /* The two halves of the panel stand on either side of the board. */
@@ -182,7 +96,7 @@
     min-height: 0;
     padding: var(--space-4);
     overflow-y: auto;
-    background: var(--slate);
+    color: var(--on-cloth);
   }
 
   .turn {

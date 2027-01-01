@@ -3,7 +3,6 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   plugins: [react()],
-  assetsInclude: ['**/*.glb'],
   server: {
     port: 5173,
     proxy: {

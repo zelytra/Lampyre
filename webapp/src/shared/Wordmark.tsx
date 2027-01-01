@@ -12,21 +12,25 @@ const LETTERS: [x: number, path: string][] = [
   [504, 'M46 0H0V100H46M0 50H38'],
 ];
 
-/** The name of the game. The bar of its A is a glow-worm, hanging from its thread. */
+/** The name of the game. The bar of its A is a bead, hanging from its thread. */
 export function Wordmark({ className = '' }: { className?: string }) {
   const { t } = useTranslation();
   return (
     <h1 className={`${styles.wordmark} ${className}`}>
       <svg viewBox="-6 -6 562 158" role="img" aria-label={t('app.name')}>
-        {LETTERS.map(([x, path]) => (
-          <path key={x} d={path} transform={`translate(${x})`} className={styles.letter} />
+        {/* The side first, all of it, for no letter to lie under that of its neighbour. */}
+        {(['side', 'letter'] as const).map((layer) => (
+          <g key={layer} transform={layer === 'side' ? 'translate(0 5)' : undefined}>
+            {LETTERS.map(([x, path]) => (
+              <path key={x} d={path} transform={`translate(${x})`} className={styles[layer]} />
+            ))}
+          </g>
         ))}
         <path d="M98 62V138" className={styles.thread} />
-        <circle cx="98" cy="62" r="26" className={styles.halo} />
-        <circle cx="98" cy="62" r="7.5" className={styles.light} />
-        <circle cx="98" cy="94" r="2.2" className={styles.light} />
-        <circle cx="98" cy="117" r="2.2" className={styles.light} />
-        <circle cx="98" cy="138" r="3.2" className={styles.light} />
+        <circle cx="98" cy="62" r="11" className={styles.bead} />
+        <circle cx="98" cy="98" r="4" className={styles.bead} />
+        <circle cx="98" cy="119" r="4" className={styles.bead} />
+        <circle cx="98" cy="140" r="5" className={styles.bead} />
       </svg>
     </h1>
   );

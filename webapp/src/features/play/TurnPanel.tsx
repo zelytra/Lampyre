@@ -13,10 +13,15 @@ import type { ActionOption } from '../../protocol/ActionOption';
 import type { GameView } from '../../protocol/GameView';
 import type { Lobby } from '../../protocol/Lobby';
 import { Button } from '../../shared/Button';
+import { CaveArt } from '../../shared/CaveArt';
 import { Icon } from '../../shared/Icon';
-import { FEATURE_ICON } from '../../shared/icons';
+import { ACTION_ICON, FEATURE_ICON, type IconName } from '../../shared/icons';
 import { Marked } from '../../shared/Marked';
-import { RoleBadge } from '../../shared/RoleBadge';
+import { Pawn } from '../../shared/Pawn';
+import { ROLE_COLOR } from '../../shared/roleColor';
+import { ROLES } from '../../shared/roles';
+import { PrintedRoom } from '../../shared/PrintedRoom';
+import { seedOf } from '../../scene/layout';
 import { Breaks } from './Breaks';
 import styles from './TurnPanel.module.css';
 import { useActionLabel } from './useActionLabel';
@@ -60,11 +65,16 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
     if (!mine) return t('turn.theirs', { name });
     return several ? t('turn.yoursAs', { name }) : t('turn.yours');
   };
+  const iconOf = (action: Action): IconName | undefined => {
+    if (action.type !== 'move') return ACTION_ICON[action.type];
+    return FEATURE_ICON[tileAt(view.tiles, action.to)?.feature ?? 'gallery'];
+  };
   const button = (option: ActionOption) => (
     <ActionButton
       key={JSON.stringify(option.action)}
       option={option}
       label={label(option.action)}
+      icon={iconOf(option.action)}
       advised={playable && view.advice !== null && sameAction(view.advice.action, option.action)}
       playable={playable}
       onAct={onAct}
@@ -74,9 +84,14 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
   return (
     <section className={styles.panel} aria-labelledby="turn">
       <header className={styles.header}>
-        <RoleBadge role={me.role} />
+        <CaveArt
+          tint={ROLE_COLOR[me.role]}
+          seed={ROLES.indexOf(me.role) + 3}
+          className={styles.cave}
+        />
+        <Pawn role={me.role} className={styles.pawn} />
         <div>
-          <h2 id="turn" aria-live="polite">
+          <h2 id="turn" className={styles.title} aria-live="polite">
             {title()}
           </h2>
           <p className={styles.talent}>
@@ -123,26 +138,27 @@ export function TurnPanel({ view, mine, busy, journal, lobby, onAct, onSkip }: T
       {mine && unknown.length > 0 && (
         <div className={styles.group}>
           <h3>{t('turn.unknown')}</h3>
-          <div className={styles.pairs}>{unknown.map(button)}</div>
+          <div className={styles.hand}>{unknown.map(button)}</div>
         </div>
       )}
       {mine && targeted.length > 0 && (
         <div className={styles.group}>
           <h3>{t('turn.around')}</h3>
-          {targeted.map(button)}
+          <div className={styles.hand}>{targeted.map(button)}</div>
         </div>
       )}
       <div className={styles.group}>
         <h3>{t('turn.here')}</h3>
         {here && (
-          <p className={styles.here}>
-            <strong>
-              <Icon name={FEATURE_ICON[here.feature]} /> {t(`feature.${here.feature}.name`)}
-            </strong>
-            <Marked>{t(`feature.${here.feature}.about`)}</Marked> <Breaks faces={here.breaks} />
-          </p>
+          <div className={styles.here}>
+            <PrintedRoom {...here} seed={seedOf(here.pos)} />
+            <p>
+              <strong>{t(`feature.${here.feature}.name`)}</strong>
+              <Marked>{t(`feature.${here.feature}.about`)}</Marked> <Breaks faces={here.breaks} />
+            </p>
+          </div>
         )}
-        {mine && standing.map(button)}
+        {mine && standing.length > 0 && <div className={styles.hand}>{standing.map(button)}</div>}
       </div>
 
       {end && (
@@ -188,16 +204,18 @@ function Warnings({ view, check }: { view: GameView; check: number | null }) {
 interface ActionButtonProps {
   option: ActionOption;
   label: string;
+  icon: IconName | undefined;
   advised: boolean;
   playable: boolean;
   onAct: (action: Action) => void;
 }
 
 /**
+ * An action is a card of the hand: its sign and its cost in the corners, what it does in the middle.
  * A refused action stays in reach of the keyboard and of screen readers, with its reason:
  * `disabled` would hide the very thing a new player needs to read.
  */
-function ActionButton({ option, label, advised, playable, onAct }: ActionButtonProps) {
+function ActionButton({ option, label, icon, advised, playable, onAct }: ActionButtonProps) {
   const { t } = useTranslation();
   const { action, blocked, cost, risk, check } = option;
   const refused = blocked !== null || !playable;
@@ -212,6 +230,7 @@ function ActionButton({ option, label, advised, playable, onAct }: ActionButtonP
         if (!refused) onAct(action);
       }}
     >
+      {icon && <Icon name={icon} />}
       <span className={styles.label}>{label}</span>
       <span className={styles.cost}>
         <Marked>{t('turn.cost', { count: cost })}</Marked>

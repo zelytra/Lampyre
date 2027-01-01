@@ -7,24 +7,11 @@ import { gzipSync } from 'node:zlib';
 const ASSETS = new URL('../dist/assets/', import.meta.url);
 
 const BUDGETS = [
-  // Measured at 125 kB: React, the router, the translations and the store.
+  // Measured at 134 kB: React, the router, the translations, the store, and the print of the tiles,
+  // which the home page shows.
   { name: 'first screen', match: /^index-.*\.(js|css)$/, limit: 135 },
-  // Measured at 341 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
-  { name: '3D board', match: /^PlayScreen-.*\.(js|css)$/, limit: 360 },
-  // Measured at 2,776 kB: nine characters, their skeletons and animations for two thirds of it, the
-  // rock of the cave for the rest. Fetched with the board, which is drawn without waiting.
-  { name: '3D models', match: /\.glb$/, limit: 3190 },
-  // Measured at 835 kB for the eight of them. A game fetches those of its explorers, six at most.
-  { name: 'explorers’ pictures', match: /^explorers-.*\.webp$/, limit: 960 },
-  // Measured at 458 kB: the cave behind the menus, in four sizes of which a screen fetches one (130 kB
-  // at most), the eight portraits of the lobby and the rim of rock around the board.
-  {
-    name: 'pictures of the menus',
-    match: /^(cave|rim|diver|scout|geologist|engineer|climber|medic|bodyguard|leader)-.*\.webp$/,
-    limit: 500,
-  },
-  // Measured at 146 kB: the grain of the rock and the hide of the prowler.
-  { name: 'cave pictures', match: /^(rooms|prowler)-.*\.webp$/, limit: 160 },
+  // Measured at 276 kB, nearly all of it three.js. Fetched from the lobby, never from the home.
+  { name: '3D board', match: /^PlayScreen-.*\.(js|css)$/, limit: 317 },
 ];
 
 const files = readdirSync(ASSETS);
