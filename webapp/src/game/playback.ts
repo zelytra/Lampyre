@@ -62,8 +62,10 @@ export function applyEvent(view: GameView, event: Event): GameView {
     case 'exerted':
       return { ...view, turn: { ...view.turn, exerted: true } };
     case 'tileDrawn':
-      // The surveyor chooses between the room drawn and the one kept: both are in hand.
-      return explorerAt(view, view.turn.seat)?.role === 'surveyor' ? { ...view, kept: null } : view;
+      // The geologist chooses between the room drawn and the one kept: both are in hand.
+      return explorerAt(view, view.turn.seat)?.role === 'geologist'
+        ? { ...view, kept: null }
+        : view;
     case 'tileKept':
       return { ...view, kept: event.room };
     case 'tilePlaced':

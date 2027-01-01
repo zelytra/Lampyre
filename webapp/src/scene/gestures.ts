@@ -31,12 +31,12 @@ export type Move = (typeof MOVES)[number];
 
 /** How each of them looks into the unknown before a room is drawn. */
 const LOOK: Record<Role, Move> = {
-  lamplighter: 'Signal',
-  surveyor: 'Spy',
-  dowser: 'Dowse',
-  timberer: 'Look',
-  herbalist: 'Look',
-  whistler: 'Look',
+  guide: 'Signal',
+  geologist: 'Spy',
+  diver: 'Dowse',
+  engineer: 'Look',
+  rescuer: 'Look',
+  biologist: 'Look',
 };
 
 export interface Gesture {

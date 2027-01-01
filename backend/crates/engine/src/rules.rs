@@ -71,7 +71,7 @@ pub(crate) struct Costs {
     pub rope: u8,
     pub hide: u8,
     pub blast: u8,
-    pub whistle: u8,
+    pub stun: u8,
 }
 
 #[derive(Debug, Deserialize)]
@@ -96,12 +96,12 @@ pub(crate) struct Prowlers {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Talents {
-    pub lamplighter_passes: u8,
-    pub surveyor_clear: u8,
-    pub dowser_swim: u8,
-    pub timberer_charges: u8,
-    pub herbalist_heal: u8,
-    pub whistler_reach: u32,
+    pub guide_passes: u8,
+    pub geologist_clear: u8,
+    pub diver_swim: u8,
+    pub engineer_charges: u8,
+    pub rescuer_heal: u8,
+    pub biologist_reach: u32,
 }
 
 #[derive(Debug, Deserialize)]
@@ -170,12 +170,12 @@ impl Rules {
             rope,
             hide,
             blast,
-            whistle,
+            stun,
         } = self.costs;
         let Talents {
-            lamplighter_passes,
-            surveyor_clear,
-            dowser_swim,
+            guide_passes,
+            geologist_clear,
+            diver_swim,
             ..
         } = self.talents;
         let affordable = [
@@ -190,9 +190,9 @@ impl Rules {
             rope,
             hide,
             blast,
-            whistle,
-            surveyor_clear,
-            dowser_swim,
+            stun,
+            geologist_clear,
+            diver_swim,
         ]
         .iter()
         .all(|cost| (1..=self.actions_per_turn).contains(cost));
@@ -235,7 +235,7 @@ impl Rules {
             ),
             (self.breath > 0, "breath must be at least 1"),
             (
-                [self.check_passes, lamplighter_passes]
+                [self.check_passes, guide_passes]
                     .iter()
                     .all(|face| (2..=6).contains(face)),
                 "a check passes on a face between 2 and 6",
@@ -311,8 +311,8 @@ mod tests {
         let cases = [
             ("/costs/heal", json!(4), "costs"),
             ("/costs/move", json!(0), "costs"),
-            ("/talents/surveyorClear", json!(9), "costs"),
-            ("/talents/lamplighterPasses", json!(7), "check"),
+            ("/talents/geologistClear", json!(9), "costs"),
+            ("/talents/guidePasses", json!(7), "check"),
             ("/checkPasses", json!(1), "check"),
             ("/explorers/max", json!(7), "explorers"),
             ("/explorers/min", json!(0), "explorers"),

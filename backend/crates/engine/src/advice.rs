@@ -232,7 +232,7 @@ impl Game {
             };
             let hide = worth + hunted * (6 - failures) / 6;
             plans.push((hide, (Action::Hide, AdviceReason::Hide)));
-            let daze = (Action::Whistle { prowler }, AdviceReason::DazeProwler);
+            let daze = (Action::Stun { prowler }, AdviceReason::DazeProwler);
             // It only lasts a round.
             plans.push((worth + hunted * 2 / 3, daze));
         }
@@ -381,8 +381,8 @@ impl Game {
                 continue;
             }
             let (enter, actions) = if tile.flooded {
-                let strokes = if explorer.role == Role::Dowser {
-                    talents.dowser_swim
+                let strokes = if explorer.role == Role::Diver {
+                    talents.diver_swim
                 } else {
                     costs.swim
                 };
@@ -394,8 +394,8 @@ impl Game {
             };
             let (mut first, mut work) = (enter, 0);
             if tile.rubble {
-                let clear = if explorer.role == Role::Surveyor {
-                    talents.surveyor_clear
+                let clear = if explorer.role == Role::Geologist {
+                    talents.geologist_clear
                 } else {
                     costs.clear
                 };
@@ -447,7 +447,7 @@ impl Game {
             group.map_or(0, |group| (group.count * 100 / rooms.total()) as u32)
         };
         let mut cost = drawn(Feature::Rough) * self.harm(damage.rough) / 2;
-        if self.spores && role != Role::Herbalist {
+        if self.spores && role != Role::Rescuer {
             cost += drawn(Feature::Spores) * self.harm(damage.spores);
         }
         if to_stay {
@@ -509,8 +509,8 @@ impl Game {
         let role = self.current().role;
         let damage = &rules().damage;
         match feature {
-            Feature::Basin if role != Role::Dowser => self.harm(damage.flood) / 5,
-            Feature::Spores if role != Role::Herbalist => self.harm(damage.spores) / 5,
+            Feature::Basin if role != Role::Diver => self.harm(damage.flood) / 5,
+            Feature::Spores if role != Role::Rescuer => self.harm(damage.spores) / 5,
             Feature::Fault => self.harm(damage.cave_in) / 15,
             Feature::Den if self.prowlers.len() < rules().prowlers.max => self.harm(u8::MAX) / 5,
             _ => 0,
@@ -522,7 +522,7 @@ impl Game {
         let damage = &rules().damage;
         match tile.feature {
             Feature::Rough => harm(explorer, damage.rough) / 2,
-            Feature::Spores if self.spores && explorer.role != Role::Herbalist => {
+            Feature::Spores if self.spores && explorer.role != Role::Rescuer => {
                 harm(explorer, damage.spores)
             }
             _ => 0,

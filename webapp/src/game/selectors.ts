@@ -45,7 +45,7 @@ const TARGETED: ReadonlySet<Action['type']> = new Set([
   'squeeze',
   'run',
   'clear',
-  'whistle',
+  'stun',
 ]);
 
 export function groupOptions(options: ActionOption[]): OptionGroups {

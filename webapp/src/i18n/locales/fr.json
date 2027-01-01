@@ -70,28 +70,28 @@
     }
   },
   "role": {
-    "lamplighter": {
-      "name": "Allumeuse",
+    "guide": {
+      "name": "Guide",
       "about": "Dans sa salle, un jet de dé réussit dès 3 au lieu de 4."
     },
-    "surveyor": {
-      "name": "Arpenteur",
+    "geologist": {
+      "name": "Géologue",
       "about": "Garde une salle en réserve, et déblaie pour 1 action, même à travers une paroi."
     },
-    "dowser": {
-      "name": "Sourcière",
+    "diver": {
+      "name": "Plongeuse",
       "about": "Nage pour 1 action, et la crue ne la blesse pas."
     },
-    "timberer": {
-      "name": "Charpentier",
+    "engineer": {
+      "name": "Ingénieur",
       "about": "Porte 3 charges, pour percer un passage dans une paroi."
     },
-    "herbalist": {
-      "name": "Herboriste",
+    "rescuer": {
+      "name": "Secouriste",
       "about": "Rend 2 souffles au lieu d'un, et ne craint pas les spores."
     },
-    "whistler": {
-      "name": "Siffleur",
+    "biologist": {
+      "name": "Biologiste",
       "about": "Étourdit un rôdeur à 3 cases ou moins : il ne bouge plus de la manche."
     }
   },
@@ -183,7 +183,7 @@
     "hide": "Se cacher",
     "exert": "Se dépasser : 1 action de plus",
     "blast": "Percer la paroi {{side}}",
-    "whistle": "Siffler le rôdeur : {{way}}",
+    "stun": "Étourdir le rôdeur aux ultrasons : {{way}}",
     "endTurn": "Finir le tour"
   },
   "side": {
@@ -230,7 +230,7 @@
     "reachUnexplored": "Rejoins une salle qui a encore une sortie vers l'inconnu.",
     "clearTheWay": "Un éboulis barre le chemin. Déblaie-le.",
     "setRope": "Une corde ouvrirait le passage. Fixe-la.",
-    "dazeProwler": "Un rôdeur est tout près. Siffle pour l'étourdir.",
+    "dazeProwler": "Un rôdeur est tout près. Étourdis-le aux ultrasons.",
     "hide": "Un rôdeur vient vers toi. Cache-toi.",
     "pushOn": "Une action de plus change tout ici. Dépasse-toi.",
     "endTurn": "Rien d'utile à faire de plus. Finis ton tour."

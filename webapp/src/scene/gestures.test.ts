@@ -8,8 +8,8 @@ const east = { x: 1, y: 0 };
 describe('a gesture', () => {
   const two = view({
     explorers: [
-      explorer({ seat: 0, role: 'surveyor' }),
-      explorer({ seat: 1, role: 'herbalist', status: 'down' }),
+      explorer({ seat: 0, role: 'geologist' }),
+      explorer({ seat: 1, role: 'rescuer', status: 'down' }),
     ],
     prowlers: [{ id: 4, pos: east, dazed: true }],
   });

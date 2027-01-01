@@ -21,7 +21,7 @@ export const explorer = (patch: Partial<Explorer> = {}): Explorer => ({
   seat: 0,
   player: 0,
   name: 'Ada',
-  role: 'whistler',
+  role: 'biologist',
   pos: { x: 0, y: 0 },
   side: null,
   breath: 3,
@@ -65,7 +65,7 @@ export const lobby = (patch: Partial<Lobby> = {}): Lobby => ({
   phase: 'playing',
   difficulty: 'steady',
   host: 0,
-  players: [{ seat: 0, name: 'Ada', roles: ['whistler'], connected: true }],
+  players: [{ seat: 0, name: 'Ada', roles: ['biologist'], connected: true }],
   rolesEach: { min: 1, max: 1 },
   ...patch,
 });

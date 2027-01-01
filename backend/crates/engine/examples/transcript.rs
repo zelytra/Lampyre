@@ -17,10 +17,10 @@ fn main() {
         .and_then(|n| n.parse().ok())
         .unwrap_or(SEED);
     let roles = [
-        Role::Whistler,
-        Role::Herbalist,
-        Role::Timberer,
-        Role::Surveyor,
+        Role::Biologist,
+        Role::Rescuer,
+        Role::Engineer,
+        Role::Geologist,
     ];
     let seats: Vec<Seat> = roles
         .into_iter()
