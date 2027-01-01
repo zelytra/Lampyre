@@ -1,0 +1,45 @@
+.veil {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-4);
+  background: rgb(4 7 9 / 72%);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  width: min(32rem, 100%);
+  padding: var(--space-6) var(--space-5);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--slate);
+  text-align: center;
+}
+
+.card[data-won='true'] {
+  border-color: var(--flame);
+}
+
+.card h2 {
+  color: var(--danger);
+  font-size: clamp(2.4rem, 9vw, 3.6rem);
+}
+
+.card[data-won='true'] h2 {
+  color: var(--flame);
+}
+
+.card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  color: var(--moss);
+}
+
+.waiting {
+  color: var(--mist);
+}

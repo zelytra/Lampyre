@@ -1,4 +1,4 @@
-# Editor directories and files
+# Editors and systems
 .vscode/*
 !.vscode/extensions.json
 .idea
@@ -8,3 +8,8 @@
 *.njsproj
 *.sln
 *.sw?
+
+# Never committed: see docs/DEPLOYMENT.md
+.env
+.env.*
+kubeconfig*

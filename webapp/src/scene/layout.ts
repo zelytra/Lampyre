@@ -1,0 +1,39 @@
+import type { Cell } from '../protocol/Cell';
+
+/** From the centre of a room to the middle of its sides, and to its corners. */
+export const APOTHEM = 1.1;
+export const CORNER = APOTHEM * Math.SQRT2;
+/** Height of the floor the explorers walk on. */
+export const FLOOR = 0;
+
+export type Point = [x: number, y: number, z: number];
+
+export const toWorld = (cell: Cell, y = FLOOR): Point => [
+  2 * APOTHEM * cell.x,
+  y,
+  2 * APOTHEM * cell.y,
+];
+
+/** Angle of a direction on the ground, from x towards z. */
+export const angleOf = (dir: number) => (dir * Math.PI) / 2;
+
+/** Spreads the explorers of one room around its centre, alone in the middle. */
+export function standingSpot(index: number, total: number): [x: number, z: number] {
+  if (total <= 1) return [0, 0];
+  const angle = (index / total) * Math.PI * 2 + Math.PI / 6;
+  return [Math.cos(angle) * 0.5, Math.sin(angle) * 0.5];
+}
+
+/** A small repeatable generator: a room must look the same on every screen and every redraw. */
+export function randomFrom(seed: number): () => number {
+  let state = (seed ^ 0x9e3779b9) >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export const seedOf = ({ x, y }: Cell) => (x + 64) * 131 + (y + 64) * 7919;

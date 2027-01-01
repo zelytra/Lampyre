@@ -1,0 +1,18 @@
+# The whole game on one machine, built from the sources: http://localhost:8088
+#
+#   docker compose -f deployment/docker-compose.yml up --build
+name: lampyre
+
+services:
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+
+  webapp:
+    build: ../webapp
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - '8088:8080'

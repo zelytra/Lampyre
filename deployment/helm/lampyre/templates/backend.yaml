@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "backend") | nindent 4 }}
+spec:
+  # Exactly one, and never two during an update: the games live in its memory, and a second pod
+  # would answer "unknown session" to half of the players.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels:
+      {{- include "lampyre.selector" (dict "ctx" . "component" "backend") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "lampyre.selector" (dict "ctx" . "component" "backend") | nindent 8 }}
+    spec:
+      {{- include "lampyre.podHardening" . | nindent 6 }}
+      containers:
+        - name: backend
+          image: "{{ .Values.image.registry }}/lampyre-backend:{{ .Values.image.tag }}"
+          securityContext:
+            {{- include "lampyre.containerHardening" . | nindent 12 }}
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { port: 8080, path: /health }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { port: 8080, path: /health }
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.backend | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "backend") | nindent 4 }}
+spec:
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+  selector:
+    {{- include "lampyre.selector" (dict "ctx" . "component" "backend") | nindent 4 }}

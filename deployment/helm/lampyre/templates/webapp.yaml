@@ -1,0 +1,84 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-webapp-nginx
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "webapp") | nindent 4 }}
+data:
+  default.conf: |
+    server {
+        listen 8080;
+        server_name _;
+        include /etc/nginx/snippets/site.conf;
+        location = /healthz { default_type text/plain; return 200 'ok'; }
+        {{- if not .Values.indexable }}
+        location = /robots.txt { default_type text/plain; return 200 "User-agent: *\nDisallow: /\n"; }
+        {{- end }}
+    }
+  # Always mounted, possibly empty: the image includes it if it is there.
+  environment-headers.conf: |
+    {{- if .Values.indexable }}
+    # Indexable: nothing to add.
+    {{- else }}
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-webapp
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "webapp") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "lampyre.selector" (dict "ctx" . "component" "webapp") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "lampyre.selector" (dict "ctx" . "component" "webapp") | nindent 8 }}
+      annotations:
+        # A file mounted with subPath is not refreshed in a running pod.
+        checksum/config: {{ printf "%t-%s" .Values.indexable .Chart.Version | sha256sum }}
+    spec:
+      {{- include "lampyre.podHardening" . | nindent 6 }}
+      containers:
+        - name: webapp
+          image: "{{ .Values.image.registry }}/lampyre-webapp:{{ .Values.image.tag }}"
+          securityContext:
+            {{- include "lampyre.containerHardening" . | nindent 12 }}
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - { name: nginx, mountPath: /etc/nginx/conf.d/default.conf, subPath: default.conf }
+            - name: nginx
+              mountPath: /etc/nginx/snippets/environment-headers.conf
+              subPath: environment-headers.conf
+            # nginx keeps its pid and its buffers there.
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { port: 8080, path: /healthz }
+            periodSeconds: 3
+          livenessProbe:
+            httpGet: { port: 8080, path: /healthz }
+            periodSeconds: 15
+          resources:
+            {{- toYaml .Values.resources.webapp | nindent 12 }}
+      volumes:
+        - name: nginx
+          configMap: { name: {{ .Release.Name }}-webapp-nginx }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-webapp
+  labels:
+    {{- include "lampyre.labels" (dict "ctx" . "component" "webapp") | nindent 4 }}
+spec:
+  ports:
+    - { name: http, port: 8080, targetPort: 8080 }
+  selector:
+    {{- include "lampyre.selector" (dict "ctx" . "component" "webapp") | nindent 4 }}

@@ -1,0 +1,371 @@
+//! One session: its players, its game, and who is told about what.
+
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use lampyre_engine::{Action, Difficulty, Event, Game, GameView, Role, RuleError, Seat};
+use tokio::sync::broadcast;
+
+use crate::protocol::{
+    ClientMessage, JoinError, Lobby, Phase, Player, Refusal, ServerMessage, Ticket,
+};
+
+pub const MAX_PLAYERS: usize = Role::ALL.len();
+const MAX_NAME: usize = 20;
+/// Messages a slow connection may lag behind before it is sent a fresh snapshot instead.
+const BACKLOG: usize = 64;
+/// A session nobody is connected to is kept this long: the time to come back after a cut.
+const IDLE_LOBBY: Duration = Duration::from_secs(10 * 60);
+const IDLE_GAME: Duration = Duration::from_secs(2 * 60 * 60);
+
+#[derive(Debug, Clone)]
+pub enum Signal {
+    /// A serialized [`ServerMessage`], the same for the whole session: the game is cooperative
+    /// and played in the open.
+    Everyone(Arc<str>),
+    Removed(u8),
+}
+
+struct Member {
+    seat: u8,
+    name: String,
+    role: Role,
+    token: String,
+    /// More than one when the same player has several tabs open.
+    connections: usize,
+}
+
+struct State {
+    members: Vec<Member>,
+    host: u8,
+    difficulty: Difficulty,
+    game: Option<Game>,
+    touched: Instant,
+}
+
+pub struct Session {
+    code: String,
+    state: Mutex<State>,
+    signals: broadcast::Sender<Signal>,
+}
+
+/// What a connection starts from.
+pub struct Attached {
+    pub seat: u8,
+    pub welcome: ServerMessage,
+    pub signals: broadcast::Receiver<Signal>,
+}
+
+impl Session {
+    pub fn new(code: String) -> Self {
+        Self {
+            code,
+            state: Mutex::new(State {
+                members: Vec::new(),
+                host: 0,
+                difficulty: Difficulty::default(),
+                game: None,
+                touched: Instant::now(),
+            }),
+            signals: broadcast::channel(BACKLOG).0,
+        }
+    }
+
+    // A panic while the lock is held poisons it. The state is only ever replaced by whole, valid
+    // values, so the session is still good for the other players.
+    fn lock(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn join(&self, name: &str) -> Result<Ticket, JoinError> {
+        let name = clean_name(name)?;
+        let mut state = self.lock();
+        if state.game.is_some() {
+            return Err(JoinError::GameRunning);
+        }
+        let free_seat = (0..MAX_PLAYERS as u8).find(|seat| state.member(*seat).is_none());
+        let free_role = Role::ALL
+            .into_iter()
+            .find(|role| state.members.iter().all(|m| m.role != *role));
+        let (Some(seat), Some(role)) = (free_seat, free_role) else {
+            return Err(JoinError::SessionFull);
+        };
+        let token = new_token();
+        if state.members.is_empty() {
+            state.host = seat;
+        }
+        state.members.push(Member {
+            seat,
+            name,
+            role,
+            token: token.clone(),
+            connections: 0,
+        });
+        state.touched = Instant::now();
+        self.publish_lobby(&state);
+        Ok(Ticket {
+            code: self.code.clone(),
+            seat,
+            token,
+        })
+    }
+
+    pub fn lobby(&self) -> Lobby {
+        self.describe(&self.lock())
+    }
+
+    /// Opens a connection for whoever holds `token`. Subscribing and taking the snapshot happen
+    /// under one lock: no update can fall between the two.
+    pub fn attach(&self, token: &str) -> Option<Attached> {
+        let mut state = self.lock();
+        let member = state.members.iter_mut().find(|m| m.token == token)?;
+        member.connections += 1;
+        let seat = member.seat;
+        state.touched = Instant::now();
+        self.publish_lobby(&state);
+        Some(Attached {
+            seat,
+            welcome: self.welcome(&state, seat),
+            signals: self.signals.subscribe(),
+        })
+    }
+
+    pub fn detach(&self, seat: u8) {
+        let mut state = self.lock();
+        if let Some(member) = state.members.iter_mut().find(|m| m.seat == seat) {
+            member.connections = member.connections.saturating_sub(1);
+        }
+        state.touched = Instant::now();
+        self.publish_lobby(&state);
+    }
+
+    pub fn snapshot(&self, seat: u8) -> ServerMessage {
+        self.welcome(&self.lock(), seat)
+    }
+
+    pub fn handle(&self, seat: u8, message: ClientMessage) -> Result<(), Refusal> {
+        let mut state = self.lock();
+        state.touched = Instant::now();
+        match message {
+            ClientMessage::Hello { .. } => return Err(Refusal::Malformed),
+            ClientMessage::PickRole { role } => {
+                state.expect_phase(Phase::Gathering)?;
+                if state
+                    .members
+                    .iter()
+                    .any(|m| m.role == role && m.seat != seat)
+                {
+                    return Err(Refusal::RoleTaken);
+                }
+                if let Some(member) = state.members.iter_mut().find(|m| m.seat == seat) {
+                    member.role = role;
+                }
+            }
+            ClientMessage::SetDifficulty { difficulty } => {
+                state.expect_host(seat)?;
+                state.expect_phase(Phase::Gathering)?;
+                state.difficulty = difficulty;
+            }
+            ClientMessage::Remove { seat: target } => {
+                state.expect_host(seat)?;
+                state.expect_phase(Phase::Gathering)?;
+                if target == seat {
+                    return Err(Refusal::Impossible);
+                }
+                self.remove(&mut state, target);
+            }
+            ClientMessage::Leave => {
+                state.expect_phase(Phase::Gathering)?;
+                self.remove(&mut state, seat);
+            }
+            ClientMessage::Start => {
+                state.expect_host(seat)?;
+                state.expect_phase(Phase::Gathering)?;
+                let game = state.deal().map_err(refuse)?;
+                let view = game.view();
+                state.game = Some(game);
+                self.publish_lobby(&state);
+                self.publish_update(Vec::new(), view);
+                return Ok(());
+            }
+            ClientMessage::PlayAgain => {
+                state.expect_host(seat)?;
+                state.expect_phase(Phase::Finished)?;
+                state.game = None;
+            }
+            ClientMessage::Act { action } => {
+                return self.play(&mut state, |game| game.apply(seat, action));
+            }
+            ClientMessage::SkipAbsent => {
+                let active = state
+                    .game
+                    .as_ref()
+                    .map(Game::active_seat)
+                    .ok_or(Refusal::WrongPhase)?;
+                if state.member(active).is_some_and(|m| m.connections > 0) {
+                    return Err(Refusal::NotAbsent);
+                }
+                return self.play(&mut state, skip_turn);
+            }
+        }
+        self.publish_lobby(&state);
+        Ok(())
+    }
+
+    fn play(
+        &self,
+        state: &mut State,
+        turn: impl FnOnce(&mut Game) -> Result<Vec<Event>, RuleError>,
+    ) -> Result<(), Refusal> {
+        let game = state.game.as_mut().ok_or(Refusal::WrongPhase)?;
+        let events = turn(game).map_err(refuse)?;
+        let view = game.view();
+        let finished = view.outcome.is_some();
+        self.publish_update(events, view);
+        if finished {
+            self.publish_lobby(state);
+        }
+        Ok(())
+    }
+
+    fn remove(&self, state: &mut State, seat: u8) {
+        state.members.retain(|m| m.seat != seat);
+        if state.host == seat
+            && let Some(next) = state.members.first()
+        {
+            state.host = next.seat;
+        }
+        // Nobody listening is not an error: the connection may have closed first.
+        let _ = self.signals.send(Signal::Removed(seat));
+    }
+
+    pub fn is_stale(&self, now: Instant) -> bool {
+        let state = self.lock();
+        let limit = if state.game.is_some() {
+            IDLE_GAME
+        } else {
+            IDLE_LOBBY
+        };
+        state.members.is_empty() && now.duration_since(state.touched) > Duration::from_secs(60)
+            || state.members.iter().all(|m| m.connections == 0)
+                && now.duration_since(state.touched) > limit
+    }
+
+    fn describe(&self, state: &State) -> Lobby {
+        Lobby {
+            code: self.code.clone(),
+            phase: state.phase(),
+            difficulty: state.difficulty,
+            host: state.host,
+            players: state
+                .members
+                .iter()
+                .map(|m| Player {
+                    seat: m.seat,
+                    name: m.name.clone(),
+                    role: m.role,
+                    connected: m.connections > 0,
+                })
+                .collect(),
+        }
+    }
+
+    fn welcome(&self, state: &State, seat: u8) -> ServerMessage {
+        ServerMessage::Welcome {
+            seat,
+            lobby: self.describe(state),
+            game: state.game.as_ref().map(Game::view),
+        }
+    }
+
+    fn publish_lobby(&self, state: &State) {
+        self.publish(&ServerMessage::Lobby {
+            lobby: self.describe(state),
+        });
+    }
+
+    fn publish_update(&self, events: Vec<Event>, view: GameView) {
+        self.publish(&ServerMessage::Update { events, view });
+    }
+
+    fn publish(&self, message: &ServerMessage) {
+        // Nobody listening is not an error: the first player joins before connecting.
+        let _ = self.signals.send(Signal::Everyone(encode(message)));
+    }
+}
+
+impl State {
+    fn member(&self, seat: u8) -> Option<&Member> {
+        self.members.iter().find(|m| m.seat == seat)
+    }
+
+    fn phase(&self) -> Phase {
+        match &self.game {
+            None => Phase::Gathering,
+            Some(game) if game.outcome().is_some() => Phase::Finished,
+            Some(_) => Phase::Playing,
+        }
+    }
+
+    fn expect_phase(&self, phase: Phase) -> Result<(), Refusal> {
+        (self.phase() == phase)
+            .then_some(())
+            .ok_or(Refusal::WrongPhase)
+    }
+
+    fn expect_host(&self, seat: u8) -> Result<(), Refusal> {
+        (self.host == seat).then_some(()).ok_or(Refusal::NotHost)
+    }
+
+    fn deal(&self) -> Result<Game, RuleError> {
+        let seats: Vec<Seat> = self
+            .members
+            .iter()
+            .map(|m| Seat {
+                id: m.seat,
+                name: m.name.clone(),
+                role: m.role,
+            })
+            .collect();
+        Game::new(&seats, self.difficulty, rand::random())
+    }
+}
+
+/// Ends the active turn, after settling the room it may have left in the air.
+fn skip_turn(game: &mut Game) -> Result<Vec<Event>, RuleError> {
+    let mut events = Vec::new();
+    if game.awaits_room()
+        && let Some(advice) = game.advice()
+    {
+        events.extend(game.apply(game.active_seat(), advice.action)?);
+    }
+    events.extend(game.apply(game.active_seat(), Action::EndTurn)?);
+    Ok(events)
+}
+
+fn refuse(error: RuleError) -> Refusal {
+    match error {
+        RuleError::Blocked(block) => Refusal::Rule { block },
+        RuleError::Impossible | RuleError::BadSeats => Refusal::Impossible,
+    }
+}
+
+pub fn encode(message: &ServerMessage) -> Arc<str> {
+    serde_json::to_string(message)
+        .expect("protocol messages have string keys and finite numbers only")
+        .into()
+}
+
+fn clean_name(name: &str) -> Result<String, JoinError> {
+    let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    let length = name.chars().count();
+    if length == 0 || length > MAX_NAME || name.chars().any(char::is_control) {
+        return Err(JoinError::BadName);
+    }
+    Ok(name)
+}
+
+/// 128 bits from the thread's cryptographically secure generator.
+fn new_token() -> String {
+    format!("{:032x}", rand::random::<u128>())
+}

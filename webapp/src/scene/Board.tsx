@@ -1,0 +1,143 @@
+import { CameraControls, Sparkles } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
+import { type ReactNode, useEffect, useRef } from 'react';
+import type { Fog, Group } from 'three';
+import { placeOfEvent } from '../game/places';
+import type { RoomChoice } from '../features/play/useRoomChoice';
+import { activeExplorer } from '../game/selectors';
+import { type Cue, prefersReducedMotion } from '../game/store';
+import type { Action } from '../protocol/Action';
+import type { GameView } from '../protocol/GameView';
+import type { Cell } from '../protocol/Cell';
+import { Effects } from './Effects';
+import { Explorers, Prowlers } from './Figures';
+import { toWorld } from './layout';
+import { Lights } from './Lights';
+import { Marks } from './Marks';
+import { PendingRoom, Rooms } from './Rooms';
+
+const DARK = '#080d10';
+const CAMERA_OFFSET = [0, 8.2, 7.4] as const;
+/** Below this width for one unit of height, the camera steps back to keep the sides in view. */
+const COMFORTABLE_ASPECT = 1.15;
+
+/** Follows the action without ever taking the angle or the zoom away from the player. */
+function Camera({ focus, recenter }: { focus: Cell; recenter: number }) {
+  const controls = useRef<CameraControls>(null);
+  const aspect = useThree(({ size }) => size.width / size.height);
+  const stepBack = Math.min(Math.max(1, COMFORTABLE_ASPECT / aspect), 1.9);
+  const { x: column, y: row } = focus;
+  useEffect(() => {
+    const [x, , z] = toWorld({ x: column, y: row });
+    void controls.current?.moveTo(x, 0, z, true);
+  }, [column, row]);
+  useEffect(() => {
+    const [x, , z] = toWorld({ x: column, y: row });
+    const [dx, dy, dz] = CAMERA_OFFSET.map((offset) => offset * stepBack);
+    void controls.current?.setLookAt(x + dx, dy, z + dz, x, 0, z, recenter > 0);
+    // On request or when the frame changes shape: the effect above handles the moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recenter, stepBack]);
+  return (
+    <CameraControls
+      ref={controls}
+      minDistance={4}
+      maxDistance={38}
+      minPolarAngle={0.1}
+      maxPolarAngle={1.2}
+      smoothTime={0.35}
+    />
+  );
+}
+
+/** Hides the far rooms, but steps back with the camera: from high up, the whole cave shows. */
+function Haze() {
+  const fog = useRef<Fog>(null);
+  useFrame(({ camera }) => {
+    if (!fog.current) return;
+    fog.current.near = 8 + camera.position.y;
+    fog.current.far = 34 + camera.position.y * 1.6;
+  });
+  return <fog ref={fog} attach="fog" args={[DARK, 16, 48]} />;
+}
+
+/** Shakes what it holds for a moment each time `trigger` changes to something. */
+function Quake({ trigger, children }: { trigger: number | null; children: ReactNode }) {
+  const group = useRef<Group>(null);
+  const strength = useRef(0);
+  useEffect(() => {
+    if (trigger !== null && !prefersReducedMotion()) strength.current = 1;
+  }, [trigger]);
+  useFrame(({ clock }, delta) => {
+    strength.current = Math.max(strength.current - delta * 1.3, 0);
+    const swing = strength.current ** 2 * 0.13;
+    const time = clock.elapsedTime * 45;
+    group.current?.position.set(Math.sin(time) * swing, 0, Math.cos(time * 1.3) * swing);
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+export interface BoardProps {
+  view: GameView;
+  cue: Cue | null;
+  playable: boolean;
+  choice: RoomChoice;
+  asked: Cell | null;
+  recenter: number;
+  onAct: (action: Action) => void;
+  onAsk: (at: Cell) => void;
+  onTurnRoom?: () => void;
+}
+
+export function Board(props: BoardProps) {
+  const { view, cue, playable, choice, asked, recenter, onAct, onAsk, onTurnRoom } = props;
+  const focus = (cue && placeOfEvent(cue.event, view)) ??
+    activeExplorer(view)?.pos ?? { x: 0, y: 0 };
+  const quakes =
+    cue && (cue.event.type === 'collapsed' || cue.event.type === 'vigilPassed') ? cue.id : null;
+  return (
+    <Canvas shadows="percentage" dpr={[1, 1.75]} camera={{ fov: 42, position: [...CAMERA_OFFSET] }}>
+      <color attach="background" args={[DARK]} />
+      <Haze />
+      <Camera focus={focus} recenter={recenter} />
+      <Lights view={view} />
+      <Quake trigger={quakes}>
+        <Rooms tiles={view.tiles} />
+        {view.pending && choice.at && (
+          <PendingRoom
+            pending={view.pending}
+            offer={choice.offer}
+            at={choice.at}
+            turns={choice.turns}
+            onTurn={onTurnRoom}
+          />
+        )}
+        <Explorers explorers={view.explorers} active={view.turn.seat} />
+        <Prowlers prowlers={view.prowlers} />
+        <Marks
+          view={view}
+          playable={playable}
+          choice={choice}
+          asked={asked}
+          onAct={onAct}
+          onAsk={onAsk}
+        />
+        <Effects cue={cue} view={view} />
+      </Quake>
+      <Sparkles
+        count={90}
+        scale={[26, 5, 26]}
+        position={[0, 2, 0]}
+        size={1.6}
+        speed={0.25}
+        opacity={0.35}
+        color="#bcd3da"
+      />
+      <EffectComposer>
+        <Bloom mipmapBlur intensity={0.7} luminanceThreshold={1} />
+        <Vignette offset={0.25} darkness={0.7} />
+      </EffectComposer>
+    </Canvas>
+  );
+}

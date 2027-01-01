@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { activeExplorer } from '../../game/selectors';
+import { useGame } from '../../game/store';
+import type { Action } from '../../protocol/Action';
+import type { Cell } from '../../protocol/Cell';
+import { Board } from '../../scene/Board';
+import { Button } from '../../shared/Button';
+import { HelpDialog } from '../../shared/HelpDialog';
+import { Toast } from '../../shared/Toast';
+import { BoardBoundary } from './BoardBoundary';
+import { Crew } from './Crew';
+import { EchoCard } from './EchoCard';
+import { EndScreen } from './EndScreen';
+import { Journal } from './Journal';
+import styles from './PlayScreen.module.css';
+import { RoomPanel } from './RoomPanel';
+import { RoomStack } from './RoomStack';
+import { StatusBar } from './StatusBar';
+import { TurnPanel } from './TurnPanel';
+import { UnknownChoice } from './UnknownChoice';
+import { useRoomChoice } from './useRoomChoice';
+import { VigilReveal } from './VigilReveal';
+
+const HELP_SEEN = 'lampyre:help-seen';
+
+export default function PlayScreen() {
+  const { t } = useTranslation();
+  const { shown: view, seat, lobby, cue, journal, busy, act, send } = useGame();
+  const [help, setHelp] = useState(() => localStorage.getItem(HELP_SEEN) === null);
+  const [recenter, setRecenter] = useState(0);
+  /** The unknown room the player has pressed, until they say what to do with it. */
+  const [asked, setAsked] = useState<Cell | null>(null);
+  /** The one the room in hand was drawn for. */
+  const [pressed, setPressed] = useState<Cell | null>(null);
+  const choice = useRoomChoice(view?.pending ?? null, view?.advice ?? null, pressed);
+  const panel = useRef<HTMLDivElement>(null);
+  const active = view && activeExplorer(view);
+  const mine = active?.seat === seat;
+
+  // A new turn is read from the top of the panel, wherever the last one was scrolled to.
+  useEffect(() => {
+    panel.current?.scrollTo?.({ top: 0 });
+  }, [active?.seat]);
+
+  if (!view || !lobby || !active) return null;
+
+  const playable = mine && !busy && !view.outcome;
+  const play = (action: Action, at: Cell | null = null) => {
+    setAsked(null);
+    setPressed(at);
+    act(action);
+  };
+  const closeHelp = () => {
+    localStorage.setItem(HELP_SEEN, 'yes');
+    setHelp(false);
+  };
+
+  return (
+    <div className={styles.screen}>
+      <StatusBar view={view}>
+        <Button look="quiet" onClick={() => setRecenter((count) => count + 1)}>
+          {t('board.recenter')}
+        </Button>
+        <Button look="quiet" onClick={() => setHelp(true)}>
+          {t('board.help')}
+        </Button>
+      </StatusBar>
+
+      <div className={styles.board}>
+        <div className={styles.picture} role="img" aria-label={t('board.label')}>
+          <BoardBoundary fallback={<p className={styles.noWebgl}>{t('board.noWebgl')}</p>}>
+            <Board
+              view={view}
+              cue={cue}
+              playable={playable}
+              choice={choice}
+              asked={asked}
+              recenter={recenter}
+              onAct={play}
+              onAsk={setAsked}
+              onTurnRoom={playable ? () => choice.turn(1) : undefined}
+            />
+          </BoardBoundary>
+        </div>
+        <EchoCard view={view} cue={cue} journal={journal} />
+        <RoomStack view={view} />
+        <VigilReveal cue={cue} />
+        {asked && playable && !view.pending && (
+          <UnknownChoice
+            view={view}
+            onChoose={(action) => play(action, asked)}
+            onClose={() => setAsked(null)}
+          />
+        )}
+      </div>
+
+      <div className={styles.panels} ref={panel}>
+        <main className={styles.turn}>
+          {view.pending ? (
+            <RoomPanel
+              pending={view.pending}
+              from={active.pos}
+              choice={choice}
+              playable={playable}
+              player={active.name}
+              onPlace={play}
+            />
+          ) : (
+            <TurnPanel
+              view={view}
+              mine={mine}
+              busy={busy}
+              journal={journal}
+              lobby={lobby}
+              onAct={play}
+              onSkip={() => send({ type: 'skipAbsent' })}
+            />
+          )}
+        </main>
+        <aside className={styles.side}>
+          <Crew view={view} lobby={lobby} you={seat} />
+          <Journal entries={journal} view={view} />
+        </aside>
+      </div>
+
+      {view.outcome && !busy && (
+        <EndScreen
+          outcome={view.outcome}
+          explorers={view.explorers}
+          isHost={seat === lobby.host}
+          onAgain={() => send({ type: 'playAgain' })}
+        />
+      )}
+      {help && <HelpDialog onClose={closeHelp} />}
+      <Toast />
+    </div>
+  );
+}

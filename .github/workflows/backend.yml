@@ -1,0 +1,65 @@
+name: backend
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'backend/**'
+      - 'webapp/src/protocol/**'
+      - 'webapp/src/test/transcript.json'
+      - '.github/workflows/backend.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'webapp/src/protocol/**'
+      - 'webapp/src/test/transcript.json'
+      - '.github/workflows/backend.yml'
+
+# A newer push on the same ref supersedes the run in progress.
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned: a new clippy comes with new lints, which must not turn an unrelated change red.
+  RUSTUP_TOOLCHAIN: 1.100.1
+
+jobs:
+  check:
+    name: fmt · clippy · test · contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the toolchain
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component clippy --component rustfmt
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: backend
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test --locked
+
+      # The tests rewrite the TypeScript bindings. A difference means the web app was built
+      # against types the server no longer speaks.
+      - name: The generated protocol is committed
+        run: git diff --exit-code -- ../webapp/src/protocol
+
+      - name: The recorded game is up to date
+        run: |
+          cargo run --locked -q -p lampyre-engine --example transcript > ../webapp/src/test/transcript.json
+          git diff --exit-code --stat -- ../webapp/src/test/transcript.json

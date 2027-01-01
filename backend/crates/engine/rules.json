@@ -1,0 +1,56 @@
+{
+  "actionsPerTurn": 2,
+  "echoReach": 2,
+  "prowlSteps": 2,
+  "runSteps": 3,
+  "playersPerExtraVigil": 2,
+  "costs": {
+    "move": 1,
+    "moveFlooded": 2,
+    "run": 2,
+    "reveal": 1,
+    "explore": 1,
+    "placeLantern": 1,
+    "takeLantern": 1,
+    "lightHearth": 2,
+    "clear": 2,
+    "rescue": 1,
+    "rest": 2,
+    "shore": 1,
+    "whistle": 1
+  },
+  "gains": { "rescue": 2, "rest": 1 },
+  "damage": { "flood": 1, "tremor": 2, "spores": 1, "prowl": 1, "draft": 1 },
+  "talents": {
+    "surveyorRooms": 2,
+    "herbalistRescue": 3,
+    "timbererClear": 1,
+    "whistlerReach": 3
+  },
+  "rooms": {
+    "stack": [
+      { "feature": "gallery", "count": 24 },
+      { "feature": "basin", "count": 12 },
+      { "feature": "fault", "count": 11 },
+      { "feature": "spores", "count": 7 },
+      { "feature": "den", "count": 5 }
+    ],
+    "shapes": [
+      [0, 2],
+      [0, 1],
+      [0, 1, 2],
+      [0, 1, 2, 3],
+      [0, 1, 3]
+    ],
+    "hearths": 4,
+    "hearthShape": [0, 1, 2],
+    "skylightAmongLast": 5,
+    "skylightShape": [0]
+  },
+  "bag": { "flood": 3, "tremor": 3, "spores": 2, "draft": 1 },
+  "difficulties": {
+    "calm": { "breath": 6, "vigils": 3, "oil": 8, "lanterns": 10, "silences": 7, "prowls": 3 },
+    "steady": { "breath": 6, "vigils": 3, "oil": 6, "lanterns": 7, "silences": 3, "prowls": 4 },
+    "ruthless": { "breath": 5, "vigils": 3, "oil": 5, "lanterns": 7, "silences": 4, "prowls": 5 }
+  }
+}

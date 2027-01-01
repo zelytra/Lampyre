@@ -1,0 +1,7 @@
+# Scans the working tree on every pull request (.github/workflows/secrets.yml).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Build outputs and dependencies, never committed"
+paths = ['''(^|/)node_modules/''', '''(^|/)target/''', '''(^|/)dist/''']

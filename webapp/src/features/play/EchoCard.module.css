@@ -1,0 +1,188 @@
+.layer {
+  --deck-width: 4.75rem;
+  --deck-edge: var(--space-3);
+
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+
+.deck,
+.card {
+  position: absolute;
+  top: var(--deck-edge);
+  left: var(--deck-edge);
+  width: var(--deck-width);
+  aspect-ratio: 5 / 7;
+}
+
+/* Two more cards peep out from under the one in play. */
+.deck {
+  box-shadow:
+    3px 3px 0 -1px var(--slate-raised),
+    3px 3px 0 0 var(--slate-line),
+    6px 6px 0 -1px var(--slate-raised),
+    6px 6px 0 0 var(--slate-line);
+}
+
+.card {
+  --tint: var(--chalk);
+
+  padding: 0;
+  border: 0;
+  background: none;
+  container-type: inline-size;
+  perspective: 60rem;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    top var(--travel),
+    left var(--travel),
+    width var(--travel),
+    translate var(--travel);
+
+  --travel: 650ms var(--motion-ease);
+}
+
+.card[data-stage='drawn'],
+.card[data-stage='read'] {
+  top: 50%;
+  left: 50%;
+  width: min(16rem, 62cqw, 64cqh);
+  translate: -50% -50%;
+}
+
+.card[data-stage='drawn'] {
+  animation: deal 900ms var(--motion-ease);
+}
+
+.faces,
+.front,
+.back,
+.deck {
+  border-radius: 8px;
+}
+
+.faces {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: turn-over 1200ms var(--motion-ease);
+}
+
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 2px solid var(--tint);
+  backface-visibility: hidden;
+  box-shadow: 0 0.4rem 1.4rem rgb(0 0 0 / 55%);
+}
+
+.front {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  align-items: center;
+  padding: 5cqw;
+  background: var(--slate);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.back,
+.deck {
+  background:
+    radial-gradient(circle, var(--flame) 0 7%, transparent 8%),
+    repeating-radial-gradient(circle, var(--slate-raised) 0 9%, var(--slate) 10% 18%);
+}
+
+.back {
+  border-color: var(--slate-line);
+  transform: rotateY(180deg);
+}
+
+.deck {
+  border: 2px solid var(--slate-line);
+}
+
+.picture {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border-radius: 4px;
+  color: var(--tint);
+}
+
+.front strong {
+  color: var(--tint);
+  font-family: var(--font-title);
+  font-size: max(0.95rem, 13cqw);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.about {
+  font-size: max(0.85rem, 7.5cqw);
+}
+
+/* Small, the card keeps its picture and its name: pressing it brings the rest. */
+@container (max-width: 8rem) {
+  .about {
+    display: none;
+  }
+}
+
+.said {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.card[data-echo='silence'] {
+  --tint: var(--moss);
+}
+
+.card[data-echo='flood'] {
+  --tint: #58cfe0;
+}
+
+.card[data-echo='tremor'] {
+  --tint: #e59a76;
+}
+
+.card[data-echo='spores'] {
+  --tint: #c5a5ff;
+}
+
+.card[data-echo='prowl'] {
+  --tint: var(--danger);
+}
+
+@keyframes deal {
+  from {
+    top: var(--deck-edge);
+    left: var(--deck-edge);
+    width: var(--deck-width);
+    translate: 0 0;
+  }
+}
+
+@keyframes turn-over {
+  0%,
+  35% {
+    transform: rotateY(180deg);
+  }
+}
+
+@media (min-width: 64rem) {
+  .layer {
+    --deck-width: 9.5rem;
+    --deck-edge: var(--space-4);
+  }
+}

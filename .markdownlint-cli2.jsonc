@@ -1,0 +1,20 @@
+// markdownlint rules for the repository documentation.
+// Deliberately permissive: it targets structural errors (headings, lists,
+// tables, links), not cosmetic formatting.
+{
+  "config": {
+    "default": true,
+    // The documents are written with deliberately long lines (tables, URLs).
+    "MD013": false,
+    // Several sections may share a heading.
+    "MD024": { "siblings_only": true },
+    // Occasional inline HTML is tolerated.
+    "MD033": false,
+    // Local URLs (localhost, cluster) are written as-is.
+    "MD034": false,
+    // Compact table separators (`|---|---|`), the style used across the repository.
+    "MD060": false
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**", "**/target/**", ".claude/worktrees/**"]
+}

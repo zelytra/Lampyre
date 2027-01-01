@@ -1,0 +1,71 @@
+.stack {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: grid;
+  justify-items: center;
+  width: 4.5rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 0 0.4rem var(--abyss);
+  pointer-events: none;
+}
+
+.pile {
+  overflow: visible;
+  width: 100%;
+}
+
+.table {
+  fill: none;
+  stroke: var(--slate-line);
+  stroke-dasharray: 3 3;
+}
+
+.side {
+  fill: var(--slate-raised);
+}
+
+.layer {
+  fill: none;
+  stroke: #6b8593;
+  stroke-width: 0.5;
+}
+
+.layer[data-layer='last'] {
+  stroke: #d8efff;
+  stroke-width: 1.1;
+}
+
+.top,
+.drawn {
+  fill: var(--slate);
+  stroke: var(--mist);
+  stroke-width: 1;
+}
+
+.drawn {
+  animation: leave 700ms var(--motion-ease) forwards;
+}
+
+.near {
+  color: #d8efff;
+  font-size: 0.85rem;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translate(-45px, 30px);
+  }
+}
+
+@media (min-width: 64rem) {
+  .stack {
+    top: var(--space-4);
+    right: var(--space-4);
+    width: 7rem;
+  }
+}
