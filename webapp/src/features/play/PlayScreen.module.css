@@ -36,6 +36,74 @@
   transform-origin: 100% 100%;
 }
 
+/* The fall fills the screen. The board takes its place while it is dark. */
+.screen[data-opening='falling'] .board {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  background: #000;
+}
+
+.screen[data-opening='falling'] .picture::before,
+.screen[data-opening='falling'] .picture::after {
+  display: none;
+}
+
+.screen[data-opening='landing'] > header,
+.screen[data-opening='landing'] .turn,
+.screen[data-opening='landing'] .side {
+  visibility: hidden;
+}
+
+.screen[data-opening='waking'] > header,
+.screen[data-opening='waking'] .turn,
+.screen[data-opening='waking'] .side {
+  animation: appear 800ms ease-out 1700ms backwards;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  animation: appear 500ms ease-in reverse;
+}
+
+.veil[data-opening='landing'] {
+  opacity: 1;
+  animation: none;
+}
+
+.veil[data-opening='waking'] {
+  animation-duration: 900ms;
+}
+
+.skip {
+  position: absolute;
+  right: var(--space-4);
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
+  background: rgb(4 12 21 / 72%);
+}
+
+.told {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .noWebgl {
   display: grid;
   place-content: center;

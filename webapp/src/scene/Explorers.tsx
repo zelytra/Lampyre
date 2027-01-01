@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Group, MathUtils, type Mesh } from 'three';
 import { useExplorerName } from '../features/play/useExplorerName';
+import type { Opening } from '../features/play/useOpening';
 import { sameCell, tileAt } from '../game/grid';
 import type { Cue } from '../game/store';
 import type { Explorer } from '../protocol/Explorer';
@@ -26,6 +27,10 @@ const CADENCE = 1.6;
 const WADE = -0.12;
 /** At rest they half turn to the camera: a face tells more than a back. */
 const AWAY = 0.35;
+/** The fall throws them around the lift. They come round one after the other, in milliseconds. */
+const THROWN = 1.35;
+const FIRST_UP = 300;
+const NEXT_UP = 100;
 
 interface ExplorerFigureProps {
   explorer: Explorer;
@@ -36,10 +41,11 @@ interface ExplorerFigureProps {
   active: boolean;
   /** In a crowd the plates would cover each other: only whoever plays keeps theirs. */
   tagged: boolean;
+  opening: Opening | null;
 }
 
 function ExplorerFigure(props: ExplorerFigureProps) {
-  const { explorer, view, cue, name, spot, active, tagged } = props;
+  const { explorer, view, cue, name, spot, active, tagged, opening } = props;
   const { role } = explorer;
   const { model, glow, performer } = useDressedActor(explorers, role, SKINS[role]);
   const figure = useRef<Group>(null);
@@ -54,7 +60,24 @@ function ExplorerFigure(props: ExplorerFigureProps) {
   const [x, , z] = toWorld(pos);
   const [dx, dz] = footing(spot, room);
   const target = [x + dx, taken ? -3 : wading ? WADE : 0, z + dz] as const;
-  const start = useRef([...target] as [number, number, number]);
+  const start = useRef<[number, number, number]>(
+    opening ? [x + dx * THROWN, target[1], z + dz * THROWN] : [...target],
+  );
+  /** Out cold at the bottom of the shaft, until they get up. */
+  const [out, setOut] = useState(opening !== null);
+  useEffect(() => {
+    if (!out) return;
+    heading.current = seat * 2.1;
+    body.current?.rotation.set(0, heading.current, 0);
+    performer.hold('Fall');
+    if (opening === 'landing') return;
+    const wait = opening === 'waking' ? FIRST_UP + seat * NEXT_UP : 0;
+    const timer = setTimeout(() => {
+      performer.act('Rise');
+      setOut(false);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [performer, out, opening, seat]);
 
   const gesture = cue && gestureOf(cue.event, view);
   const move = gesture?.seat === seat ? gesture.move : null;
@@ -74,18 +97,24 @@ function ExplorerFigure(props: ExplorerFigureProps) {
     before.current = status;
   }, [performer, status]);
 
-  const lit = status === 'standing' && !hidden;
+  const lit = status === 'standing' && !hidden && !out;
   useEffect(() => {
     for (const material of glow) material.emissiveIntensity = lit ? 2.4 : 0.04;
   }, [glow, lit]);
 
   useFrame(({ clock }, delta) => {
     if (!figure.current || !body.current) return;
+    if (out) {
+      performer.update(delta);
+      return;
+    }
     const { position } = figure.current;
     const upright = status === 'standing';
-    if (flatDistance(position, target) > 0.05)
+    // Nobody walks before they are on their feet.
+    const rising = performer.playing === 'Rise' && performer.acting;
+    if (!rising && flatDistance(position, target) > 0.05)
       heading.current = Math.atan2(target[0] - position.x, target[2] - position.z);
-    const moving = walk(position, target, PACE, delta) > 0.02 && upright;
+    const moving = !rising && walk(position, target, PACE, delta) > 0.02 && upright;
     position.y = MathUtils.damp(position.y, target[1], taken ? 1.6 : 8, delta);
     figure.current.visible = position.y > -2;
 
@@ -111,14 +140,20 @@ function ExplorerFigure(props: ExplorerFigureProps) {
       <group ref={body} scale={FIGURE}>
         <primitive object={model} />
       </group>
-      {tagged && !taken && (
+      {tagged && !taken && !opening && (
         <NameTag name={name} color={status === 'down' ? '#ff7a70' : '#f1efe6'} />
       )}
     </group>
   );
 }
 
-export function Explorers({ view, cue }: { view: GameView; cue: Cue | null }) {
+interface ExplorersProps {
+  view: GameView;
+  cue: Cue | null;
+  opening?: Opening | null;
+}
+
+export function Explorers({ view, cue, opening = null }: ExplorersProps) {
   const nameOf = useExplorerName(view);
   return view.explorers.map((explorer) => {
     const together = view.explorers.filter(
@@ -136,6 +171,7 @@ export function Explorers({ view, cue }: { view: GameView; cue: Cue | null }) {
         spot={standingSpot(Math.max(together.indexOf(explorer), 0), together.length, hunted)}
         active={active}
         tagged={active || together.length === 1}
+        opening={opening}
       />
     );
   });

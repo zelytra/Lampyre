@@ -75,6 +75,12 @@ with `applyEvent`, each long enough for its animation, then takes the server's v
 therefore never leave the screen in a wrong state: `playback.test.ts` replays a recorded game and
 checks that both ways lead to the same board, and any leftover difference is erased by the view.
 
+**A game opens on the fall of the lift.** The store raises `opening` when the first board comes with an
+update, not with a seat: whoever reloads or comes back does not see it again, nor does anyone under
+`prefers-reduced-motion`. The first round waits in the store until `endOpening`, called by the end of
+the scene, by the *Skip* button, by a browser without WebGL, or by a limit of 15 seconds.
+`scene/Descent.tsx` is the fall; the explorers then come round on the board itself.
+
 **A character is at rest or makes a gesture.** `gestures.ts` says which, from the view for the first
 and from the event on stage for the second, and `Performer.ts` goes from one animation to the other.
 The models come out of [`blender`](../../blender/README.md) and are never edited by hand. The site's

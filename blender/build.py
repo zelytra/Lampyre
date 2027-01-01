@@ -36,6 +36,12 @@ def rooms():
     return cave.build(pictures=RAW), False
 
 
+def descent():
+    from lampyre import descent as opening
+
+    return opening.build(), False
+
+
 def _falling(name):
     def build():
         from lampyre import falls
@@ -68,6 +74,7 @@ BUILDS = {
     "explorers": explorers,
     "prowler": prowler,
     "rooms": rooms,
+    "descent": descent,
     "rubble": _falling("rubble"),
     "breach": _falling("breach"),
     "pictures": pictures,

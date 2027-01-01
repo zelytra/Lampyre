@@ -28,6 +28,8 @@ interface Update {
 const JOURNAL_LENGTH = 40;
 /** Updates waiting behind the one on stage before the playback stops lingering on each. */
 const HURRY_FROM = 2;
+/** An opening that cannot be shown gives way after this long: the models may never arrive. */
+const OPENING_LIMIT = 15_000;
 
 export interface GameState {
   link: LinkState;
@@ -43,12 +45,16 @@ export interface GameState {
   held: Hold | null;
   /** True while events are played: nothing can be clicked until the board has caught up. */
   busy: boolean;
+  /** A game has just started, and how it came to that is on stage: the first round waits. */
+  opening: boolean;
   refusal: { id: number; reason: Refusal } | null;
 
   join: (ticket: Ticket) => () => void;
   receive: (message: ServerMessage) => void;
   send: (message: ClientMessage) => void;
   act: (action: Action) => void;
+  /** The opening has been seen, or skipped. */
+  endOpening: () => void;
 }
 
 let connection: Connection | null = null;
@@ -56,6 +62,7 @@ let waiting: Update[] = [];
 /** Changes whenever what is on stage is thrown away, so that a playback in progress stops. */
 let stage = 0;
 let nextId = 0;
+let seen: (() => void) | null = null;
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export const prefersReducedMotion = () =>
@@ -65,11 +72,17 @@ export const useGame = create<GameState>()((set, get) => {
   const clearStage = () => {
     stage += 1;
     waiting = [];
+    set({ opening: false });
   };
 
   const play = async () => {
     const mine = stage;
     set({ busy: true });
+    if (get().opening) {
+      await Promise.race([new Promise<void>((done) => (seen = done)), pause(OPENING_LIMIT)]);
+      if (mine !== stage) return;
+      set({ opening: false });
+    }
     for (let update = waiting.shift(); update; update = waiting.shift()) {
       for (const event of update.events) {
         const cue = { id: (nextId += 1), event };
@@ -103,6 +116,7 @@ export const useGame = create<GameState>()((set, get) => {
     journal: [],
     held: null,
     busy: false,
+    opening: false,
     refusal: null,
 
     join: (ticket) => {
@@ -156,7 +170,8 @@ export const useGame = create<GameState>()((set, get) => {
           }
           return;
         case 'update':
-          if (!get().shown) set({ shown: message.view });
+          // No board yet, and it does not come with a seat: the game starts under our eyes.
+          if (!get().shown) set({ shown: message.view, opening: !prefersReducedMotion() });
           waiting.push({ events: message.events, view: message.view });
           if (!get().busy) void play();
           return;
@@ -178,5 +193,6 @@ export const useGame = create<GameState>()((set, get) => {
 
     send: (message) => connection?.send(message),
     act: (action) => connection?.send({ type: 'act', action }),
+    endOpening: () => seen?.(),
   };
 });

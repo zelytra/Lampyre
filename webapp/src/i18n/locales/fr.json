@@ -305,6 +305,8 @@
     "concealed": "caché",
     "journal": "Journal",
     "help": "Aide",
+    "skip": "Passer",
+    "fall": "Le câble du monte-charge casse : vous tombez au fond du gouffre.",
     "recenter": "Recentrer la vue",
     "noWebgl": "Ton navigateur n'affiche pas la 3D. Active WebGL ou essaie un autre navigateur : tu peux quand même jouer avec les boutons."
   },

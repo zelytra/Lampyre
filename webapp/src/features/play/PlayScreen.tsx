@@ -5,6 +5,7 @@ import { useGame } from '../../game/store';
 import type { Action } from '../../protocol/Action';
 import type { Cell } from '../../protocol/Cell';
 import { Board } from '../../scene/Board';
+import { Button } from '../../shared/Button';
 import { HelpDialog } from '../../shared/HelpDialog';
 import { IconButton } from '../../shared/IconButton';
 import { Toast } from '../../shared/Toast';
@@ -20,6 +21,7 @@ import { RoomStack } from './RoomStack';
 import { StatusBar } from './StatusBar';
 import { TurnPanel } from './TurnPanel';
 import { UnknownChoice } from './UnknownChoice';
+import { useOpening } from './useOpening';
 import { useExplorerName } from './useExplorerName';
 import { useRoomChoice, wrap } from './useRoomChoice';
 
@@ -41,6 +43,7 @@ export default function PlayScreen() {
   const choice = useRoomChoice(pending, view?.advice ?? null, pressed, mine ? null : held);
   const { offer, at, turns } = choice;
   const nameOf = useExplorerName(view ?? { explorers: [] });
+  const { opening, goTo, skip } = useOpening();
 
   // A new turn is read from the top of the panel, wherever the last one was scrolled to.
   useEffect(() => {
@@ -66,7 +69,7 @@ export default function PlayScreen() {
   };
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} data-opening={opening}>
       <StatusBar view={view}>
         <IconButton
           label={t('board.recenter')}
@@ -82,7 +85,7 @@ export default function PlayScreen() {
 
       <div className={styles.board}>
         <div className={styles.picture} role="img" aria-label={t('board.label')}>
-          <BoardBoundary fallback={<p className={styles.noWebgl}>{t('board.noWebgl')}</p>}>
+          <BoardBoundary fallback={<NoBoard onShown={skip} />}>
             <Board
               view={view}
               cue={cue}
@@ -93,11 +96,27 @@ export default function PlayScreen() {
               onAct={play}
               onAsk={setAsked}
               onTurnRoom={playable ? () => choice.turn(1) : undefined}
+              opening={opening}
+              onOpening={goTo}
             />
           </BoardBoundary>
         </div>
-        <EchoCard view={view} cue={cue} />
-        <RoomStack view={view} />
+        {opening ? (
+          <>
+            <div key={opening} className={styles.veil} data-opening={opening} />
+            <p role="status" className={styles.told}>
+              {t('board.fall')}
+            </p>
+            <Button className={styles.skip} onClick={skip}>
+              {t('board.skip')}
+            </Button>
+          </>
+        ) : (
+          <>
+            <EchoCard view={view} cue={cue} />
+            <RoomStack view={view} />
+          </>
+        )}
         <Reveal view={view} cue={cue} />
         {asked && playable && !view.pending && (
           <UnknownChoice
@@ -146,8 +165,15 @@ export default function PlayScreen() {
           onAgain={() => send({ type: 'playAgain' })}
         />
       )}
-      {help && <HelpDialog onClose={closeHelp} />}
+      {help && !opening && <HelpDialog onClose={closeHelp} />}
       <Toast />
     </div>
   );
+}
+
+/** Without 3D the game is played from the panel, and there is no opening to wait for. */
+function NoBoard({ onShown }: { onShown: () => void }) {
+  const { t } = useTranslation();
+  useEffect(onShown, [onShown]);
+  return <p className={styles.noWebgl}>{t('board.noWebgl')}</p>;
 }
